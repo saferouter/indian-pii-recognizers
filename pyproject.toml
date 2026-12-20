@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "indian-pii-recognizers"
+version = "0.1.0"
+description = "Detection and check-digit validation for Indian personal identifiers (PAN, Aadhaar, GSTIN, UPI, mobile, ABHA, IFSC, bank accounts, email, cards)."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.9"
+authors = [{ name = "SafeRouter", email = "contact@saferouter.in" }]
+keywords = ["pii", "india", "dpdp", "aadhaar", "pan", "gstin", "presidio", "data-protection"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Security",
+]
+
+[project.urls]
+Homepage = "https://saferouter.in"
+Source = "https://github.com/saferouter/indian-pii-recognizers"
+
+[project.optional-dependencies]
+presidio = ["presidio-analyzer>=2.2"]
+
+[tool.setuptools.packages.find]
+include = ["indian_pii*"]

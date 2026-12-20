@@ -1,0 +1,12 @@
+Indian PII Recognizers
+Copyright 2026 SafeRouter (https://saferouter.in)
+
+This product includes software developed by SafeRouter.
+
+The identifier patterns and check-digit validators are extracted from
+SafeRouter's own masking pipeline (the gateway regex tier and the browser
+agent's PII classes). They are licensed here under the Apache License,
+Version 2.0, by the copyright holder.
+
+Verhoeff, Luhn and the GSTIN mod-36 check are public algorithms; their
+implementations here are original.

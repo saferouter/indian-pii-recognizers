@@ -1,0 +1,130 @@
+# Indian PII Recognizers
+
+Detection and check-digit validation for Indian personal identifiers, in pure
+Python. Built for developers who need to find PAN, Aadhaar, GSTIN, UPI IDs,
+mobile numbers, ABHA, IFSC codes, bank accounts, emails and card numbers before
+data leaves their system.
+
+Most PII regex collections are US-centric. Indian identifiers have their own
+shapes, their own check digits, and their own over-matching traps (a 10-digit
+mobile looks like a bank account; every GSTIN embeds a PAN). This package
+handles those explicitly.
+
+- **No dependencies** for the core. Presidio integration is an optional extra.
+- **Check digits, not just shapes:** Verhoeff for Aadhaar, Luhn for cards,
+  mod-36 for GSTIN. A shape match that fails its check is rejected and can fall
+  through to a broader class.
+- **Priority-ordered span claiming:** a GSTIN is never also reported as a PAN,
+  an email is never also reported as a UPI ID, a card is never also a bank
+  account.
+
+## What this is not
+
+- It is not a surrogate or tokenisation scheme. It detects and redacts; it does
+  not derive consistent stand-ins.
+- It is not an NER model. Names, addresses and free text need contextual
+  detection (for example Presidio with a trained model). This package is the
+  rule-based tier that runs before it.
+
+## The classes
+
+| Class | Example | Extra validation |
+|---|---|---|
+| `email` | `rajesh@example.com` | shape |
+| `creditcard` | `4111 1111 1111 1111` | Luhn |
+| `aadhaar` | `2345 6789 0124` | Verhoeff |
+| `gstin` | `27AAACR5055K1Z7` | mod-36 check character |
+| `pan` | `ABCDE1234F` | shape (the last character's algorithm is not public) |
+| `upi` | `rajesh@okhdfcbank` | shape |
+| `mobile91` | `+91 98765 43210` | shape |
+| `mobile` | `98765 43210` | shape |
+| `abha` | `12-3456-7890-1234-56` | shape |
+| `ifsc` | `HDFC0001234` | shape (`0` at position 5) |
+| `bank` | `1234 5678 9012` | shape (deliberately broad) |
+
+## Install
+
+```bash
+pip install indian-pii-recognizers            # core, no dependencies
+pip install "indian-pii-recognizers[presidio]" # optional Presidio integration
+```
+
+Or from a checkout: `pip install .`
+
+## Usage
+
+```python
+from indian_pii import detect, redact, count_matches
+
+text = "Client PAN ABCDE1234F, UPI rajesh@okhdfcbank, card 4111 1111 1111 1111"
+
+for ident in detect(text):
+    print(ident.data_class, ident.text, ident.start, ident.end, ident.validated)
+# pan ABCDE1234F 10 20 False
+# upi rajesh@okhdfcbank 26 44 False
+# creditcard 4111 1111 1111 1111 51 70 True
+
+redact(text)
+# 'Client PAN <PAN>, UPI <UPI_ID>, card <CREDIT_CARD>'
+
+count_matches(text)
+# {'counts': {'creditcard': 1, 'pan': 1, 'upi': 1}, 'total': 3}
+```
+
+Restrict the classes (priority order is still respected):
+
+```python
+detect(text, classes=["pan", "gstin"])
+```
+
+Use your own placeholder:
+
+```python
+redact(text, placeholder="<masked>")
+```
+
+### Presidio
+
+```python
+from presidio_analyzer import AnalyzerEngine, RecognizerRegistry
+from indian_pii.presidio import build_recognizers
+
+registry = RecognizerRegistry(recognizers=build_recognizers())
+engine = AnalyzerEngine(registry=registry)
+engine.analyze(text="PAN ABCDE1234F", language="en")
+# entity IN_PAN
+```
+
+Each class is exposed as `IN_<CLASS>` (for example `IN_AADHAAR`).
+
+## Design notes
+
+- **Priority order** is `email, creditcard, aadhaar, gstin, pan, upi, mobile91,
+  mobile, abha, ifsc, bank`. Earlier classes claim their spans first.
+- **Over-matching is the safe direction.** The mobile rule also catches other
+  grouped 10-digit numbers; the bank rule is broad on purpose. Pair this with a
+  policy that decides what to do per class.
+- **Canonicalisation** (`canonicalize`) gives the comparable form of a value
+  (digits only, uppercase PAN/GSTIN, lowercase email/UPI), so two spellings of
+  the same identifier compare equal.
+
+## Limitations
+
+- Regex tiers cannot catch contextual PII (names, addresses, organisations).
+- ABHA, bank accounts, UPI IDs and mobile numbers have no public check digit;
+  their shapes are the whole test.
+- The PAN's final check character is not publicly specified, so a PAN match is
+  structural only.
+- English/ASCII forms only.
+
+## Tests
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+## License
+
+Apache-2.0. See `LICENSE` and `NOTICE`. Extracted from SafeRouter's own masking
+pipeline; not affiliated with any government body, and no registration number
+is validated against an official registry.
