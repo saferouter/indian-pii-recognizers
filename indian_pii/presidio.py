@@ -20,6 +20,20 @@ validated before a result is accepted.
 from .patterns import CLASSES, REGEX
 from .validators import canonicalize, gstin_valid, luhn_valid, verhoeff_valid
 
+_CONTEXT = {
+    "email": ["email", "mail", "address"],
+    "creditcard": ["card", "credit", "payment", "visa", "mastercard"],
+    "aadhaar": ["aadhaar", "aadhar", "uidai", "identity"],
+    "gstin": ["gst", "gstin", "tax"],
+    "pan": ["pan", "tax", "permanent account"],
+    "upi": ["upi", "payment", "vpa"],
+    "mobile91": ["phone", "mobile", "contact", "whatsapp"],
+    "mobile": ["phone", "mobile", "contact"],
+    "abha": ["abha", "health", "patient"],
+    "ifsc": ["ifsc", "bank", "branch"],
+    "bank": ["account", "bank", "ifsc", "payment"],
+}
+
 _CHECKERS = {
     "aadhaar": lambda s: verhoeff_valid(canonicalize("aadhaar", s)),
     "creditcard": lambda s: luhn_valid(canonicalize("creditcard", s)),
@@ -37,12 +51,13 @@ def build_recognizers(language="en", score=0.5):
         ) from exc
 
     class _IndianRecognizer(PatternRecognizer):
-        def __init__(self, entity, name, regex, checker):
+        def __init__(self, entity, name, regex, checker, context):
             super().__init__(
                 supported_entity=entity,
                 name=name,
                 patterns=[Pattern(name=name, regex=regex, score=score)],
                 supported_language=language,
+                context=context,
             )
             self._checker = checker
 
@@ -57,6 +72,7 @@ def build_recognizers(language="en", score=0.5):
             f"Indian {klass} Recognizer",
             REGEX[klass].pattern,
             _CHECKERS.get(klass),
+            _CONTEXT.get(klass, []),
         )
         for klass in CLASSES
     ]

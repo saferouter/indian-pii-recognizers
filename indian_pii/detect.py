@@ -42,6 +42,10 @@ def detect(text, classes=None):
     """
     if not text:
         return []
+    if classes:
+        unknown = sorted(set(classes) - set(CLASSES))
+        if unknown:
+            raise ValueError(f"unknown identifier class(es): {', '.join(unknown)}")
     wanted = set(classes) if classes else set(CLASSES)
     claimed = []
     found = []
@@ -61,10 +65,11 @@ def detect(text, classes=None):
 
 def count_matches(text):
     """Per-class counts and the total, without rewriting anything."""
+    found = detect(text)
     counts = {}
-    for ident in detect(text):
+    for ident in found:
         counts[ident.data_class] = counts.get(ident.data_class, 0) + 1
-    return {"counts": counts, "total": len(detect(text))}
+    return {"counts": counts, "total": len(found)}
 
 
 def redact(text, placeholder=None):

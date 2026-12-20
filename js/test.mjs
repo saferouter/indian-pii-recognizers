@@ -17,3 +17,13 @@ for (const v of vectors) {
     assert.deepEqual(Object.keys(counts).sort(), [...v.classes].sort());
   });
 }
+
+// Degenerate input must agree with the Python implementation.
+test('empty and non-digit input', () => {
+  assert.equal(SR.verhoeffValid(''), false);
+  assert.equal(SR.luhnValid(''), false);
+  assert.equal(SR.verhoeffValid('abcd'), false);
+  assert.equal(SR.luhnValid('abcd'), false);
+  assert.throws(() => SR.verhoeffCheckDigit(''));
+  assert.throws(() => SR.luhnCheckDigit(''));
+});

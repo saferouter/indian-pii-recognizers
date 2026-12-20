@@ -53,3 +53,12 @@ class OutputTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class LongRunTest(unittest.TestCase):
+    def test_grouped_long_run_is_fully_redacted(self):
+        # a 20-digit grouped run used to leave a leading group in the clear
+        self.assertEqual(redact("acct 1234 5678 9012 3456 7890"), "acct <BANK_ACCOUNT>")
+
+    def test_unknown_class_fails_loudly(self):
+        with self.assertRaises(ValueError):
+            detect("PAN ABCDE1234F", classes=["typo"])

@@ -60,8 +60,8 @@ text = "Client PAN ABCDE1234F, UPI rajesh@okhdfcbank, card 4111 1111 1111 1111"
 
 for ident in detect(text):
     print(ident.data_class, ident.text, ident.start, ident.end, ident.validated)
-# pan ABCDE1234F 10 20 False
-# upi rajesh@okhdfcbank 26 44 False
+# pan ABCDE1234F 11 21 False
+# upi rajesh@okhdfcbank 27 44 False
 # creditcard 4111 1111 1111 1111 51 70 True
 
 redact(text)
