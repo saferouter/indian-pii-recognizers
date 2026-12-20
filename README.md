@@ -123,6 +123,16 @@ Each class is exposed as `IN_<CLASS>` (for example `IN_AADHAAR`).
 python3 -m unittest discover -s tests -v
 ```
 
+## About SafeRouter
+
+[SafeRouter](https://saferouter.in) is an India-focused, self-hosted AI gateway
+and data-governance control plane for regulated small businesses — RIAs, CA
+firms, fintechs and healthtech teams. It runs inside the customer's own Indian
+cloud VPC, enforces hard INR budgets per employee and masks Indian identifiers
+before a prompt reaches any AI provider. This package is the detection tier
+extracted from that masking pipeline, published so others working on Indian
+PII protection can reuse it.
+
 ## License
 
 Apache-2.0. See `LICENSE` and `NOTICE`. Extracted from SafeRouter's own masking
