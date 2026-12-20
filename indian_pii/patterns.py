@@ -50,7 +50,11 @@ REGEX = {
     "abha": re.compile(r"(?<!\d)\d{2}-\d{4}-\d{4}-\d{4}-\d{2}(?![ -]?\d)"),
     # IFSC: four letters, 0, six alphanumerics (case-insensitive, like PAN).
     "ifsc": re.compile(r"\b[A-Za-z]{4}0[A-Za-z0-9]{6}\b"),
-    # Bank accounts: 9-18 digits, contiguous or space/hyphen grouped.
+    # Bank accounts: 9 or more digits, contiguous or space/hyphen grouped.
+    # (Real Indian accounts are 9-18 digits, but the pattern is
+    # deliberately unbounded — a 19+ digit run still matches, because
+    # over-matching is the safe direction. Bounding it is a detection
+    # change that needs benchmark evidence, not a comment fix.)
     "bank": re.compile(r"(?<!\d)\d(?:[ -]?\d){8,}"),
 }
 
