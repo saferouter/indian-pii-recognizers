@@ -108,6 +108,27 @@ Each class is exposed as `IN_<CLASS>` (for example `IN_AADHAAR`).
   (digits only, uppercase PAN/GSTIN, lowercase email/UPI), so two spellings of
   the same identifier compare equal.
 
+## Match strength
+
+Every accepted match carries a `strength`: `"strong"` or `"weak"`.
+
+- Classes with a check digit (Aadhaar, cards, GSTIN) and specific shapes
+  (email, UPI, IFSC, +91-prefixed mobiles) are always strong.
+- Shape-only classes — bank accounts, bare 10-digit mobiles, ABHA numbers —
+  are **weak** unless a context keyword (`account`, `a/c`, `IFSC`, `phone`,
+  `call`, `ABHA`, `health id`, …) appears within ±40 characters.
+- A PAN is strong when its 4th character is a valid holder-type code
+  (P, C, H, F, A, T, B, L, J, G) or a PAN keyword is nearby; the widely
+  used example PAN `ABCDE1234F` is therefore weak.
+
+Detection never changes: `redact()` redacts weak matches too — over-matching
+is the safe direction. Use the field to triage:
+
+```python
+strong = [i for i in detect(text) if i.strength == "strong"]
+count_matches(text)["strong_total"]
+```
+
 ## Limitations
 
 - Regex tiers cannot catch contextual PII (names, addresses, organisations).

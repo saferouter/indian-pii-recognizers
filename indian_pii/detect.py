@@ -3,7 +3,14 @@
 import re
 from dataclasses import dataclass
 
-from .patterns import CLASSES, PLACEHOLDERS, REGEX
+from .patterns import (
+    CLASSES,
+    CONTEXT_KEYWORDS,
+    CONTEXT_WINDOW,
+    PAN_HOLDERS,
+    PLACEHOLDERS,
+    REGEX,
+)
 from .validators import canonicalize, gstin_valid, luhn_valid, verhoeff_valid
 
 # Non-ASCII decimal digits are normalised to ASCII before matching, so
@@ -42,6 +49,11 @@ class Identifier:
     end: int
     text: str
     data_class: str
+    # "strong" when the shape, a check digit or a nearby keyword vouches
+    # for the match; "weak" when nothing does (shape-only classes away
+    # from context). See patterns.CONTEXT_KEYWORDS. Detection never
+    # changes with it: redact() redacts weak matches too.
+    strength: str = "strong"
 
     @property
     def validated(self):
@@ -60,6 +72,31 @@ def _valid_match(data_class, raw):
     if data_class == "gstin":
         return gstin_valid(canonicalize(data_class, raw))
     return True
+
+
+def _keyword_patterns(words):
+    out = []
+    for word in words:
+        parts = [re.escape(part) for part in word.split()]
+        out.append(re.compile(r"\b" + r"\s+".join(parts) + r"\b", re.IGNORECASE))
+    return tuple(out)
+
+
+_KEYWORD_RES = {
+    data_class: _keyword_patterns(words) for data_class, words in CONTEXT_KEYWORDS.items()
+}
+
+
+def _strength(data_class, raw, window):
+    """``"strong"`` or ``"weak"`` for an accepted match."""
+    if data_class not in CONTEXT_KEYWORDS:
+        return "strong"
+    if data_class == "pan" and raw[3].upper() in PAN_HOLDERS:
+        return "strong"  # a valid holder-type character
+    for pattern in _KEYWORD_RES[data_class]:
+        if pattern.search(window):
+            return "strong"
+    return "weak"
 
 
 def detect(text, classes=None):
@@ -95,17 +132,39 @@ def detect(text, classes=None):
             if not _valid_match(data_class, match.group()):
                 continue
             claimed.append((start, end))
-            found.append(Identifier(start, end, match.group(), data_class))
+            window = text[max(0, start - CONTEXT_WINDOW) : min(len(text), end + CONTEXT_WINDOW)]
+            found.append(
+                Identifier(
+                    start,
+                    end,
+                    match.group(),
+                    data_class,
+                    _strength(data_class, match.group(), window),
+                )
+            )
     return sorted(found, key=lambda i: i.start)
 
 
 def count_matches(text):
-    """Per-class counts and the total, without rewriting anything."""
+    """Per-class counts and the total, without rewriting anything.
+
+    ``strong_counts``/``strong_total`` count only the matches whose
+    ``strength`` is ``"strong"`` -- the subset a governance policy can act
+    on without guessing.
+    """
     found = detect(text)
     counts = {}
+    strong_counts = {}
     for ident in found:
         counts[ident.data_class] = counts.get(ident.data_class, 0) + 1
-    return {"counts": counts, "total": len(found)}
+        if ident.strength == "strong":
+            strong_counts[ident.data_class] = strong_counts.get(ident.data_class, 0) + 1
+    return {
+        "counts": counts,
+        "total": len(found),
+        "strong_counts": strong_counts,
+        "strong_total": sum(strong_counts.values()),
+    }
 
 
 def redact(text, placeholder=None):

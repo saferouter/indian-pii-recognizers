@@ -13,8 +13,15 @@ const vectors = JSON.parse(fs.readFileSync(new URL('./vectors.json', import.meta
 
 for (const v of vectors) {
   test(v.text, () => {
-    const counts = SR.countMatches(v.text).counts;
-    assert.deepEqual(Object.keys(counts).sort(), [...v.classes].sort());
+    const result = SR.countMatches(v.text);
+    assert.deepEqual(Object.keys(result.counts).sort(), [...v.classes].sort());
+    if (v.strong) {
+      assert.deepEqual(
+        Object.keys(result.strongCounts).sort(),
+        [...v.strong].sort(),
+        'strong classes must match the vector too'
+      );
+    }
   });
 }
 

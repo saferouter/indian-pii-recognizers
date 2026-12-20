@@ -51,8 +51,53 @@ class OutputTest(unittest.TestCase):
         self.assertEqual([i.data_class for i in detect(text, classes=["pan"])], ["pan"])
 
 
-if __name__ == "__main__":
-    unittest.main()
+class StrengthTest(unittest.TestCase):
+    def test_shape_only_classes_are_weak_without_context(self):
+        self.assertEqual([i.strength for i in detect("123456789012")], ["weak"])
+        self.assertEqual([i.strength for i in detect("9876543210")], ["weak"])
+        self.assertEqual([i.strength for i in detect("12-3456-7890-1234-56")], ["weak"])
+
+    def test_keywords_upgrade_shape_only_classes(self):
+        self.assertEqual([i.strength for i in detect("account 123456789012")], ["strong"])
+        self.assertEqual([i.strength for i in detect("call 9876543210")], ["strong"])
+        self.assertEqual([i.strength for i in detect("ABHA 12-3456-7890-1234-56")], ["strong"])
+
+    def test_keyword_window_is_bounded(self):
+        near = "account " + "x" * 30 + " 123456789012"
+        far = "account " + "x" * 45 + " 123456789012"
+        self.assertEqual([i.strength for i in detect(near)], ["strong"])
+        self.assertEqual([i.strength for i in detect(far)], ["weak"])
+
+    def test_pan_holder_character(self):
+        self.assertEqual([i.strength for i in detect("ABCPD1234F")], ["strong"])  # P = individual
+        self.assertEqual([i.strength for i in detect("ABCDE1234F")], ["weak"])  # D is not a holder type
+        self.assertEqual([i.strength for i in detect("PAN ABCDE1234F")], ["strong"])  # keyword
+
+    def test_pan_keyword_does_not_match_inside_words(self):
+        self.assertEqual([i.strength for i in detect("JAPAN ABCDE1234F")], ["weak"])
+
+    def test_other_classes_are_always_strong(self):
+        cases = [
+            ("aadhaar 2345 6789 0124", "aadhaar"),
+            ("card 4111 1111 1111 1111", "creditcard"),
+            ("GSTIN 27AAACR5055K1Z7", "gstin"),
+            ("pay rajesh@okhdfcbank", "upi"),
+            ("ifsc HDFC0001234", "ifsc"),
+            ("+91 98765 43210", "mobile91"),
+        ]
+        for text, _ in cases:
+            self.assertEqual([i.strength for i in detect(text)], ["strong"], text)
+
+    def test_count_matches_reports_strong(self):
+        # 1-leading numbers cannot be aadhaar ([2-9] lead) or mobile ([6-9]);
+        # the gap keeps the first outside the second's keyword window
+        text = "111111111111 " + "x" * 60 + " account 122222222222"
+        result = count_matches(text)
+        self.assertEqual(result["counts"], {"bank": 2})
+        self.assertEqual(result["strong_counts"], {"bank": 1})
+        self.assertEqual(result["strong_total"], 1)
+        self.assertEqual(result["total"], 2)
+
 
 class LongRunTest(unittest.TestCase):
     def test_grouped_long_run_is_fully_redacted(self):
@@ -86,3 +131,7 @@ class LongRunTest(unittest.TestCase):
         self.assertEqual(normalize_digits("４１１１"), "4111")
         self.assertEqual(normalize_digits("abc १२३"), "abc 123")
         self.assertEqual(len(normalize_digits("a१b")), 3)
+
+
+if __name__ == "__main__":
+    unittest.main()

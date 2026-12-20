@@ -13,8 +13,17 @@ class SharedVectorsTest(unittest.TestCase):
     def test_vectors(self):
         for vector in VECTORS:
             with self.subTest(vector["text"]):
-                found = sorted({i.data_class for i in detect(vector["text"])})
-                self.assertEqual(found, sorted(vector["classes"]))
+                found = detect(vector["text"])
+                self.assertEqual(
+                    sorted({i.data_class for i in found}),
+                    sorted(vector["classes"]),
+                )
+                if "strong" in vector:
+                    self.assertEqual(
+                        sorted({i.data_class for i in found if i.strength == "strong"}),
+                        sorted(vector["strong"]),
+                        "strong classes must match too",
+                    )
 
 
 if __name__ == "__main__":

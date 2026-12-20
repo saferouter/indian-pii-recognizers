@@ -49,6 +49,33 @@ REGEX = {
     "bank": re.compile(r"(?<!\d)\d(?:[ -]?\d){8,}"),
 }
 
+# --- Match strength ----------------------------------------------------
+#
+# Shape-only classes match without any proof the value is what it looks
+# like ("123456789012" may be an account number or an order id). A context
+# keyword within ±40 characters of a match upgrades it to strong; see
+# ``detect.Identifier.strength``. Detection itself never changes.
+
+CONTEXT_WINDOW = 40
+
+# The 4th character of a PAN encodes the holder type (CBDT's list: P
+# individual, C company, H HUF, F firm, A AOP, T trust, B BOI, L local
+# authority, J artificial juridical person, G government).
+PAN_HOLDERS = frozenset("PCHFATBLJG")
+
+# Keywords that vouch for a shape-only match. PAN's keywords rescue
+# example and documentation PANs whose holder character is not a real one
+# (the canonical example PAN ``ABCDE1234F`` has "D" in that position).
+CONTEXT_KEYWORDS = {
+    "bank": (
+        "account", "a/c", "acct", "savings", "neft", "imps", "rtgs",
+        "ifsc", "micr", "bank", "branch", "beneficiary", "deposit",
+    ),
+    "mobile": ("mobile", "phone", "contact", "call", "whatsapp", "cell", "tel"),
+    "abha": ("abha", "abdm", "health id", "ayushman", "pmjay", "pm-jay"),
+    "pan": ("pan", "permanent account", "income tax"),
+}
+
 PLACEHOLDERS = {
     "email": "<EMAIL_ADDRESS>",
     "creditcard": "<CREDIT_CARD>",
