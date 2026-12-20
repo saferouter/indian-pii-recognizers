@@ -25,8 +25,13 @@ CLASSES = (
 )
 
 REGEX = {
-    # Standard email shape.
-    "email": re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"),
+    # Standard email shape. The local part is bounded to the RFC's 64
+    # characters: a failed start can then cost at most ~128 steps, so a
+    # single '@' in a long word run can no longer make the scan quadratic
+    # (it used to rescan the whole remaining run from every start — a
+    # 200k-character paste took ~80s). A longer run still matches; the
+    # span just covers the last 64 characters of it.
+    "email": re.compile(r"[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"),
     # 13-19 digits, contiguous or space/hyphen grouped; Luhn decides.
     "creditcard": re.compile(r"(?<!\d)(?<!\d[ -])\d(?:[ -]?\d){12,18}(?![ -]?\d)"),
     # Aadhaar: leading digit 2-9, optionally space-grouped; Verhoeff decides.

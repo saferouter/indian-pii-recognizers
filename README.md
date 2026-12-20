@@ -134,6 +134,10 @@ count_matches(text)["strong_total"]
 - Regex tiers cannot catch contextual PII (names, addresses, organisations).
 - ABHA, bank accounts, UPI IDs and mobile numbers have no public check digit;
   their shapes are the whole test.
+- Email matching bounds the local part at the RFC's 64 characters. A longer
+  run still matches, but the reported span covers only its last 64
+  characters — the bound is what keeps a single `@` in a long word run from
+  making the scan quadratic.
 - The PAN's final check character is not publicly specified, so a PAN match is
   structural only.
 - Digits from common Indic scripts and fullwidth forms are normalised to ASCII

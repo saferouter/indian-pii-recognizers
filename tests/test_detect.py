@@ -1,3 +1,4 @@
+import time
 import unittest
 
 from indian_pii import count_matches, detect, redact
@@ -97,6 +98,26 @@ class StrengthTest(unittest.TestCase):
         self.assertEqual(result["strong_counts"], {"bank": 1})
         self.assertEqual(result["strong_total"], 1)
         self.assertEqual(result["total"], 2)
+
+
+class PerfRegressionTest(unittest.TestCase):
+    def test_one_at_in_a_long_run_is_not_quadratic(self):
+        # The email rule used to rescan the whole remaining run from every
+        # start position whenever the '@' could not complete a match: a
+        # 200k-character paste took ~80s. The bounded local part and the
+        # run-start lookbehind keep the scan linear.
+        text = "a" * 200_000 + "@" + "a" * 100_000 + " end rajesh@example.com"
+        start = time.monotonic()
+        found = count_matches(text)
+        elapsed = time.monotonic() - start
+        self.assertEqual(found["counts"].get("email"), 1)
+        self.assertLess(elapsed, 5.0, f"scan took {elapsed:.2f}s — quadratic behaviour is back")
+
+    def test_long_local_part_is_still_detected(self):
+        # RFC 5321 caps the local part at 64 characters; the scan bounds its
+        # match the same way. A longer run still yields the class — only the
+        # reported span shrinks to the last 64 characters of it.
+        self.assertEqual([i.data_class for i in detect("x" * 100 + "@example.com")], ["email"])
 
 
 class LongRunTest(unittest.TestCase):

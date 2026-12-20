@@ -22,5 +22,6 @@
   { "text": "12-3456-7890-1234-56", "classes": ["abha"], "strong": [] },
   { "text": "ABCPD1234F", "classes": ["pan"], "strong": ["pan"] },
   { "text": "ABCDE1234F", "classes": ["pan"], "strong": [] },
-  { "text": "JAPAN ABCDE1234F", "classes": ["pan"], "strong": [] }
+  { "text": "JAPAN ABCDE1234F", "classes": ["pan"], "strong": [] },
+  { "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx@example.com", "classes": ["email"] }
 ]
