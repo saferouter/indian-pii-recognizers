@@ -83,11 +83,19 @@ class StrengthTest(unittest.TestCase):
             ("card 4111 1111 1111 1111", "creditcard"),
             ("GSTIN 27AAACR5055K1Z7", "gstin"),
             ("pay rajesh@okhdfcbank", "upi"),
-            ("ifsc HDFC0001234", "ifsc"),
             ("+91 98765 43210", "mobile91"),
         ]
         for text, _ in cases:
             self.assertEqual([i.strength for i in detect(text)], ["strong"], text)
+
+    def test_ifsc_uppercase_is_strong_without_context(self):
+        self.assertEqual([i.strength for i in detect("HDFC0001234")], ["strong"])
+
+    def test_ifsc_lowercase_needs_context(self):
+        # The case-insensitive shape also fits junk like ``item0000001``;
+        # a lowercase code is only strong when bank context vouches for it.
+        self.assertEqual([i.strength for i in detect("item0000001")], ["weak"])
+        self.assertEqual([i.strength for i in detect("neft hdfc0001234")], ["strong"])
 
     def test_count_matches_reports_strong(self):
         # 1-leading numbers cannot be aadhaar ([2-9] lead) or mobile ([6-9]);
@@ -118,6 +126,23 @@ class PerfRegressionTest(unittest.TestCase):
         # match the same way. A longer run still yields the class — only the
         # reported span shrinks to the last 64 characters of it.
         self.assertEqual([i.data_class for i in detect("x" * 100 + "@example.com")], ["email"])
+
+    def test_match_dense_text_is_not_quadratic(self):
+        # Span claiming used to rescan every accepted span per candidate: a
+        # 1.1MB CSV of phone numbers took tens of seconds in the JS engine.
+        # The interval index keeps claiming near-linear in the matches.
+        text = "9876543210\n" * 100_000
+        start = time.monotonic()
+        found = count_matches(text)
+        elapsed = time.monotonic() - start
+        self.assertEqual(found["total"], 100_000)
+        self.assertLess(elapsed, 5.0, f"scan took {elapsed:.2f}s — quadratic claiming is back")
+
+    def test_cross_class_claiming_still_applies(self):
+        # mobile claims the 10-digit runs first; bank may only take the
+        # 12-digit number the mobile shape cannot cover
+        result = count_matches("Savings 9876543210 neft 9876543210 rtgs 123456789012")
+        self.assertEqual(result["counts"], {"mobile": 2, "bank": 1})
 
 
 class LongRunTest(unittest.TestCase):

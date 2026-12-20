@@ -76,6 +76,13 @@ CONTEXT_KEYWORDS = {
         "account", "a/c", "acct", "savings", "neft", "imps", "rtgs",
         "ifsc", "micr", "bank", "branch", "beneficiary", "deposit",
     ),
+    # IFSC is matched case-insensitively, so lowercase junk like
+    # ``item0000001`` fits the shape; bank context rescues a lowercase code
+    # written in prose, and an all-uppercase prefix is strong on its own.
+    "ifsc": (
+        "account", "a/c", "acct", "savings", "neft", "imps", "rtgs",
+        "ifsc", "micr", "bank", "branch", "beneficiary", "deposit",
+    ),
     "mobile": ("mobile", "phone", "contact", "call", "whatsapp", "cell", "tel"),
     "abha": ("abha", "abdm", "health id", "ayushman", "pmjay", "pm-jay"),
     "pan": ("pan", "permanent account", "income tax"),

@@ -64,6 +64,36 @@ test('a long local part is still detected', () => {
   assert.deepEqual(SR.countMatches('x'.repeat(100) + '@example.com').counts, { email: 1 });
 });
 
+// Span claiming used to rescan every accepted span per candidate: this
+// exact input took ~1.8s, and 100k matches took ~29s. The interval index
+// keeps claiming near-linear in the number of matches.
+test('match-dense text is not quadratic', () => {
+  const text = '9876543210\n'.repeat(20000);
+  const start = Date.now();
+  const found = SR.countMatches(text);
+  const ms = Date.now() - start;
+  assert.equal(found.total, 20000);
+  assert.ok(ms < 1000, `scan took ${ms}ms — quadratic claiming is back`);
+});
+
+// mobile claims the 10-digit runs first; bank may only take the 12-digit
+// number the mobile shape cannot cover.
+test('cross-class claiming still applies', () => {
+  const r = SR.countMatches('Savings 9876543210 neft 9876543210 rtgs 123456789012');
+  assert.deepEqual(r.counts, { mobile: 2, bank: 1 });
+});
+
+// IFSC is matched case-insensitively, so the shape also fits junk like
+// 'item0000001'; a lowercase code is only strong when bank context
+// vouches for it, an uppercase prefix is strong on its own.
+test('ifsc strength: uppercase stands, lowercase needs context', () => {
+  assert.deepEqual(SR.countMatches('HDFC0001234').strongCounts, { ifsc: 1 });
+  const junk = SR.countMatches('item0000001');
+  assert.equal(junk.counts.ifsc, 1, 'still detected');
+  assert.deepEqual(junk.strongCounts, {}, 'but not strong');
+  assert.deepEqual(SR.countMatches('neft hdfc0001234').strongCounts, { ifsc: 1 });
+});
+
 // Non-ASCII digits normalise before matching.
 test('devanagari digits are normalised', () => {
   assert.equal(SR.normalizeDigits('२३४५'), '2345');

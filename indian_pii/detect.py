@@ -1,5 +1,6 @@
 """Span-claiming detection over the identifier classes."""
 
+import bisect
 import re
 from dataclasses import dataclass
 
@@ -86,6 +87,45 @@ _KEYWORD_RES = {
     data_class: _keyword_patterns(words) for data_class, words in CONTEXT_KEYWORDS.items()
 }
 
+_HAS_LETTER_RE = re.compile(r"[A-Za-z]")
+
+
+def _overlaps(starts, ends, start, end):
+    """Does [start, end) overlap any interval in a sorted, disjoint list?
+
+    ``detect`` keeps two such lists -- spans accepted by fully processed
+    classes, and spans accepted so far by the class in flight (``finditer``
+    yields candidates in ascending order and overlapping candidates are
+    rejected, so appends keep each list sorted and disjoint). Two binary
+    searches per candidate replace the old linear scan over every claimed
+    span, which made match-dense text (a wide CSV of phone numbers, say)
+    quadratic in the number of matches.
+    """
+    i = bisect.bisect_right(starts, start) - 1
+    if i >= 0 and ends[i] > start:
+        return True
+    return i + 1 < len(starts) and starts[i + 1] < end
+
+
+def _merge_spans(a_starts, a_ends, b_starts, b_ends):
+    """Union of two sorted, disjoint interval lists, as fresh lists."""
+    starts, ends = [], []
+    i = j = 0
+    while i < len(a_starts) and j < len(b_starts):
+        if a_starts[i] <= b_starts[j]:
+            starts.append(a_starts[i])
+            ends.append(a_ends[i])
+            i += 1
+        else:
+            starts.append(b_starts[j])
+            ends.append(b_ends[j])
+            j += 1
+    starts.extend(a_starts[i:])
+    ends.extend(a_ends[i:])
+    starts.extend(b_starts[j:])
+    ends.extend(b_ends[j:])
+    return starts, ends
+
 
 def _strength(data_class, raw, window):
     """``"strong"`` or ``"weak"`` for an accepted match."""
@@ -93,6 +133,12 @@ def _strength(data_class, raw, window):
         return "strong"
     if data_class == "pan" and raw[3].upper() in PAN_HOLDERS:
         return "strong"  # a valid holder-type character
+    if data_class == "ifsc" and raw[:4].isupper():
+        return "strong"  # real IFSCs are uppercase; lowercase shapes need context
+    if not _HAS_LETTER_RE.search(window):
+        return "weak"  # every keyword needs a letter; skip the scans for
+        # digit-dense text (a CSV of account numbers, say) -- this guard
+        # keeps per-match strength work constant and cheap
     for pattern in _KEYWORD_RES[data_class]:
         if pattern.search(window):
             return "strong"
@@ -118,20 +164,26 @@ def detect(text, classes=None):
     text = normalize_digits(text)
     has_at = "@" in text
     wanted = set(classes) if classes else set(CLASSES)
-    claimed = []
+    merged_s: list = []  # accepted spans of fully processed classes
+    merged_e: list = []
+    pass_s: list = []  # accepted spans of the class currently being scanned
+    pass_e: list = []
     found = []
     for data_class in CLASSES:
         if data_class not in wanted:
             continue
         if not has_at and data_class in ("email", "upi"):
             continue
+        pass_s.clear()
+        pass_e.clear()
         for match in REGEX[data_class].finditer(text):
             start, end = match.span()
-            if any(start < c_end and end > c_start for c_start, c_end in claimed):
+            if _overlaps(merged_s, merged_e, start, end) or _overlaps(pass_s, pass_e, start, end):
                 continue
             if not _valid_match(data_class, match.group()):
                 continue
-            claimed.append((start, end))
+            pass_s.append(start)
+            pass_e.append(end)
             window = text[max(0, start - CONTEXT_WINDOW) : min(len(text), end + CONTEXT_WINDOW)]
             found.append(
                 Identifier(
@@ -142,6 +194,8 @@ def detect(text, classes=None):
                     _strength(data_class, match.group(), window),
                 )
             )
+        if pass_s:
+            merged_s, merged_e = _merge_spans(merged_s, merged_e, pass_s, pass_e)
     return sorted(found, key=lambda i: i.start)
 
 

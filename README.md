@@ -113,10 +113,14 @@ Each class is exposed as `IN_<CLASS>` (for example `IN_AADHAAR`).
 Every accepted match carries a `strength`: `"strong"` or `"weak"`.
 
 - Classes with a check digit (Aadhaar, cards, GSTIN) and specific shapes
-  (email, UPI, IFSC, +91-prefixed mobiles) are always strong.
+  (email, UPI, +91-prefixed mobiles) are always strong.
 - Shape-only classes — bank accounts, bare 10-digit mobiles, ABHA numbers —
   are **weak** unless a context keyword (`account`, `a/c`, `IFSC`, `phone`,
   `call`, `ABHA`, `health id`, …) appears within ±40 characters.
+- An IFSC is strong when its four-letter prefix is uppercase — how real
+  codes are written — or bank context is nearby. The shape is matched
+  case-insensitively, so lowercase junk like `item0000001` is detected but
+  counts as weak.
 - A PAN is strong when its 4th character is a valid holder-type code
   (P, C, H, F, A, T, B, L, J, G) or a PAN keyword is nearby; the widely
   used example PAN `ABCDE1234F` is therefore weak.
@@ -146,6 +150,10 @@ count_matches(text)["strong_total"]
   the normalised form; spans still align with the original string.
 - The `email` and `upi` rules are skipped when the text contains no `@` — a
   guard against quadratic regex backtracking on large `@`-free inputs.
+- Span claiming is near-linear in the number of matches, but a document dense
+  with valid identifiers throughout (hundreds of thousands of them) still
+  takes seconds to scan: per-match work — checksums and strength keywords —
+  is the floor, not the claiming.
 - Numeric classes use run-boundary matching, so a valid card followed by
   more digits in the same run (`4111 1111 1111 1111 9999`) is classified as a
   bank account, as is an Aadhaar at the start of a longer grouped run. They
