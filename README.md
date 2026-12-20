@@ -117,11 +117,26 @@ Each class is exposed as `IN_<CLASS>` (for example `IN_AADHAAR`).
 
 Every accepted match carries a `strength`: `"strong"` or `"weak"`.
 
-- Classes with a check digit (Aadhaar, cards, GSTIN) and specific shapes
-  (email, UPI, +91-prefixed mobiles) are always strong.
+**`"strong"`** always means one of three specific things happened — nothing
+more:
+
+1. **Check-digit valid.** The digits pass the number's own checksum
+   (Aadhaar's Verhoeff, a card's Luhn, GSTIN's check char). This is a
+   property of the *string*, not of the world: a valid checksum does **not**
+   mean the number was ever issued, belongs to anyone, or is in use. The
+   check was designed to catch typos, and it does exactly that and nothing
+   else.
+2. **Context-confirmed.** A keyword (`account`, `a/c`, `IFSC`, `phone`,
+   `call`, `ABHA`, `health id`, …) appears within ±40 characters of a
+   shape-only match.
+3. **Specific shape.** The pattern itself admits one interpretation —
+   email, UPI IDs, +91-prefixed mobiles.
+
+Everything else is **`"weak"`**: a shape-only *candidate* the patterns
+cannot distinguish from an order id or a serial number.
+
 - Shape-only classes — bank accounts, bare 10-digit mobiles, ABHA numbers —
-  are **weak** unless a context keyword (`account`, `a/c`, `IFSC`, `phone`,
-  `call`, `ABHA`, `health id`, …) appears within ±40 characters.
+  are weak unless context confirms them.
 - An IFSC is strong when its four-letter prefix is uppercase — how real
   codes are written — or bank context is nearby. The shape is matched
   case-insensitively, so lowercase junk like `item0000001` is detected but
@@ -137,6 +152,13 @@ is the safe direction. Use the field to triage:
 strong = [i for i in detect(text) if i.strength == "strong"]
 count_matches(text)["strong_total"]
 ```
+
+What the labels are **not**: a `strong` match is not a verification, and
+`Identifier.validated` (true when a check digit accepted the digits) is not
+registry lookup — no number here is validated against an official registry,
+and this library is not affiliated with any government body. Say
+"checksum-valid", "context-confirmed" or "shape-matched" in anything
+customer-facing; do not say "verified" or "confirmed identity".
 
 ## Limitations
 

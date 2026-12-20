@@ -39,7 +39,13 @@ class Identifier:
 
     @property
     def validated(self):
-        """True when a check digit (not just the shape) accepted the match."""
+        """True when a check digit (not just the shape) accepted the match.
+
+        A property of the string: the digits are self-consistent. It is
+        not registry lookup and says nothing about issuance — see the
+        README's "Match strength" for the exact wording to reuse in
+        customer-facing copy.
+        """
         return self.data_class in ("aadhaar", "creditcard", "gstin")
 
     def __str__(self):
