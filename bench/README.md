@@ -27,8 +27,24 @@ python3 bench/run.py --json    # machine-readable
   runner exits non-zero on a diff.
 
 Current headline (pinned in `tests/test_benchmark.py`): **0 strong +
-13 weak FPs** on the negative corpus (76.56 / 10k chars), recall and
-precision **1.0**, **0** JS/Python diffs.
+13 weak FPs** on the negative corpus (76.56 FPs / 10k chars), recall
+**1.0** and **positive-corpus precision 1.0** on the labeled corpus,
+**0** JS/Python diffs.
+
+Read the four numbers as what they are (2026-12-20 review, P2-5):
+
+- **Positive-corpus precision** — of what the detector flags on the
+  labeled corpus, how much is a labeled identifier. Not real-world
+  precision: this corpus contains only realistic prose around real
+  identifiers, and none of the clean prose a production stream mixes
+  in. That dilutes precision relative to the field.
+- **Negative-corpus FPs per 10k chars** — how noisy the detector is on
+  clean text, split by strength (a policy acting only on strong matches
+  sees the strong rate, one acting on everything sees the weak rate).
+- **Recall on the labeled corpus** — designed to be 1.0; a miss is a
+  detector regression and the runner exits non-zero on one.
+- **Real-world precision: not yet measured.** The corpora are
+  synthetic; no field-accuracy claim can be made from this benchmark.
 
 Where the weak FPs come from, on purpose: 13-digit epoch-millisecond
 timestamps and 10-digit order/tracking ids are shape-identical to

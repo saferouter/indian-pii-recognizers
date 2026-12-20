@@ -187,8 +187,9 @@ def render_markdown(report):
         f"**{s['negative_corpus']['fp_per_10k']} FPs / 10k chars** "
         "(strong/weak split matters: a policy acting only on strong matches saw zero FPs here).",
         f"- Positive corpus: recall **{s['positive_corpus']['recall']}**, "
-        f"precision **{s['positive_corpus']['precision']}** "
-        f"({s['positive_corpus']['tp']} TPs, {s['positive_corpus']['fn']} FNs).",
+        f"positive-corpus precision **{s['positive_corpus']['precision']}** "
+        f"({s['positive_corpus']['tp']} TPs, {s['positive_corpus']['fn']} FNs; "
+        "not real-world precision — the corpus is synthetic).",
     ]
     if report["parity"] is not None:
         lines.append(f"- JS<->Python parity: **{len(report['parity']['diffs'])} diffs** "
