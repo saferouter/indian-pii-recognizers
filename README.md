@@ -116,6 +116,14 @@ Each class is exposed as `IN_<CLASS>` (for example `IN_AADHAAR`).
 - The PAN's final check character is not publicly specified, so a PAN match is
   structural only.
 - English/ASCII forms only.
+- Numeric classes use run-boundary matching, so a valid card followed by
+  more digits in the same run (`4111 1111 1111 1111 9999`) is classified as a
+  bank account, as is an Aadhaar at the start of a longer grouped run. They
+  are still fully redacted: over-matching, not leakage. `bank` is unbounded
+  on purpose, so a very long digit blob is one bank match.
+- The JavaScript implementation uses lookbehind assertions: Safari 16.4+
+  (2023), Firefox 78+, Chrome/Edge 62+. The Shadow AI Monitor extension
+  targets Chrome 120+.
 
 ## JavaScript
 
