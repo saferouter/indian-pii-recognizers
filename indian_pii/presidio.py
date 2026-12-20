@@ -15,8 +15,16 @@ Presidio is not a dependency of this package. Install the extra and call
 Each recognizer reports an entity named ``IN_<CLASS>`` (for example
 ``IN_PAN``). Classes with a public check digit (Aadhaar, cards, GSTIN) are
 validated before a result is accepted.
+
+Input is normalised exactly like ``detect`` (shared module): the recognizers
+scan an ASCII-normalised copy of the text, so Devanagari / Arabic-Indic /
+fullwidth numerals match their ASCII spellings. ``normalize_digits`` is a
+1:1 per-character map — same length, same offsets — so the returned result
+offsets are valid against the caller's original string, and the reported
+entity value is the caller's own spelling.
 """
 
+from .normalization import normalize_digits
 from .patterns import CLASSES, REGEX
 from .validators import canonicalize, gstin_valid, luhn_valid, verhoeff_valid
 
@@ -65,6 +73,14 @@ def build_recognizers(language="en", score=0.5):
             if self._checker is None:
                 return True
             return self._checker(pattern_text)
+
+        def analyze(self, text, nlp_artifacts=None, regex_flags=None):
+            # Scan the normalised copy (1c-7): without this, a raw
+            # Devanagari-digit Aadhaar or fullwidth card number was
+            # invisible here while detect() found it. The map is 1:1 per
+            # character, so the result offsets remain valid against the
+            # caller's original text.
+            return super().analyze(normalize_digits(text), nlp_artifacts, regex_flags)
 
     return [
         _IndianRecognizer(
