@@ -39,8 +39,20 @@ _VERHOEFF_P = (
 _VERHOEFF_INV = (0, 4, 3, 2, 1, 5, 6, 7, 8, 9)
 
 
+_ASCII_DIGITS = frozenset("0123456789")
+
+
 def _digits(value):
-    return "".join(ch for ch in str(value) if ch.isdigit())
+    # ASCII-only strip — exactly what the JS side's ``/\D/g`` keeps (a JS
+    # ``\d`` is [0-9] and nothing else). The two validators must not be
+    # able to disagree on the same string: ``str.isdigit()`` would also
+    # keep superscripts (², No category) and decimal digits outside
+    # normalization's script ranges (Thai ๐, say), which the JS regex
+    # strips. Unicode numerals reach this module already ASCII through
+    # ``normalization.normalize_digits`` (``detect()`` applies it before
+    # matching); a direct call with un-normalized numerals now fails the
+    # same way the JS validator fails them.
+    return "".join(ch for ch in str(value) if ch in _ASCII_DIGITS)
 
 
 def verhoeff_valid(value):

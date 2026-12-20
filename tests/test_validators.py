@@ -1,5 +1,6 @@
 import unittest
 
+from indian_pii.normalization import normalize_digits
 from indian_pii.validators import (
     gstin_check_char,
     gstin_valid,
@@ -76,6 +77,37 @@ class ShapeTest(unittest.TestCase):
     def test_ifsc(self):
         self.assertTrue(ifsc_valid("HDFC0001234"))
         self.assertFalse(ifsc_valid("HDFC1001234"))
+
+
+class DigitPolicyTest(unittest.TestCase):
+    """The strip behind the check digits is ASCII-only, like the JS side."""
+
+    def test_superscripts_are_ignored_like_the_js_strip(self):
+        # ² passes str.isdigit() but is not a digit to the JS /\D/g strip:
+        # keeping it would let the Python validator see a different number
+        # than the JS one for the same text. Both sides now IGNORE it
+        # (like any separator), so neither can disagree.
+        real = "23456789012" + verhoeff_check_digit("23456789012")
+        self.assertTrue(verhoeff_valid(real))
+        self.assertTrue(verhoeff_valid("²" + real), "a superscript is ignored, not a digit")
+        self.assertTrue(verhoeff_valid(real + "²"))
+        self.assertFalse(verhoeff_valid("²"), "a superscript alone is no number at all")
+
+    def test_non_ascii_numerals_need_normalization_first(self):
+        # Thai ๐ (U+0E50) is a decimal digit to str.isdigit() but not in
+        # normalization's script ranges — and the JS /\D/g strip drops it.
+        # The old isdigit() strip kept it, so Python alone could accept a
+        # number the JS side sees as garbage. Now both drop it. Devanagari
+        # numerals reach validators through normalize_digits (detect()
+        # applies it before matching); normalizing first accepts, exactly
+        # like normalizing before a JS call.
+        thai = "๐๑๒๓๔๕๖๗๘๙"  # 0123456789 in Thai digits
+        real = "234567890123" + verhoeff_check_digit("234567890123")
+        deva = real.translate(str.maketrans("0123456789", "०१२३४५६७८९"))
+        self.assertFalse(verhoeff_valid(thai), "out-of-range numerals are dropped like the JS strip")
+        self.assertFalse(verhoeff_valid(deva), "un-normalized numerals are dropped like the JS strip")
+        self.assertEqual(normalize_digits(deva), real)
+        self.assertTrue(verhoeff_valid(normalize_digits(deva)))
 
 
 if __name__ == "__main__":
