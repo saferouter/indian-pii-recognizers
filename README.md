@@ -77,6 +77,11 @@ Restrict the classes (priority order is still respected):
 detect(text, classes=["pan", "gstin"])
 ```
 
+Any iterable of class names works — the argument is normalised to a set
+once, so generators and views are fine. `None` means every class; an
+explicitly empty selection selects nothing; an unknown name raises
+`ValueError` rather than silently matching nothing.
+
 Use your own placeholder:
 
 ```python

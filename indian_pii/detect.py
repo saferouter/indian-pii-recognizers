@@ -149,7 +149,10 @@ def detect(text, classes=None):
     """Accepted identifiers in ``text``, in priority order then left to right.
 
     ``classes`` optionally restricts the classes considered; the priority
-    order of ``CLASSES`` is always respected. Digits from common Indic
+    order of ``CLASSES`` is always respected. Any iterable of class names is
+    accepted (it is normalised to a set once, so generators work); ``None``
+    means every class, and an explicitly empty selection selects nothing.
+    Digits from common Indic
     scripts and fullwidth forms are normalised before matching, and the
     ``@``-shaped classes (email, UPI) are skipped outright when the text
     contains no ``@`` -- a guard against quadratic regex backtracking on
@@ -157,13 +160,20 @@ def detect(text, classes=None):
     """
     if not text:
         return []
-    if classes:
-        unknown = sorted(set(classes) - set(CLASSES))
-        if unknown:
-            raise ValueError(f"unknown identifier class(es): {', '.join(unknown)}")
+    # Normalise once: `classes` may be any iterable, and iterating it twice
+    # (once for the unknown-class check, once for the wanted set) silently
+    # exhausted generators — a generator argument detected nothing, with no
+    # error. One pass builds the set; the unknown-class check then reads
+    # it. An explicitly empty selection selects nothing.
+    try:
+        wanted = set(classes) if classes is not None else set(CLASSES)
+    except TypeError:
+        raise TypeError("classes: must be an iterable of class names") from None
+    unknown = sorted(wanted - set(CLASSES))
+    if unknown:
+        raise ValueError(f"unknown identifier class(es): {', '.join(unknown)}")
     text = normalize_digits(text)
     has_at = "@" in text
-    wanted = set(classes) if classes else set(CLASSES)
     merged_s: list = []  # accepted spans of fully processed classes
     merged_e: list = []
     pass_s: list = []  # accepted spans of the class currently being scanned

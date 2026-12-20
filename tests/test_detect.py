@@ -154,6 +154,18 @@ class LongRunTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             detect("PAN ABCDE1234F", classes=["typo"])
 
+    def test_generator_classes_are_not_exhausted_silently(self):
+        # `classes` is iterated once now; a generator used to be consumed
+        # by the unknown-class check and left `wanted` empty — the call
+        # detected nothing, without any error.
+        gen = (c for c in ["pan"])
+        self.assertEqual([i.data_class for i in detect("PAN ABCDE1234F", classes=gen)], ["pan"])
+        # An explicitly empty selection selects nothing (not everything).
+        self.assertEqual(detect("PAN ABCDE1234F", classes=iter(())), [])
+        # A non-iterable is a TypeError, not a silent no-match.
+        with self.assertRaises(TypeError):
+            detect("PAN ABCDE1234F", classes=42)
+
     def test_large_at_free_paste_scans_quickly(self):
         # quadratic backtracking before the @-gate (100k chars took ~20 s)
         import time
