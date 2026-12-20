@@ -62,3 +62,27 @@ class LongRunTest(unittest.TestCase):
     def test_unknown_class_fails_loudly(self):
         with self.assertRaises(ValueError):
             detect("PAN ABCDE1234F", classes=["typo"])
+
+    def test_large_at_free_paste_scans_quickly(self):
+        # quadratic backtracking before the @-gate (100k chars took ~20 s)
+        import time
+
+        text = "a" * 100000
+        start = time.monotonic()
+        self.assertEqual(detect(text), [])
+        self.assertLess(time.monotonic() - start, 2.0)
+
+    def test_lowercase_ifsc(self):
+        self.assertEqual(classes("ifsc hdfc0001234"), ["ifsc"])
+
+    def test_devanagari_digits(self):
+        self.assertEqual(classes("aadhaar २३४५ ६७८९ ०१२४"), ["aadhaar"])
+        self.assertEqual(detect("aadhaar २३४५ ६७८९ ०१२४")[0].start, 8)
+
+    def test_normalize_digits(self):
+        from indian_pii.detect import normalize_digits
+
+        self.assertEqual(normalize_digits("२३४५"), "2345")
+        self.assertEqual(normalize_digits("４１１１"), "4111")
+        self.assertEqual(normalize_digits("abc १२३"), "abc 123")
+        self.assertEqual(len(normalize_digits("a१b")), 3)

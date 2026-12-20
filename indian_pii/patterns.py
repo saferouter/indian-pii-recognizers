@@ -43,8 +43,8 @@ REGEX = {
     "mobile": re.compile(r"(?<!\d)(?<!\d[ -])[6-9](?:[\-\s]?\d){9}(?![ -]?\d)"),
     # ABHA: grouped 14-digit shape.
     "abha": re.compile(r"(?<!\d)\d{2}-\d{4}-\d{4}-\d{4}-\d{2}(?![ -]?\d)"),
-    # IFSC: four letters, 0, six alphanumerics.
-    "ifsc": re.compile(r"\b[A-Z]{4}0[A-Z0-9]{6}\b"),
+    # IFSC: four letters, 0, six alphanumerics (case-insensitive, like PAN).
+    "ifsc": re.compile(r"\b[A-Za-z]{4}0[A-Za-z0-9]{6}\b"),
     # Bank accounts: 9-18 digits, contiguous or space/hyphen grouped.
     "bank": re.compile(r"(?<!\d)\d(?:[ -]?\d){8,}"),
 }

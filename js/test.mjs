@@ -27,3 +27,20 @@ test('empty and non-digit input', () => {
   assert.throws(() => SR.verhoeffCheckDigit(''));
   assert.throws(() => SR.luhnCheckDigit(''));
 });
+
+// A large @-free paste must not trigger quadratic backtracking in the
+// email rule (quadratic before the @-gate: 100k chars took ~19 s).
+test('large @-free paste scans quickly', () => {
+  const text = 'a'.repeat(100000);
+  const start = Date.now();
+  const result = SR.countMatches(text);
+  assert.equal(result.total, 0);
+  assert.ok(Date.now() - start < 2000, 'scan took too long');
+});
+
+// Non-ASCII digits normalise before matching.
+test('devanagari digits are normalised', () => {
+  assert.equal(SR.normalizeDigits('२३४५'), '2345');
+  assert.equal(SR.normalizeDigits('４１１１'), '4111');
+  assert.equal(SR.normalizeDigits('abc १२३'), 'abc 123');
+});

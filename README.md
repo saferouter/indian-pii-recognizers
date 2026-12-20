@@ -115,7 +115,12 @@ Each class is exposed as `IN_<CLASS>` (for example `IN_AADHAAR`).
   their shapes are the whole test.
 - The PAN's final check character is not publicly specified, so a PAN match is
   structural only.
-- English/ASCII forms only.
+- Digits from common Indic scripts and fullwidth forms are normalised to ASCII
+  before matching (Devanagari, Bengali, Gurmukhi, Gujarati, Oriya, Tamil,
+  Telugu, Kannada, Malayalam, Arabic-Indic, fullwidth). A match's `.text` is
+  the normalised form; spans still align with the original string.
+- The `email` and `upi` rules are skipped when the text contains no `@` — a
+  guard against quadratic regex backtracking on large `@`-free inputs.
 - Numeric classes use run-boundary matching, so a valid card followed by
   more digits in the same run (`4111 1111 1111 1111 9999`) is classified as a
   bank account, as is an Aadhaar at the start of a longer grouped run. They
