@@ -117,6 +117,17 @@ Each class is exposed as `IN_<CLASS>` (for example `IN_AADHAAR`).
   structural only.
 - English/ASCII forms only.
 
+## JavaScript
+
+`js/indian-pii.js` is the same rule set for browsers and service workers
+(dependency-free, attaches to `globalThis.SR`). Both implementations are tested
+against the shared vectors in `js/vectors.json`, so they cannot drift apart
+silently.
+
+```bash
+node --test js/test.mjs
+```
+
 ## Tests
 
 ```bash
