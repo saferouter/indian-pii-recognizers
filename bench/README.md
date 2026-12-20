@@ -1,0 +1,54 @@
+# Precision/recall benchmark (1c-13)
+
+A standalone deliverable, not part of the strength-semantics doc pass:
+the detector's measured behavior on a labeled corpus, with the numbers
+pinned in the unit suite so detector changes cannot silently move them.
+
+```
+python3 bench/run.py           # markdown report on stdout
+python3 bench/run.py --json    # machine-readable
+```
+
+## What it measures
+
+- **Negative corpus** (clean prose in English and Devanagari, JSON
+  logs, CSV, deliberate confusables): every detection is a false
+  positive, split by **strength** — `strong` and `weak` FPs are
+  different risk classes, because a governance policy acting only on
+  strong matches sees a different rate than one acting on everything.
+  Normalized to **FPs per 10,000 characters** so categories of
+  different sizes compare.
+- **Positive corpus** (labeled identifiers embedded in realistic
+  prose, English and Devanagari): recall per class and precision.
+  Recall is designed to be 1.0 — a miss is a detector regression, and
+  the runner exits non-zero on one.
+- **Cross-language parity**: the same corpus through the JS port must
+  give Python-identical per-doc counts. Zero diffs is the norm; the
+  runner exits non-zero on a diff.
+
+Current headline (pinned in `tests/test_benchmark.py`): **0 strong +
+13 weak FPs** on the negative corpus (76.56 / 10k chars), recall and
+precision **1.0**, **0** JS/Python diffs.
+
+Where the weak FPs come from, on purpose: 13-digit epoch-millisecond
+timestamps and 10-digit order/tracking ids are shape-identical to
+bank-account and mobile candidates, and keyword-less shapes stay weak.
+A policy acting only on strong matches saw **zero** FPs on this corpus
+— that is the split's whole point.
+
+## What it is NOT
+
+- Not a real-world labeled corpus. The text is synthetic by
+  construction; the numbers are honest about *this* corpus and no
+  further. Do not quote them as product accuracy claims.
+- Not a benchmark of the extension's vendored copy — that one is
+  covered by the vendor-diff CI check against `js/indian-pii.js`.
+
+## Using it for design changes
+
+The corpus is small enough to reason about and deterministic (no RNG,
+no seed). To quantify a proposed change — bounding the bank pattern at
+18 digits, adding a keyword, tightening the mobile shape — edit
+nothing: run the benchmark before and after the change and read the
+per-category table. The confusable category exists precisely to show
+which near-misses a change would absorb or create.
