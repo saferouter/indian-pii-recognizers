@@ -10,7 +10,11 @@ must agree on offsets with the caller's original text.
 Presidio's raw patterns deliberately over-match (its engine layer adds
 context and scores), so the reverse direction is not asserted: a
 recognizer finding more shapes than ``detect``'s span-claiming priority
-resolves is expected behaviour, not drift.
+resolves is expected behaviour, not drift. The overlap behaviour itself
+IS pinned (2026-12-20 review, P2-6): GSTIN/PAN, email/UPI, mobile/UPI
+and Aadhaar/bank spell out exactly what each interface reports, and
+every overlapping result's offsets must stay valid against the caller's
+original text.
 
 When presidio-analyzer is installed (CI runs a job with the
 ``[presidio]`` extra), the real classes are exercised. Without it, a
@@ -134,6 +138,95 @@ class PresidioConformanceTest(unittest.TestCase):
         from indian_pii.patterns import REGEX
         self.assertIsNone(REGEX["aadhaar"].search(text),
                           "the raw pattern misses Devanagari digits: normalisation is the fix")
+
+    def _both(self, klasses, text):
+        """detect's resolution AND the recognizer's raw results, side by side.
+
+        detect resolves overlaps by span-claiming priority (one winner);
+        the Presidio layer has no such claiming — each class recognizer
+        runs independently, so overlapping shapes surface as multiple
+        results for the engine's context/scoring layer to resolve. These
+        tests pin that divergence as deliberate (2026-12-20 review,
+        P2-6): every result's offsets must stay valid against the
+        caller's ORIGINAL text (text[start:end] normalises to a valid
+        member of the class), even when the result overlaps another.
+        """
+        d = [(m.data_class, m.start, m.end, m.text) for m in detect(text)]
+        return d, self._many(klasses, text)
+
+    def _many(self, klasses, text):
+        out = []
+        for klass in klasses:
+            for r in self._found(klass, text):
+                out.append((klass, r.start, r.end))
+        return out
+
+    def test_gstin_never_yields_pan_on_either_interface(self):
+        # A GSTIN embeds a PAN-shaped substring (AACR5055K in
+        # 27AAACR5055K1Z7), but the PAN shape is \b-delimited and digits
+        # sit on both sides — no boundary, no PAN match anywhere. detect
+        # resolves to gstin; the Presidio layer agrees: exactly one class.
+        # (If a pattern change makes PAN surface inside a GSTIN, this pin
+        # forces the change to be conscious.)
+        text = "GSTIN 27AAACR5055K1Z7"
+        d, raw = self._both(["gstin", "pan"], text)
+        self.assertEqual([c for c, *_ in d], ["gstin"])
+        self.assertEqual([c for c, *_ in raw], ["gstin"], "PAN must not surface inside a GSTIN")
+        # One GSTIN result, and its slice IS the detect-reported value.
+        (klass, start, end), = [r for r in raw]
+        self.assertEqual((start, end), (d[0][1], d[0][2]))
+        self.assertEqual(text[start:end], d[0][3])
+
+    def test_email_and_upi_overlap_as_two_results(self):
+        # "alice@bank.co.in" is both an email (whole span) and a
+        # UPI-shaped VPA ("alice@bank", the local part plus a bank
+        # handle). detect claims the email span and drops the rest;
+        # the Presidio layer reports BOTH — overlapping, by design.
+        text = "write to alice@bank.co.in"
+        d, raw = self._both(["email", "upi"], text)
+        self.assertEqual([c for c, *_ in d], ["email"])
+        self.assertEqual(sorted(raw), [("email", 9, 25), ("upi", 9, 19)])
+        for _, start, end in raw:
+            slice_ = text[start:end]
+            self.assertIn("@", slice_, "the slice is still an identifier shape")
+            self.assertTrue(slice_[-1].isalnum(), f"slice {slice_!r} valid against the original text")
+
+    def test_upi_vpa_also_surfaces_its_mobile_prefix(self):
+        # "9876543210@ybl": the VPA's local part is a valid mobile
+        # number. detect claims upi; the Presidio layer reports upi AND
+        # mobile, and the mobile result sits strictly inside the upi one.
+        text = "my upi is 9876543210@ybl"
+        d, raw = self._both(["upi", "mobile"], text)
+        self.assertEqual([c for c, *_ in d], ["upi"])
+        self.assertEqual(sorted(raw), [("mobile", 10, 20), ("upi", 10, 24)])
+        self.assertEqual(text[10:20], "9876543210", "the mobile slice is the VPA's local part")
+
+    def test_aadhaar_and_bank_report_the_same_span_twice(self):
+        # A 12-digit Aadhaar is also shape-valid as a bank account
+        # (8-19 digits, no keyword required). detect's priority claims
+        # aadhaar; the Presidio layer reports BOTH classes at the SAME
+        # offsets — the engine's context layer decides which label wins.
+        text = "aadhaar 234567890124 in bank a/c 234567890124"
+        d, raw = self._both(["aadhaar", "bank"], text)
+        self.assertEqual([c for c, *_ in d], ["aadhaar", "aadhaar"])
+        self.assertEqual(sorted(raw), [
+            ("aadhaar", 8, 20), ("aadhaar", 33, 45),
+            ("bank", 8, 20), ("bank", 33, 45),
+        ], "both classes surface at identical spans; claiming is the engine's job")
+
+    def test_overlapping_results_stay_valid_on_devanagari_input(self):
+        # The overlap cases on Indic numerals: the recognizers scan the
+        # normalised copy, so their offsets must still slice the caller's
+        # ORIGINAL text into a shape that normalises back to the value
+        # detect reported — for every overlapping result.
+        text = "aadhaar २३४५ ६७८९ ०१२४"
+        d, raw = self._both(["aadhaar", "bank"], text)
+        self.assertTrue(d, "detect finds the Devanagari Aadhaar")
+        self.assertIn(("aadhaar", 8, 22), raw)
+        self.assertIn(("bank", 8, 22), raw, "the bank shape normalises out of the same digits too")
+        for _, start, end in raw:
+            self.assertEqual(normalize_digits(text[start:end]), d[0][3],
+                             "each result's slice normalises to detect's value")
 
     def test_normalize_digits_is_shared(self):
         # Both integration paths use the one shared module.
