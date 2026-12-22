@@ -198,7 +198,8 @@ against the shared vectors in `js/vectors.json`, so they cannot drift apart
 silently.
 
 ```bash
-node --test js/test.mjs
+node --test js/test.mjs js/noise.test.mjs
+node js/noise.mjs          # false-positive report over the seeded corpus
 ```
 
 ## Tests

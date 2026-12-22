@@ -23,5 +23,9 @@
   { "text": "ABCPD1234F", "classes": ["pan"], "strong": ["pan"] },
   { "text": "ABCDE1234F", "classes": ["pan"], "strong": [] },
   { "text": "JAPAN ABCDE1234F", "classes": ["pan"], "strong": [] },
-  { "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx@example.com", "classes": ["email"] }
+  { "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx@example.com", "classes": ["email"] },
+  { "text": "The quick brown fox jumps over the lazy dog near the river bank.", "classes": [] },
+  { "text": "M574.71 917.98 L709.74 484.59 L24.3 566.52 L626.67 272.21 L734.58 601.67 L128.69 339.47 L240.59 53.2 L885.0 871.77 L609.54 425.73 L238.30 515.84 L199.52 583.93 L758.1 52.46 L799.77 626.39 Z", "classes": [] },
+  { "text": "Rs 53,43,901.12 total 3,105", "classes": [] },
+  { "text": "35.69.87.105:24205", "classes": [] }
 ]
