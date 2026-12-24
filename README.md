@@ -13,6 +13,12 @@ extensions.
 In an extension such as SafeRouter Shadow AI Monitor, sensitive text can be
 inspected and redacted in the browser before it is sent to an AI service.
 
+Keeping detection in the browser avoids sending potentially sensitive text to a
+separate PII-detection service. The extension can inspect and redact content
+locally before it is submitted to an external AI provider.
+
+This is an important architectural benefit, not just a deployment convenience.
+
 That requires a detector which can run in the page or extension runtime
 itself — without calling a detection server, starting a Python service, or
 shipping a large NLP runtime.
@@ -25,11 +31,9 @@ Its reason to exist is a different deployment target: a small, dependency-free
 JavaScript detector that can be bundled directly into a browser extension and
 run locally on text the extension is inspecting.
 
-That standalone JavaScript implementation is the primary artifact published by
-this repository. The Python implementation is a parity mirror rather than the
-project's reason to exist: it shares the same recognition rules and test vectors
-so JavaScript behaviour can be cross-checked, and the optional Presidio adapter
-lets Presidio-based pipelines reuse those rules where useful.
+The Python implementation mirrors the JavaScript recognition rules, enabling
+shared testing and reuse in server-side applications. The optional Presidio
+adapter exposes those rules through Presidio-based pipelines.
 
 Indian identifiers have formats and validation rules that generic PII libraries
 may not cover consistently. A GSTIN contains a PAN. A mobile number can look
@@ -546,6 +550,31 @@ console.log(result);
 appear in the text. Strength works as in Python: the PAN here is strong
 because the `PAN` keyword is within its context window.)
 
+### Browser-extension example
+
+After loading `js/indian-pii.js` in the extension, an extension script can
+inspect captured text with `SR.detect()` and redact it with `SR.redact()` before
+it leaves the browser:
+
+```js
+const SR = globalThis.SR;
+const capturedText = 'PAN ABCPJ1234F, email asha.rao@example.com';
+
+// See what sensitive data was captured
+const matches = SR.detect(capturedText);
+// [{ dataClass: 'pan', ... }, { dataClass: 'email', ... }]
+
+// Redact it locally before submission
+if (matches.length > 0) {
+  const safeText = SR.redact(capturedText);
+  // 'PAN <PAN>, email <EMAIL_ADDRESS>'
+}
+```
+
+The extension decides what to do with the result — block the submission, warn
+the user, or send the redacted text. This library does not intercept browser
+events or network traffic itself.
+
 The checksum validators are exposed directly:
 
 ```js
@@ -781,7 +810,9 @@ Contributions are welcome, especially:
 - Additional Indian identifier formats.
 - Better handling of ambiguous numeric patterns.
 - False-positive and false-negative test cases.
-- Performance improvements.
+- Browser compatibility and performance improvements.
+- Indic-language and numeral test cases.
+- Shared JavaScript/Python regression vectors.
 - Consistency between the Python and JavaScript implementations.
 
 Please include tests and examples with changes to detection rules.
