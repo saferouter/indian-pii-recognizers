@@ -13,9 +13,12 @@ Reads the labeled corpus in ``corpus.py`` and reports, per category:
 * on the positive docs — recall per class (designed to be 1.0; a miss
   is a detector regression) and precision over the positive docs;
 * a cross-language parity diff: the same corpus through the JS port
-  (``js/indian-pii.js``, via node) must produce the same per-doc counts
-  and strong counts as Python. Zero diffs is the norm; a non-zero diff
-  means the two implementations drifted apart.
+  (``js/indian-pii.js``, via node) must produce the same per-doc aggregate
+  counts, strong counts and full ordered detections — spans, text,
+  strength, validation status, taxonomy, canonical values, placeholders and
+  redacted output.
+  Zero diffs is the norm; a non-zero diff means the two implementations
+  drifted apart.
 
 What this benchmark is NOT: a substitute for a real-world labeled
 corpus. The text is synthetic by construction; the numbers are honest
@@ -35,7 +38,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from indian_pii import count_matches, detect  # noqa: E402
+from indian_pii import (  # noqa: E402
+    PLACEHOLDERS,
+    canonicalize,
+    count_matches,
+    detect,
+    redact,
+)
 from bench.corpus import CATEGORIES, DOCS  # noqa: E402
 
 BRIDGE = Path(__file__).resolve().parent / "js_bridge.mjs"
@@ -67,8 +76,8 @@ def classify(doc):
     return fps, tps, remaining
 
 
-def js_counts(texts):
-    """Per-doc counts from the JS port; None when node is unavailable."""
+def js_results(texts):
+    """Per-doc counts, full matches and redaction from JS; None when node unavailable."""
     try:
         proc = subprocess.run(
             ["node", str(BRIDGE)],
@@ -84,6 +93,53 @@ def js_counts(texts):
         print(f"warning: JS parity skipped ({proc.stderr.strip()[:200]})", file=sys.stderr)
         return None
     return json.loads(proc.stdout)
+
+
+def _utf16_offset_to_codepoint(text, offset):
+    """Convert a JS UTF-16 code-unit offset to a Python code-point offset."""
+    if not isinstance(offset, int) or offset < 0:
+        raise ValueError(f"invalid UTF-16 offset: {offset!r}")
+    units = 0
+    for index, char in enumerate(text):
+        if units == offset:
+            return index
+        width = 2 if ord(char) > 0xFFFF else 1
+        units += width
+        if units > offset:
+            raise ValueError(f"UTF-16 offset {offset} splits a surrogate pair")
+    if units == offset:
+        return len(text)
+    raise ValueError(f"UTF-16 offset {offset} exceeds text length {units}")
+
+
+def python_detections(text):
+    """Full ordered Python detection payload for cross-language comparison."""
+    return [
+        {
+            "class": ident.data_class,
+            "text": ident.text,
+            "start": ident.start,
+            "end": ident.end,
+            "strength": ident.strength,
+            "validated": ident.validated,
+            "entity_type": ident.entity_type,
+            "category": ident.category,
+            "canonical": canonicalize(ident.data_class, ident.text),
+            "placeholder": PLACEHOLDERS[ident.data_class],
+        }
+        for ident in detect(text)
+    ]
+
+
+def _normalise_js_matches(text, matches):
+    """Return JS matches with offsets converted to Python code-point units."""
+    normalised = []
+    for match in matches:
+        item = dict(match)
+        item["start"] = _utf16_offset_to_codepoint(text, match["start"])
+        item["end"] = _utf16_offset_to_codepoint(text, match["end"])
+        normalised.append(item)
+    return normalised
 
 
 def run():
@@ -136,20 +192,47 @@ def run():
     pos_tp = sum(tp_by_class.values())
     precision = round(pos_tp / (pos_tp + pos_fp), 3) if (pos_tp + pos_fp) else None
 
-    # Cross-language parity: identical per-doc aggregate counts.
-    js = js_counts([d["text"] for d in DOCS])
+    # Cross-language parity: identical counts plus full ordered detections.
+    js = js_results([d["text"] for d in DOCS])
     parity = None
+    matches_compared = 0
     if js is not None:
         diffs = []
-        for d, j in zip(DOCS, js):
+        if len(js) != len(DOCS):
+            diffs.append({
+                "error": f"JS returned {len(js)} results for {len(DOCS)} docs",
+            })
+        for d, j in zip(DOCS, js) if len(js) == len(DOCS) else []:
             p = count_matches(d["text"])
-            pj = {"counts": j["counts"], "strongCounts": j["strongCounts"],
-                  "total": j["total"], "strongTotal": j["strongTotal"]}
-            pp = {"counts": p["counts"], "strongCounts": p["strong_counts"],
-                  "total": p["total"], "strongTotal": p["strong_total"]}
+            py_matches = python_detections(d["text"])
+            matches_compared += len(py_matches)
+            pp = {
+                "counts": p["counts"],
+                "strongCounts": p["strong_counts"],
+                "total": p["total"],
+                "strongTotal": p["strong_total"],
+                "matches": py_matches,
+                "redacted": redact(d["text"]),
+            }
+            try:
+                js_matches = _normalise_js_matches(d["text"], j["matches"])
+            except (KeyError, TypeError, ValueError) as exc:
+                js_matches = {"error": str(exc), "raw": j.get("matches")}
+            pj = {
+                "counts": j["counts"],
+                "strongCounts": j["strongCounts"],
+                "total": j["total"],
+                "strongTotal": j["strongTotal"],
+                "matches": js_matches,
+                "redacted": j.get("redacted"),
+            }
             if pj != pp:
                 diffs.append({"doc": d["name"], "python": pp, "js": pj})
-        parity = {"docs_compared": len(DOCS), "diffs": diffs}
+        parity = {
+            "docs_compared": len(DOCS),
+            "matches_compared": matches_compared,
+            "diffs": diffs,
+        }
 
     neg_chars = sum(per_category[c]["chars"] for c in CATEGORIES if c not in ("pii-prose", "pii-hindi"))
     neg_fp = sum(per_category[c]["fp_strong"] + per_category[c]["fp_weak"] for c in CATEGORIES if c not in ("pii-prose", "pii-hindi"))
@@ -192,8 +275,11 @@ def render_markdown(report):
         "not real-world precision — the corpus is synthetic).",
     ]
     if report["parity"] is not None:
-        lines.append(f"- JS<->Python parity: **{len(report['parity']['diffs'])} diffs** "
-                     f"over {report['parity']['docs_compared']} docs.")
+        lines.append(
+            f"- JS<->Python parity: **{len(report['parity']['diffs'])} diffs** "
+            f"over {report['parity']['docs_compared']} docs "
+            f"({report['parity']['matches_compared']} full detections compared)."
+        )
     else:
         lines.append("- JS<->Python parity: skipped (node unavailable).")
     lines += ["", "## Per category", "",

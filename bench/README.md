@@ -23,7 +23,10 @@ python3 bench/run.py --json    # machine-readable
   Recall is designed to be 1.0 — a miss is a detector regression, and
   the runner exits non-zero on one.
 - **Cross-language parity**: the same corpus through the JS port must
-  give Python-identical per-doc counts. Zero diffs is the norm; the
+  give Python-identical per-doc counts and full ordered detections —
+  spans, matched text, strength, validation status, taxonomy, canonical
+  values, placeholders and redacted output, with JS UTF-16 offsets
+  converted to Python code points. Zero diffs is the norm; the
   runner exits non-zero on a diff.
 
 Current headline (pinned in `tests/test_benchmark.py`): **0 strong +

@@ -6,8 +6,10 @@ The Python package (`indian_pii`) and the JavaScript implementation
 observable result: ordered matches, classes, normalised text, offsets
 (with explicit Python code-point to JavaScript UTF-16 conversion), strength,
 validation, taxonomy metadata, canonical values, placeholders and redaction
-output. The benchmark additionally checks count parity over its corpus;
-count parity is a supplement, not a substitute for the shared-vector checks.
+output. The benchmark additionally checks full-detection parity over its
+larger corpus (same fields, plus redacted output, over every document);
+vector assertions remain the finer-grained gate and the benchmark a
+broader regression net.
 This document states the contract explicitly and lists the differences that
 are intentional.
 
@@ -108,8 +110,11 @@ strength rules, placeholders and entity taxonomy are kept in lockstep.
   `<masked>` fallback for missing mapping keys. Vector offsets are Python
   code-point offsets; the JavaScript suite converts them to UTF-16 code
   units against the source text, so non-BMP cases are checked correctly.
-  The benchmark's JS<->Python check is count parity over its corpus and
-  supplements, not replaces, these vector assertions.
+  The benchmark's JS<->Python check compares full ordered detections over
+  its larger corpus — spans, text, strength, validation, taxonomy,
+  canonical values, placeholders and redacted output, with the same
+  code-point/UTF-16 offset conversion — and supplements, not replaces,
+  these vector assertions.
 
 ## Intentional differences
 
@@ -209,5 +214,5 @@ These are interface or runtime differences, not detection-rule differences.
 ```bash
 python3 -m unittest discover -s tests -v
 node --test js/test.mjs js/noise.test.mjs
-python3 bench/run.py   # includes JS<->Python count parity
+python3 bench/run.py   # includes JS<->Python full-detection parity
 ```
