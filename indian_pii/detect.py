@@ -114,27 +114,31 @@ def detect(text, classes=None):
     """Accepted identifiers in ``text``, in priority order then left to right.
 
     ``classes`` optionally restricts the classes considered; the priority
-    order of ``CLASSES`` is always respected. Any iterable of class names is
-    accepted (it is normalised to a set once, so generators work); ``None``
-    means every class, and an explicitly empty selection selects nothing.
-    Digits from common Indic
+    order of ``CLASSES`` is always respected. A bare class name or any
+    iterable of class names is accepted (iterables are normalised to a set
+    once, so generators work); ``None`` means every class, and an explicitly
+    empty selection selects nothing. Digits from common Indic
     scripts and fullwidth forms are normalised before matching, and the
     ``@``-shaped classes (email, UPI) are skipped outright when the text
     contains no ``@`` -- a guard against quadratic regex backtracking on
     large ``@``-free inputs.
     """
-    if not text:
+    if not isinstance(text, str) or not text:
         return []
     # Normalise once: `classes` may be any iterable, and iterating it twice
     # (once for the unknown-class check, once for the wanted set) silently
     # exhausted generators — a generator argument detected nothing, with no
     # error. One pass builds the set; the unknown-class check then reads
-    # it. An explicitly empty selection selects nothing.
-    try:
-        wanted = set(classes) if classes is not None else set(CLASSES)
-    except TypeError:
-        raise TypeError("classes: must be an iterable of class names") from None
-    unknown = sorted(wanted - set(CLASSES))
+    # it. A bare string is a single class name, matching the JS API. An
+    # explicitly empty selection selects nothing.
+    if isinstance(classes, str):
+        wanted = {classes}
+    else:
+        try:
+            wanted = set(classes) if classes is not None else set(CLASSES)
+        except TypeError:
+            raise TypeError("classes: must be an iterable of class names") from None
+    unknown = sorted(str(name) for name in wanted if name not in CLASSES)
     if unknown:
         raise ValueError(f"unknown identifier class(es): {', '.join(unknown)}")
     text = normalize_digits(text)

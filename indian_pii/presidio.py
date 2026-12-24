@@ -42,7 +42,7 @@ entity value is the caller's own spelling.
 import inspect
 from collections.abc import Iterable, Mapping
 
-from .normalization import normalize_digits
+from .normalization import collapse_whitespace, normalize_digits, strip_whitespace
 from .patterns import CLASSES, CONTEXT_REQUIRED, CONTEXT_WINDOW, REGEX
 from .recognizers import RECOGNIZER_BY_CLASS, has_context
 from .taxonomy import PRESIDIO_BUILTIN_OVERLAPS
@@ -152,7 +152,7 @@ def _normalize_context_overrides(context_keywords):
                 raise TypeError(
                     f"context_keywords[{klass!r}]: every keyword must be a string"
                 )
-            word = " ".join(word.split())
+            word = collapse_whitespace(word)
             if not word:
                 raise ValueError(
                     f"context_keywords[{klass!r}]: keywords must be non-empty"
@@ -176,7 +176,7 @@ def _normalize_entity_map(entity_map):
             raise TypeError(
                 f"entity_map[{klass!r}]: entity type must be a string"
             )
-        entity = entity.strip()
+        entity = strip_whitespace(entity)
         if not entity:
             raise ValueError(
                 f"entity_map[{klass!r}]: entity type must be non-empty"

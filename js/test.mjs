@@ -272,3 +272,35 @@ test('new patterns do not backtrack quadratically', () => {
   SR.detect(text);
   assert.ok(Date.now() - start < 3000, 'new patterns took too long');
 });
+
+test('shared contract: Unicode digits, boundaries and whitespace', () => {
+  assert.deepEqual(SR.detect('27AAACR๕๐๕๕K1Z7', 'gstin'), []);
+  assert.deepEqual(SR.detect('๒๗AAACR5055K1Z7', 'gstin'), []);
+  assert.equal(SR.panValid('ABCDE๑๒๓๔F'), false);
+  assert.equal(SR.gstinValid('๒๗AAACR5055K1Z7'), false);
+  assert.equal(SR.gstinValid('27AAACR5055K1Z7\n'), false);
+  assert.equal(SR.addressValid('12 MG Roadé'), true);
+  assert.equal(SR.addressValid('12 MG Roadß'), true);
+  assert.equal(SR.nameValid('Rahul\x1cSharma'), false);
+  assert.equal(SR.nameValid('Rahul\u0085Sharma'), false);
+  assert.deepEqual(
+    SR.detect('-FPXcY@CC', 'upi').map((i) => [i.dataClass, i.text, i.start]),
+    [['upi', 'FPXcY@CC', 1]]
+  );
+  assert.equal(SR.canonicalize('dob', '\ufeff15 August 1990\ufeff'), '15 August 1990');
+  assert.equal(
+    SR.canonicalize('name', '\x1c Rahul\x1f Sharma \ufeff'),
+    '\x1c rahul\x1f sharma'
+  );
+  assert.equal(SR.nameValid('\ufeffRahul Sharma\ufeff'), true);
+});
+
+test('classes argument contract matches Python errors', () => {
+  assert.deepEqual(
+    SR.detect('PAN ABCDE1234F', 'pan').map((i) => i.dataClass),
+    ['pan']
+  );
+  assert.throws(() => SR.detect('PAN ABCDE1234F', 42), TypeError);
+  assert.throws(() => SR.detect('PAN ABCDE1234F', 'bogus'), /unknown identifier class/);
+  assert.throws(() => SR.detect('PAN ABCDE1234F', ['pan', 'bogus']), /unknown identifier class/);
+});

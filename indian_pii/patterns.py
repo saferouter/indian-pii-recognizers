@@ -12,6 +12,8 @@ relevant keyword appears in the surrounding window.
 
 import re
 
+from .normalization import WHITESPACE_CLASS as _WS
+
 CLASSES = (
     "email",
     "creditcard",
@@ -50,40 +52,69 @@ REGEX = {
     # span just covers the last 64 characters of it.
     "email": re.compile(r"[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"),
     # 13-19 digits, contiguous or space/hyphen grouped; Luhn decides.
-    "creditcard": re.compile(r"(?<![A-Za-z0-9])(?<!\d[ -])\d(?:[ -]?\d){12,18}(?![A-Za-z0-9])(?![ -]?\d)"),
+    # `\d` is spelled `[0-9]`, matching JS \d (ASCII-only); Python's Unicode
+    # \d would match non-normalised Unicode digits that JS never sees.
+    "creditcard": re.compile(
+        r"(?<![A-Za-z0-9])(?<![0-9][ -])[0-9](?:[ -]?[0-9]){12,18}"
+        r"(?![A-Za-z0-9])(?![ -]?[0-9])"
+    ),
     # Aadhaar: leading digit 2-9, optionally space-grouped; Verhoeff decides.
-    "aadhaar": re.compile(r"(?<![A-Za-z0-9])(?<!\d[ -])[2-9]\d{3}[\s-]?\d{4}[\s-]?\d{4}(?![A-Za-z0-9])(?![ -]?\d)"),
+    "aadhaar": re.compile(
+        r"(?<![A-Za-z0-9])(?<![0-9][ -])[2-9][0-9]{3}(?:-|" + _WS + r")?"
+        r"[0-9]{4}(?:-|" + _WS + r")?[0-9]{4}"
+        r"(?![A-Za-z0-9])(?![ -]?[0-9])"
+    ),
     # GSTIN: state + PAN + entity + reserved + check character.
-    "gstin": re.compile(r"\b\d{2}[A-Za-z]{5}\d{4}[A-Za-z][1-9A-Z][A-Z0-9][A-Za-z0-9]\b"),
+    # Explicit ASCII word boundaries mirror JS \b; Python's \b is Unicode.
+    "gstin": re.compile(
+        r"(?<![A-Za-z0-9_])[0-9]{2}[A-Za-z]{5}[0-9]{4}[A-Za-z]"
+        r"[1-9A-Z][A-Z0-9][A-Za-z0-9](?![A-Za-z0-9_])"
+    ),
     # IEC: ten-digit legacy code or PAN-shaped current code.  Context is
     # required (see CONTEXT_REQUIRED), so an ordinary PAN is not relabelled.
     "iec": re.compile(r"(?<![A-Za-z0-9])(?:[0-9]{10}|[A-Za-z]{5}[0-9]{4}[A-Za-z])(?![A-Za-z0-9])"),
     # PAN: five letters, four digits, one letter.
-    "pan": re.compile(r"\b[A-Za-z]{5}\d{4}[A-Za-z]\b"),
+    "pan": re.compile(r"(?<![A-Za-z0-9_])[A-Za-z]{5}[0-9]{4}[A-Za-z](?![A-Za-z0-9_])"),
     # ABHA address: local part @ abdm / sbx / ndhm.
     "abha_address": re.compile(
-        r"\b[A-Za-z0-9._-]{2,64}@(?:[Aa][Bb][Dd][Mm]|[Ss][Bb][Xx]|[Nn][Dd][Hh][Mm])\b"
+        r"(?a)\b[A-Za-z0-9._-]{2,64}"
+        r"@(?:[Aa][Bb][Dd][Mm]|[Ss][Bb][Xx]|[Nn][Dd][Hh][Mm])\b"
     ),
     # UPI ID: local part @ alphabetic handle.
-    "upi": re.compile(r"\b[A-Za-z0-9._-]{2,256}@[A-Za-z]{2,64}\b"),
+    # `(?a)` gives \b JS's ASCII word-boundary semantics (the local part may
+    # begin with a non-word character such as '.' or '-').
+    "upi": re.compile(
+        r"(?a)\b[A-Za-z0-9._-]{2,256}@[A-Za-z]{2,64}\b"
+    ),
     # +91-prefixed mobile -- the prefix is part of the match; must precede bare.
-    "mobile91": re.compile(r"(?<![A-Za-z0-9])\+91[\-\s]?[6-9](?:[\-\s]?\d){9}(?![A-Za-z0-9])(?![ -]?\d)"),
+    "mobile91": re.compile(
+        r"(?<![A-Za-z0-9])\+91(?:-|" + _WS + r")?[6-9]"
+        r"(?:(?:-|" + _WS + r")?[0-9]){9}"
+        r"(?![A-Za-z0-9])(?![ -]?[0-9])"
+    ),
     # Bare 10-digit mobile (also catches other grouped 10-digit numbers).
-    "mobile": re.compile(r"(?<![A-Za-z0-9])(?<!\d[ -])[6-9](?:[\-\s]?\d){9}(?![A-Za-z0-9])(?![ -]?\d)"),
+    "mobile": re.compile(
+        r"(?<![A-Za-z0-9])(?<![0-9][ -])[6-9](?:(?:-|" + _WS + r")?[0-9]){9}"
+        r"(?![A-Za-z0-9])(?![ -]?[0-9])"
+    ),
     # ABHA number: official 14-digit grouping and legacy 16-digit grouping.
     "abha": re.compile(
         r"(?<![A-Za-z0-9])(?:[0-9]{2}-[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{2}|"
-        r"[0-9]{2}-[0-9]{4}-[0-9]{4}-[0-9]{4})(?![A-Za-z0-9])(?![ -]?\d)"
+        r"[0-9]{2}-[0-9]{4}-[0-9]{4}-[0-9]{4})(?![A-Za-z0-9])(?![ -]?[0-9])"
     ),
     # IFSC: four letters, 0, six alphanumerics (case-insensitive, like PAN).
-    "ifsc": re.compile(r"\b[A-Za-z]{4}0[A-Za-z0-9]{6}\b"),
+    "ifsc": re.compile(
+        r"(?<![A-Za-z0-9_])[A-Za-z]{4}0[A-Za-z0-9]{6}(?![A-Za-z0-9_])"
+    ),
     # Passport: one letter + seven digits.
     "passport": re.compile(r"(?<![A-Za-z0-9])[A-Za-z][0-9]{7}(?![A-Za-z0-9])"),
     # Voter ID / EPIC: three letters + seven digits.
     "voter_id": re.compile(r"(?<![A-Za-z0-9])[A-Za-z]{3}[0-9]{7}(?![A-Za-z0-9])"),
     # Driving licence: SS RTO YYYY NNNNNNN (optional separators).
     "driving_licence": re.compile(
-        r"(?<![A-Za-z0-9])[A-Za-z]{2}[-\s]?[0-9]{2}[-\s]?[0-9]{4}[-\s]?[0-9]{7}(?![A-Za-z0-9])"
+        r"(?<![A-Za-z0-9])[A-Za-z]{2}(?:-|" + _WS + r")?[0-9]{2}"
+        r"(?:-|" + _WS + r")?[0-9]{4}"
+        r"(?:-|" + _WS + r")?[0-9]{7}(?![A-Za-z0-9])"
     ),
     # CIN: listed/unlisted + NIC + state + year + type + registration.
     "cin": re.compile(
@@ -94,38 +125,44 @@ REGEX = {
     # TAN: four letters + five digits + one letter.
     "tan": re.compile(r"(?<![A-Za-z0-9])[A-Za-z]{4}[0-9]{5}[A-Za-z](?![A-Za-z0-9])"),
     # DIN: eight digits.  Context required; never arbitrary 8-digit runs.
-    "din": re.compile(r"(?<![A-Za-z0-9])[0-9]{8}(?![A-Za-z0-9])(?![ -]?\d)"),
+    "din": re.compile(r"(?<![A-Za-z0-9])[0-9]{8}(?![A-Za-z0-9])(?![ -]?[0-9])"),
     # Landline: optional +91, STD code, separator, 6-8 digit subscriber.
     "landline": re.compile(
-        r"(?<![A-Za-z0-9])(?:\+?91[\s-]?)?(?:\([0-9]{2,5}\)|[0-9]{2,5})[\s-]"
-        r"[0-9]{3,4}[\s-]?[0-9]{3,4}(?![A-Za-z0-9])(?![ -]?\d)"
+        r"(?<![A-Za-z0-9])(?:\+?91(?:-|" + _WS + r")?)?"
+        r"(?:\([0-9]{2,5}\)|[0-9]{2,5})(?:-|" + _WS + r")"
+        r"[0-9]{3,4}(?:-|" + _WS + r")?[0-9]{3,4}"
+        r"(?![A-Za-z0-9])(?![ -]?[0-9])"
     ),
     # Date of birth: numeric DD/MM/YYYY, ISO YYYY-MM-DD, or named month.
     "dob": re.compile(
         r"(?<![0-9A-Za-z])(?:"
         r"[0-3]?[0-9][/.-][0-1]?[0-9][/.-](?:19|20)[0-9]{2}"
         r"|(?:19|20)[0-9]{2}[/.-][0-1]?[0-9][/.-][0-3]?[0-9]"
-        r"|[0-3]?[0-9]\s+[A-Za-z]{3,9},?\s+(?:19|20)[0-9]{2}"
-        r"|[A-Za-z]{3,9}\s+[0-3]?[0-9],?\s+(?:19|20)[0-9]{2}"
+        r"|[0-3]?[0-9]" + _WS + r"+[A-Za-z]{3,9},?" + _WS + r"+(?:19|20)[0-9]{2}"
+        r"|[A-Za-z]{3,9}" + _WS + r"+[0-3]?[0-9],?" + _WS + r"+(?:19|20)[0-9]{2}"
         r")(?![0-9A-Za-z])"
     ),
     # Residential address heuristic: bounded house/locality + street cue
     # + optional locality and 6-digit PIN.  Context required.
+    # `(?ai)` makes case-folding ASCII-only, matching JS /i for ASCII cues;
+    # `_WS` keeps whitespace identical to JS \s.
     "address": re.compile(
-        r"(?i)(?<![A-Za-z0-9])"
+        r"(?ai)(?<![A-Za-z0-9])"
         r"(?:(?:(?:Flat|House|Plot|Door|Shop|Unit|Apt|Apartment)[ \t]+)?"
-        r"[0-9]{1,4}(?:st|nd|rd|th)?[A-Za-z]?[,\s]+)?"
-        r"(?:[A-Za-z][A-Za-z.'-]{0,24}[,\s]+){0,5}?"
+        r"[0-9]{1,4}(?:st|nd|rd|th)?[A-Za-z]?(?:,|" + _WS + r")+)?"
+        r"(?:[A-Za-z][A-Za-z.'-]{0,24}(?:,|" + _WS + r")+){0,5}?"
         r"(?:Road|Rd|Street|St|Lane|Nagar|Colony|Sector|Phase|Block|Village|"
         r"Tehsil|District|Taluk|Apartment|Apartments|Flats?|Building|Marg|"
         r"Chowk|Park|Society|Layout|Extension|Cross|Residency|Heights|"
         r"Enclave|Vihar)"
         r"(?![A-Za-z])"
-        r"(?:[,\s]+(?:[A-Za-z][A-Za-z.'-]{0,24}|"
+        r"(?:(?:,|" + _WS + r")+(?:[A-Za-z][A-Za-z.'-]{0,24}|"
         r"[0-9]{1,4}(?:st|nd|rd|th)?[A-Za-z]?(?![0-9A-Za-z]))){0,4}"
     ),
     # PIN code: six digits, leading 1-8.  Context required.
-    "pincode": re.compile(r"(?<![A-Za-z0-9])[1-8][0-9]{5}(?![A-Za-z0-9])(?![ -]?\d)"),
+    "pincode": re.compile(
+        r"(?<![A-Za-z0-9])[1-8][0-9]{5}(?![A-Za-z0-9])(?![ -]?[0-9])"
+    ),
     # Name heuristic: two to four capitalised words.  Context required;
     # single-word names and regional scripts are left to the optional NER
     # adapter.
@@ -143,7 +180,10 @@ REGEX = {
     # deliberately unbounded — a 19+ digit run still matches, because
     # over-matching is the safe direction. Bounding it is a detection
     # change that needs benchmark evidence, not a comment fix.)
-    "bank": re.compile(r"(?<![A-Za-z0-9])(?<!\d[ -])\d(?:[ -]?\d){8,}(?![A-Za-z0-9])(?![ -]?\d)"),
+    "bank": re.compile(
+        r"(?<![A-Za-z0-9])(?<![0-9][ -])[0-9](?:[ -]?[0-9]){8,}"
+        r"(?![A-Za-z0-9])(?![ -]?[0-9])"
+    ),
 }
 
 # --- Match strength ----------------------------------------------------

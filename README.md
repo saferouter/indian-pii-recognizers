@@ -21,7 +21,9 @@ addresses before data leaves their system.
 - **No core dependencies** — the Python package uses the standard library
   only; the JavaScript implementation is dependency-free too.
 - **Python and JavaScript** — the same detection rules, tested against shared
-  vectors so they cannot drift apart silently.
+  vectors so they cannot drift apart silently. The shared contract and the
+  intentional language/runtime differences are documented in
+  [`docs/PARITY.md`](docs/PARITY.md).
 - **Checksum-aware** — Verhoeff for Aadhaar, Luhn for cards, mod-36 for
   GSTIN. A shape match that fails its check is rejected and can fall through
   to a broader class.

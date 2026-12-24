@@ -9,6 +9,8 @@ ever issued or is active.
 import datetime
 import re
 
+from .normalization import collapse_whitespace, strip_whitespace
+
 GST_ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
 # State / union-territory codes used in vehicle, driving-licence and CIN
@@ -130,7 +132,7 @@ def luhn_check_digit(prefix):
 
 # --- GSTIN (mod-36 Luhn) -------------------------------------------------
 
-_GSTIN_SHAPE = re.compile(r"^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z][A-Z0-9][A-Z0-9]$")
+_GSTIN_SHAPE = re.compile(r"[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z][A-Z0-9][A-Z0-9]")
 
 
 def gstin_check_char(first14):
@@ -148,7 +150,7 @@ def gstin_check_char(first14):
 def gstin_valid(value):
     """True when a GSTIN has the legal shape and a valid mod-36 check character."""
     s = str(value).upper()
-    if not _GSTIN_SHAPE.match(s):
+    if not _GSTIN_SHAPE.fullmatch(s):
         return False
     return gstin_check_char(s[:14]) == s[14]
 
@@ -157,7 +159,7 @@ def gstin_valid(value):
 
 def pan_valid(value):
     """Structural PAN check (the last character's algorithm is not public)."""
-    return bool(re.fullmatch(r"[A-Z]{5}\d{4}[A-Z]", str(value).upper()))
+    return bool(re.fullmatch(r"[A-Z]{5}[0-9]{4}[A-Z]", str(value).upper()))
 
 
 def ifsc_valid(value):
@@ -192,7 +194,7 @@ def driving_licence_valid(value):
 
 def cin_valid(value):
     """Corporate Identification Number (MCA) structural validation."""
-    s = str(value).strip().upper()
+    s = strip_whitespace(value).upper()
     if not re.fullmatch(r"[LU][0-9]{5}[A-Z]{2}[0-9]{4}[A-Z]{3}[0-9]{6}", s):
         return False
     state = s[6:8]
@@ -202,7 +204,7 @@ def cin_valid(value):
 
 def llpin_valid(value):
     """LLP Identification Number shape: three letters, hyphen, four digits."""
-    return bool(re.fullmatch(r"[A-Z]{3}-[0-9]{4}", str(value).strip().upper()))
+    return bool(re.fullmatch(r"[A-Z]{3}-[0-9]{4}", strip_whitespace(value).upper()))
 
 
 def tan_valid(value):
@@ -212,21 +214,21 @@ def tan_valid(value):
 
 def din_valid(value):
     """Director Identification Number shape: eight digits."""
-    return bool(re.fullmatch(r"[0-9]{8}", str(value).strip()))
+    return bool(re.fullmatch(r"[0-9]{8}", strip_whitespace(value)))
 
 
 def iec_valid(value):
     """Import Export Code: ten digits, or a PAN-shaped alphanumeric code."""
-    s = str(value).strip().upper()
+    s = strip_whitespace(value).upper()
     return bool(re.fullmatch(r"(?:[0-9]{10}|[A-Z]{5}[0-9]{4}[A-Z])", s))
 
 
 def utr_valid(value):
     """UTR / transaction reference shape: 12-22 alphanumerics containing a digit."""
-    s = str(value).strip().upper()
+    s = strip_whitespace(value).upper()
     if not re.fullmatch(r"[A-Z0-9]{12,22}", s):
         return False
-    return any(ch.isdigit() for ch in s)
+    return any(ch in _ASCII_DIGITS for ch in s)
 
 
 def _landline_digits(value):
@@ -262,7 +264,7 @@ def landline_valid(value):
 
 def pincode_valid(value):
     """Indian PIN code: six digits, first digit 1-8."""
-    return bool(re.fullmatch(r"[1-8][0-9]{5}", str(value).strip()))
+    return bool(re.fullmatch(r"[1-8][0-9]{5}", strip_whitespace(value)))
 
 
 _MONTHS = {
@@ -279,7 +281,7 @@ def dob_valid(value):
     ``August 15, 1990`` are also accepted.  The year must be 1900 or later
     and not in the future.
     """
-    s = " ".join(str(value).strip().split())
+    s = collapse_whitespace(value)
     if not s:
         return False
     day = month = year = None
@@ -320,7 +322,7 @@ def abha_valid(value):
     16-digit grouping (2-4-4-4-2) already shipped by this library.
     There is no public checksum for ABHA number.
     """
-    s = str(value).strip()
+    s = strip_whitespace(value)
     return bool(
         re.fullmatch(
             r"(?:[0-9]{2}-[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{2}|"
@@ -332,29 +334,30 @@ def abha_valid(value):
 
 def abha_address_valid(value):
     """ABHA address shape: local part @ abdm / sbx / ndhm."""
-    s = str(value).strip().lower()
+    s = strip_whitespace(value).lower()
     return bool(re.fullmatch(r"[a-z0-9._-]{2,64}@(?:abdm|sbx|ndhm)", s))
 
 
 def name_valid(value):
     """Heuristic person-name shape (two to four capitalised words)."""
-    s = " ".join(str(value).split())
+    s = collapse_whitespace(value)
     if not s or len(s) > 80:
         return False
     return bool(re.fullmatch(r"[A-Za-z][A-Za-z.'-]*(?:[ \t]+[A-Za-z][A-Za-z.'-]*){1,3}", s))
 
 
 _ADDRESS_CUE = re.compile(
-    r"\b(?:road|rd|street|st|lane|nagar|colony|sector|phase|block|village|"
-    r"tehsil|district|taluk|apartments?|flats?|building|marg|chowk|park|"
-    r"society|layout|extension|cross|residency|heights|enclave|vihar)\b",
-    re.IGNORECASE,
+    r"(?<![A-Za-z0-9_])(?:road|rd|street|st|lane|nagar|colony|sector|phase|"
+    r"block|village|tehsil|district|taluk|apartments?|flats?|building|marg|"
+    r"chowk|park|society|layout|extension|cross|residency|heights|enclave|"
+    r"vihar)(?![A-Za-z0-9_])",
+    re.IGNORECASE | re.ASCII,
 )
 
 
 def address_valid(value):
     """Heuristic residential-address shape (contains an address cue word)."""
-    s = " ".join(str(value).split())
+    s = collapse_whitespace(value)
     if not (5 <= len(s) <= 240):
         return False
     return bool(_ADDRESS_CUE.search(s))
@@ -379,7 +382,7 @@ def canonicalize(data_class, raw):
     if data_class == "landline":
         return _landline_digits(s)
     if data_class == "dob":
-        return " ".join(s.strip().split())
+        return collapse_whitespace(s)
     if data_class in ("name", "address"):
-        return " ".join(s.split()).lower()
+        return collapse_whitespace(s).lower()
     return s

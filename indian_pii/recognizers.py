@@ -6,6 +6,7 @@ from functools import lru_cache
 from typing import Callable, Dict, Optional, Tuple
 
 from . import validators as _v
+from .normalization import WHITESPACE_CLASS, collapse_whitespace
 from .patterns import (
     CLASSES,
     CONTEXT_KEYWORDS,
@@ -92,7 +93,7 @@ _HAS_LETTER_RE = re.compile(r"[A-Za-z\u0900-\u097F]")
 def _normalize_keyword(word):
     if not isinstance(word, str):
         raise TypeError("context keywords must be strings")
-    normalized = " ".join(word.split())
+    normalized = collapse_whitespace(word)
     if not normalized:
         raise ValueError("context keywords must be non-empty strings")
     return normalized
@@ -102,11 +103,13 @@ def _normalize_keyword(word):
 def _keyword_patterns(words):
     out = []
     for word in words:
-        body = r"\s+".join(re.escape(part) for part in word.split())
+        body = (WHITESPACE_CLASS + "+").join(
+            re.escape(part) for part in word.split(" ")
+        )
         out.append(
             re.compile(
                 r"(?<![" + _KEYWORD_BOUNDARY_CLASS + r"])" + body + r"(?![" + _KEYWORD_BOUNDARY_CLASS + r"])",
-                re.IGNORECASE,
+                re.IGNORECASE | re.ASCII,
             )
         )
     return tuple(out)

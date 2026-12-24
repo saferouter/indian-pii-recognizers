@@ -546,11 +546,16 @@
       if (typeof classes === 'string') {
         arr = [classes];
       } else {
+        let iterator;
         try {
-          arr = Array.from(classes);
+          iterator = classes[Symbol.iterator];
         } catch (err) {
+          iterator = undefined;
+        }
+        if (typeof iterator !== 'function') {
           throw new TypeError('classes: must be an iterable of class names');
         }
+        arr = Array.from(classes);
       }
       wanted = {};
       for (const c of arr) {
@@ -675,7 +680,10 @@
     acc[className] = Object.freeze({
       dataClass: className,
       entityType: SR.ENTITY_TYPES[className],
+      category: SR.ENTITY_CATEGORIES[className],
       placeholder: SR.PLACEHOLDERS[className],
+      regex: SR.REGEX[className],
+      validator: VALIDATORS[className] || null,
       contextKeywords: Object.freeze((SR.CONTEXT_KEYWORDS[className] || []).slice()),
       contextRequired: CONTEXT_REQUIRED_SET[className] === true,
       checksumValidated: SR.CHECKSUM_CLASSES.includes(className),
