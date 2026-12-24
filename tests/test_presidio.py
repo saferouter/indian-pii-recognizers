@@ -61,12 +61,13 @@ def _install_stub_presidio():
         def __init__(self, supported_entity=None, name=None, patterns=None,
                      supported_language=None, context=None, global_regex_flags=None):
             self.supported_entity = supported_entity
+            self.supported_entities = [supported_entity] if supported_entity else []
             self.name = name
             self.patterns = patterns
             self.supported_language = supported_language
             self.context = context
 
-        def analyze(self, text, nlp_artifacts=None, regex_flags=None):
+        def analyze(self, text, entities=None, nlp_artifacts=None, regex_flags=None):
             results = []
             for pattern in self.patterns:
                 # Real Presidio accepts a string or a compiled pattern;
@@ -74,12 +75,36 @@ def _install_stub_presidio():
                 regex = re.compile(pattern.regex) if isinstance(pattern.regex, str) else pattern.regex
                 for match in regex.finditer(text):
                     results.append(RecognizerResult(
-                        match.start(), match.end(), pattern.score, self.supported_entity))
+                        match.start(), match.end(), pattern.score,
+                        self.supported_entities[0]))
             return results
+
+    class RecognizerRegistry:
+        def __init__(self, recognizers=None, global_regex_flags=None,
+                     supported_languages=None):
+            self.recognizers = list(recognizers) if recognizers else []
+            self.supported_languages = supported_languages or ["en"]
+
+        def add_recognizer(self, recognizer):
+            self.recognizers.append(recognizer)
+
+        def remove_recognizer(self, recognizer_name, language=None):
+            if language is None:
+                self.recognizers = [
+                    rec for rec in self.recognizers
+                    if getattr(rec, "name", None) != recognizer_name
+                ]
+            else:
+                self.recognizers = [
+                    rec for rec in self.recognizers
+                    if getattr(rec, "name", None) != recognizer_name
+                    or getattr(rec, "supported_language", None) != language
+                ]
 
     presidio.Pattern = Pattern
     presidio.PatternRecognizer = PatternRecognizer
     presidio.RecognizerResult = RecognizerResult
+    presidio.RecognizerRegistry = RecognizerRegistry
     sys.modules["presidio_analyzer"] = presidio
 
 
@@ -90,7 +115,8 @@ except ImportError:
     _install_stub_presidio()
     USING_REAL_PRESIDIO = False
 
-from indian_pii.presidio import build_recognizers  # noqa: E402
+from presidio_analyzer import RecognizerRegistry  # noqa: E402
+from indian_pii.presidio import build_recognizers, register_recognizers  # noqa: E402
 
 
 class PresidioConformanceTest(unittest.TestCase):
@@ -98,9 +124,9 @@ class PresidioConformanceTest(unittest.TestCase):
     def setUpClass(cls):
         cls.recognizers = {r.name.split()[-2].lower(): r for r in build_recognizers()}
 
-    def _found(self, klass, text):
+    def _found(self, klass, text, recognizers=None):
         """Classes the recognizer accepts, validating like the engine does."""
-        recognizer = self.recognizers[klass]
+        recognizer = (recognizers or self.recognizers)[klass]
         found = []
         for result in recognizer.analyze(text):
             # The engine only keeps a result whose pattern text validates;
@@ -108,6 +134,10 @@ class PresidioConformanceTest(unittest.TestCase):
             if recognizer.validate_result(normalize_digits(text[result.start:result.end])):
                 found.append(result)
         return found
+
+    @staticmethod
+    def _by_class(recognizers):
+        return {r.name.split()[-2].lower(): r for r in recognizers}
 
     def test_no_class_detect_finds_is_missed(self):
         for vector in VECTORS:
@@ -249,6 +279,202 @@ class PresidioConformanceTest(unittest.TestCase):
         self.assertEqual(self._found("driving_licence", "Driving Licence MH1499110012345"), [])
         self.assertTrue(self._found("cin", "CIN U74999DL2015PTC123456"))
         self.assertEqual(self._found("cin", "CIN U74999ZZ2015PTC123456"), [])
+
+
+def _fake_builtin(class_name, entities, language="en", builtin=True):
+    module = (
+        "presidio_analyzer.predefined_recognizers.fake"
+        if builtin else "tests.custom_recognizer"
+    )
+    cls = type(class_name, (), {"__module__": module})
+    recognizer = cls()
+    recognizer.name = class_name
+    recognizer.supported_entities = list(entities)
+    recognizer.supported_entity = entities[0] if entities else None
+    recognizer.supported_language = language
+    return recognizer
+
+
+class PresidioConfigurationTest(unittest.TestCase):
+    _by_class = staticmethod(PresidioConformanceTest._by_class)
+    _found = PresidioConformanceTest._found
+
+    def setUp(self):
+        self.recognizers = self._by_class(build_recognizers())
+
+    def test_enable_disable_classes(self):
+        selected = build_recognizers(classes=["pan", "email", "aadhaar"])
+        self.assertEqual(
+            [r.name.split()[-2].lower() for r in selected],
+            ["email", "aadhaar", "pan"],
+            "selection preserves priority order",
+        )
+        self.assertEqual(build_recognizers(classes=[]), [])
+        excluded = build_recognizers(
+            classes=(name for name in ["pan", "aadhaar"]),
+            exclude=["aadhaar"],
+        )
+        self.assertEqual(
+            [r.name.split()[-2].lower() for r in excluded], ["pan"]
+        )
+        with self.assertRaises(ValueError):
+            build_recognizers(classes=["not-a-class"])
+        with self.assertRaises(ValueError):
+            build_recognizers(exclude=["not-a-class"])
+        with self.assertRaises(TypeError):
+            build_recognizers(classes="pan")
+        with self.assertRaises(TypeError):
+            build_recognizers(exclude="pan")
+
+    def test_custom_context_keywords_are_per_call(self):
+        default = self._by_class(build_recognizers())
+        custom = self._by_class(
+            build_recognizers(
+                context_keywords={
+                    "pincode": ["zip", "postal code"],
+                    "pan": ("tax id",),
+                }
+            )
+        )
+        self.assertIn("pin", default["pincode"].context)
+        self.assertEqual(custom["pincode"].context, ["zip", "postal code"])
+        self.assertEqual(custom["pan"].context, ["tax id"])
+
+        # Context-required gating uses the custom keywords for this call.
+        self.assertTrue(self._found("pincode", "zip 411001", custom))
+        self.assertEqual(self._found("pincode", "PIN 411001", custom), [])
+        # The shared defaults are unchanged for other calls and detect().
+        self.assertTrue(self._found("pincode", "PIN 411001"))
+        disabled = self._by_class(
+            build_recognizers(context_keywords={"pincode": []})
+        )
+        self.assertEqual(disabled["pincode"].context, [])
+        self.assertEqual(self._found("pincode", "PIN 411001", disabled), [])
+        from indian_pii.recognizers import has_context
+        self.assertTrue(has_context("pincode", "PIN 411001"))
+        self.assertFalse(has_context("pincode", "PIN 411001", ("zip",)))
+        self.assertTrue(has_context("pincode", "zip 411001", ("zip",)))
+
+        with self.assertRaises(ValueError):
+            build_recognizers(context_keywords={"not-a-class": ["x"]})
+        with self.assertRaises(TypeError):
+            build_recognizers(context_keywords={"pan": "tax"})
+        with self.assertRaises(TypeError):
+            build_recognizers(context_keywords={"pan": [1]})
+        with self.assertRaises(ValueError):
+            build_recognizers(context_keywords={"pan": ["   "]})
+
+    def test_entity_mapping_defaults_and_overrides(self):
+        from indian_pii.taxonomy import ENTITY_TYPES
+
+        default = self._by_class(build_recognizers(classes=["pan", "mobile"]))
+        for klass, recognizer in default.items():
+            self.assertEqual(
+                recognizer.supported_entities, [ENTITY_TYPES[klass]]
+            )
+            self.assertEqual(recognizer.entity_type, ENTITY_TYPES[klass])
+        self.assertTrue(self._found("pan", "PAN ABCDE1234F", default)[0].entity_type == "IN_PAN")
+
+        custom = self._by_class(
+            build_recognizers(
+                classes=["pan", "mobile"],
+                entity_map={"pan": "TAX_ID", "mobile": "PHONE_NUMBER"},
+            )
+        )
+        self.assertEqual(custom["pan"].supported_entities, ["TAX_ID"])
+        self.assertEqual(custom["mobile"].supported_entities, ["PHONE_NUMBER"])
+        results = self._found("pan", "PAN ABCDE1234F", custom)
+        self.assertEqual([r.entity_type for r in results], ["TAX_ID"])
+
+        self.assertTrue(default["pan"].checksum_validated is False)
+        self.assertTrue(
+            self._by_class(build_recognizers(classes=["aadhaar"]))["aadhaar"].checksum_validated
+        )
+        self.assertTrue(
+            self._by_class(build_recognizers(classes=["pincode"]))["pincode"].context_required
+        )
+
+        with self.assertRaises(ValueError):
+            build_recognizers(entity_map={"not-a-class": "X"})
+        with self.assertRaises(TypeError):
+            build_recognizers(entity_map={"pan": 1})
+        with self.assertRaises(ValueError):
+            build_recognizers(entity_map={"pan": "   "})
+
+    def test_analyze_accepts_engine_style_entities_argument(self):
+        recognizer = self._by_class(build_recognizers(classes=["pan"]))["pan"]
+        results = recognizer.analyze("PAN ABCDE1234F", ["IN_PAN"])
+        self.assertTrue(results)
+        self.assertEqual(results[0].entity_type, "IN_PAN")
+
+    def test_register_recognizers_adds_without_touching_registry_by_default(self):
+        email = _fake_builtin("EmailRecognizer", ["EMAIL_ADDRESS"])
+        pan = _fake_builtin("InPanRecognizer", ["IN_PAN"])
+        registry = RecognizerRegistry(recognizers=[email, pan])
+        added = register_recognizers(registry, classes=["email", "pan"])
+        self.assertEqual(
+            [r.name.split()[-2].lower() for r in added], ["email", "pan"]
+        )
+        self.assertEqual(len(registry.recognizers), 4)
+        self.assertIn(email, registry.recognizers)
+        self.assertIn(pan, registry.recognizers)
+        self.assertIn(added[0], registry.recognizers)
+        self.assertIn(added[1], registry.recognizers)
+
+    def test_suppress_builtin_overlaps_only_removes_overlapping_builtins(self):
+        builtins = [
+            _fake_builtin("EmailRecognizer", ["EMAIL_ADDRESS"]),
+            _fake_builtin("CreditCardRecognizer", ["CREDIT_CARD"]),
+            _fake_builtin("PhoneRecognizer", ["PHONE_NUMBER"]),
+            _fake_builtin("IbanRecognizer", ["IBAN_CODE"]),
+            _fake_builtin("InAadhaarRecognizer", ["IN_AADHAAR"]),
+            _fake_builtin("InGstinRecognizer", ["IN_GSTIN"]),
+            _fake_builtin("InPanRecognizer", ["IN_PAN"]),
+            _fake_builtin("InPassportRecognizer", ["IN_PASSPORT"]),
+            _fake_builtin("InVoterRecognizer", ["IN_VOTER"]),
+        ]
+        date = _fake_builtin("DateRecognizer", ["DATE_TIME"])
+        custom_email = _fake_builtin(
+            "CustomEmailRecognizer", ["EMAIL_ADDRESS"], builtin=False
+        )
+        other_language_email = _fake_builtin(
+            "EmailRecognizer", ["EMAIL_ADDRESS"], language="hi"
+        )
+        registry = RecognizerRegistry(
+            recognizers=builtins + [date, custom_email, other_language_email]
+        )
+        selected = [
+            "email", "creditcard", "aadhaar", "gstin", "pan",
+            "mobile91", "ifsc", "passport", "voter_id",
+        ]
+        added = register_recognizers(
+            registry,
+            classes=selected,
+            suppress_builtin_overlaps=True,
+        )
+        self.assertEqual(len(added), len(selected))
+        for removed in builtins:
+            self.assertNotIn(removed, registry.recognizers)
+        self.assertIn(date, registry.recognizers)
+        self.assertIn(custom_email, registry.recognizers)
+        self.assertIn(other_language_email, registry.recognizers)
+        for recognizer in added:
+            self.assertIn(recognizer, registry.recognizers)
+
+    def test_suppress_builtin_overlaps_is_scoped_to_selected_classes(self):
+        email = _fake_builtin("EmailRecognizer", ["EMAIL_ADDRESS"])
+        in_pan = _fake_builtin("InPanRecognizer", ["IN_PAN"])
+        registry = RecognizerRegistry(recognizers=[email, in_pan])
+        added = register_recognizers(
+            registry,
+            classes=["pan"],
+            entity_map={"pan": "TAX_ID"},
+            suppress_builtin_overlaps=True,
+        )
+        self.assertEqual(len(added), 1)
+        self.assertEqual(added[0].supported_entities, ["TAX_ID"])
+        self.assertIn(email, registry.recognizers, "unrelated built-in retained")
+        self.assertNotIn(in_pan, registry.recognizers, "overlapping built-in removed")
 
 
 if __name__ == "__main__":
