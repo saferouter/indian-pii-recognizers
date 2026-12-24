@@ -71,9 +71,9 @@ DOCS = [
         "name": "code-epoch-json-logs",
         "category": "clean-code",
         # 13-digit epoch-ms timestamps are shape-identical to an
-        # ungrouped 13-digit bank account. Since Phase 5.1 the preceding
-        # `"ts":` label disqualifies the shape-only candidates; keep this
-        # doc pinned so that regression is caught.
+        # ungrouped 13-digit bank account. The preceding `"ts":` label
+        # now disqualifies the shape-only candidates; keep this doc pinned
+        # so that regression is caught.
         "text": (
             '{"ts": 1700000000123, "level": "info", "msg": "cache warm", "duration_ms": 8452, "status": 200}\n'
             '{"ts": 1700000060451, "level": "warn", "msg": "retrying upstream", "attempt": 2}\n'

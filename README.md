@@ -719,19 +719,15 @@ python3 -m unittest evaluation.test_evaluation -v          # evaluation tests
 
 Evaluation tests live in `evaluation/` and are intentionally not part of the
 ordinary `tests/` suite. Reports are deterministic (no timestamps or machine
-paths; corpus SHA-256 is included). The original Phase 5 report is preserved
-unchanged for comparison at
+paths; corpus SHA-256 is included). The baseline report is preserved unchanged
+for comparison at
 [`evaluation/reports/report.json`](evaluation/reports/report.json) and
-[`evaluation/reports/report.md`](evaluation/reports/report.md); the current
-Phase 5.1 report is
-[`evaluation/reports/phase-5.1-report.json`](evaluation/reports/phase-5.1-report.json)
-and
-[`evaluation/reports/phase-5.1-report.md`](evaluation/reports/phase-5.1-report.md).
+[`evaluation/reports/report.md`](evaluation/reports/report.md).
 Writing `--output-dir evaluation/reports` directly would overwrite the
-preserved baseline; write to a temporary directory and save as
-`phase-5.1-report.json`/`.md` when refreshing the current report. The combined
-report also compares Python and JavaScript detections, redaction output and
-metrics; the current corpus reports zero differences.
+preserved baseline; write to a temporary directory and save the refreshed
+report under a new name instead. The combined report also compares Python and
+JavaScript detections, redaction output and metrics; the current corpus reports
+zero differences.
 
 ### Limitations
 

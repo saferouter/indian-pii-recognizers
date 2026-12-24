@@ -29,10 +29,10 @@ python3 bench/run.py --json    # machine-readable
   converted to Python code points. Zero diffs is the norm; the
   runner exits non-zero on a diff.
 
-Current headline (Phase 5.1, pinned in `tests/test_benchmark.py`):
+Current headline (pinned in `tests/test_benchmark.py`):
 **0 strong + 0 weak FPs** on the negative corpus (0.0 FPs / 10k chars),
 recall **1.0** and **positive-corpus precision 1.0** on the labeled corpus,
-**0** JS/Python diffs. The preserved Phase 5 baseline had 13 weak FPs
+**0** JS/Python diffs. An earlier baseline had 13 weak FPs
 (76.56 FPs / 10k chars) on the same corpus.
 
 Read the four numbers as what they are (2026-12-20 review, P2-5):
@@ -50,11 +50,11 @@ Read the four numbers as what they are (2026-12-20 review, P2-5):
 - **Real-world precision: not yet measured.** The corpora are
   synthetic; no field-accuracy claim can be made from this benchmark.
 
-The Phase 5 weak FPs came from shape-identical numeric runs: 13-digit
+The earlier weak FPs came from shape-identical numeric runs: 13-digit
 epoch-millisecond timestamps, 10-digit order/tracking ids, lowercase IFSC
 lookalikes, invalid checksum shapes falling through to bank, and an
-example PAN. Phase 5.1 rejects those candidates when an explicit non-PII
-label precedes them (or when invalid checksum/example wording applies)
+example PAN. The detector now rejects those candidates when an explicit
+non-PII label precedes them (or when invalid checksum/example wording applies)
 while keeping bare ambiguous shapes weak and retaining all labeled true
 positives. Keyword-less shapes elsewhere in arbitrary text are still
 reported weak by design, so a policy acting only on strong matches remains

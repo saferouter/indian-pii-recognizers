@@ -16,8 +16,7 @@ Usage::
     python3 evaluation/run.py --engine javascript
     python3 evaluation/run.py --output-dir /tmp/evaluation-report
     # writes report.json + report.md; write to a temporary directory so the
-    # preserved Phase 5 baseline at evaluation/reports/report.* is not
-    # overwritten
+    # preserved baseline at evaluation/reports/report.* is not overwritten
 
 Every report is deterministic: no timestamps, random values or machine
 specific paths are included.
