@@ -1,22 +1,39 @@
 # Indian PII Recognizers
 
-[![test](https://github.com/saferouter/indian-pii-recognizers/actions/workflows/test.yml/badge.svg)](https://github.com/saferouter/indian-pii-recognizers/actions/workflows/test.yml)
-[![License](https://img.shields.io/github/license/saferouter/indian-pii-recognizers)](LICENSE)
-[![Version](https://img.shields.io/badge/version-0.3.0-blue.svg)](pyproject.toml)
-[![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
+Lightweight, dependency-free detection, validation and redaction of Indian
+personal information, with a browser-native JavaScript implementation and a
+matching Python implementation.
 
-Dependency-free detection, validation and redaction of Indian personal
-identifiers — in Python and JavaScript.
+## Why this project exists
 
-Indian identifiers have formats and validation rules that generic, mostly
-US-centric PII libraries often miss. A GSTIN contains a PAN. A mobile number
-can look like a bank account. A 12-digit number is not necessarily a valid
-Aadhaar. This package handles those shapes, check digits and over-matching
-traps explicitly, for developers who need to find PAN, Aadhaar, GSTIN,
-Passport, Voter ID, driving licence, CIN, LLPIN, TAN, DIN, IEC, UTR, UPI IDs,
-IFSC codes, bank accounts, cards, mobile and landline numbers, emails, ABHA
-numbers/addresses, PIN codes, dates of birth, and heuristic names and
-addresses before data leaves their system.
+This project was built first for client-side PII detection in browser
+extensions.
+
+In an extension such as SafeRouter Shadow AI Monitor, sensitive text can be
+inspected and redacted in the browser before it is sent to an AI service.
+
+That requires a detector which can run in the page or extension runtime
+itself — without calling a detection server, starting a Python service, or
+shipping a large NLP runtime.
+
+Microsoft Presidio is a capable, extensible PII framework and already supports
+a number of Indian identifiers. This project is not an attempt to replace
+Presidio or reproduce its full feature set.
+
+Its reason to exist is a different deployment target: a small, dependency-free
+JavaScript detector that can be bundled directly into a browser extension and
+run locally on text the extension is inspecting.
+
+The Python implementation shares the same recognition rules and test vectors,
+and the optional Presidio adapter makes those rules usable in Presidio-based
+pipelines too.
+
+Indian identifiers have formats and validation rules that generic PII libraries
+may not cover consistently. A GSTIN contains a PAN. A mobile number can look
+like a bank account. A 12-digit number is not necessarily a valid Aadhaar.
+
+This package handles those shapes, check digits and over-matching traps
+explicitly.
 
 - **No core dependencies** — the Python package uses the standard library
   only; the JavaScript implementation is dependency-free too.
