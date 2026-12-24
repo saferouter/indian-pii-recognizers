@@ -1,8 +1,9 @@
 # Indian PII Recognizers
 
-Lightweight, dependency-free detection, validation and redaction of Indian
-personal information, with a browser-native JavaScript implementation and a
-matching Python implementation.
+A standalone, dependency-free JavaScript library for detecting, validating and
+redacting Indian personal information locally in browser extensions and service
+workers. A matching Python implementation provides parity testing, server-side
+reuse and optional Presidio integration.
 
 ## Why this project exists
 
@@ -24,21 +25,25 @@ Its reason to exist is a different deployment target: a small, dependency-free
 JavaScript detector that can be bundled directly into a browser extension and
 run locally on text the extension is inspecting.
 
-The Python implementation shares the same recognition rules and test vectors,
-and the optional Presidio adapter makes those rules usable in Presidio-based
-pipelines too.
+That standalone JavaScript implementation is the primary artifact published by
+this repository. The Python implementation is a parity mirror rather than the
+project's reason to exist: it shares the same recognition rules and test vectors
+so JavaScript behaviour can be cross-checked, and the optional Presidio adapter
+lets Presidio-based pipelines reuse those rules where useful.
 
 Indian identifiers have formats and validation rules that generic PII libraries
 may not cover consistently. A GSTIN contains a PAN. A mobile number can look
 like a bank account. A 12-digit number is not necessarily a valid Aadhaar.
 
-This package handles those shapes, check digits and over-matching traps
+This library handles those shapes, check digits and over-matching traps
 explicitly.
 
-- **No core dependencies** — the Python package uses the standard library
-  only; the JavaScript implementation is dependency-free too.
-- **Python and JavaScript** — the same detection rules, tested against shared
-  vectors so they cannot drift apart silently. The shared contract and the
+- **Standalone JavaScript** — `js/indian-pii.js` is dependency-free and
+  browser-native: it runs in a page, extension or service worker without
+  Python, a detection server or an NLP runtime.
+- **Python parity mirror** — the Python package mirrors the same detection
+  rules using the standard library only and is tested against shared vectors so
+  the implementations cannot drift apart silently. The shared contract and the
   intentional language/runtime differences are documented in
   [`docs/PARITY.md`](docs/PARITY.md).
 - **Checksum-aware** — Verhoeff for Aadhaar, Luhn for cards, mod-36 for
@@ -48,7 +53,7 @@ explicitly.
   from being reported as multiple identifier types.
 - **Redaction included** — replace detected values with standard or custom
   placeholders.
-- **Optional Presidio integration** — expose the recognizers through
+- **Optional Presidio integration** — expose the mirrored recognizers through
   Presidio's analyzer and anonymizer pipeline, with core metadata preserved.
 
 ## Intended use and scope
@@ -64,12 +69,13 @@ This library does not itself intercept browser traffic, modify web pages, or
 enforce a network boundary; those responsibilities belong to the extension
 that integrates it.
 
-The JavaScript implementation is the key deployment feature. Python and
-Presidio support provide parity and reuse for server-side applications, but are
-not prerequisites for the browser use case.
+The JavaScript implementation is the primary published artifact and key
+deployment feature. The Python mirror and Presidio support provide parity and
+reuse for server-side applications, but are not prerequisites for the browser
+use case.
 
 If an application already runs Presidio in a suitable server-side environment,
-using Presidio directly may be simpler. Choose this package when its
+using Presidio directly may be simpler. Choose this library when its
 dependency-free, browser-native execution or its shared Python/JavaScript rules
 are useful to your deployment.
 
@@ -80,7 +86,7 @@ are useful to your deployment.
 - It is not an NER model. Names are bounded, context-required heuristics
   covering Latin and major Indic scripts; residential addresses cover Latin
   text. Lowercase Hinglish names, regional-script addresses, single-word
-  names and organisations still need a trained NER model. This package is
+  names and organisations still need a trained NER model. This library is
   the rule-based tier that runs before it.
 
 ## What it detects
@@ -133,17 +139,24 @@ documentation wording are rejected.
 
 ## Install
 
-The package is not yet published to PyPI. Install from a checkout of this
-repository:
+The standalone JavaScript implementation is `js/indian-pii.js`; copy or bundle
+it directly, with no package install required.
+
+The Python parity mirror is not yet published to PyPI. Install it from a
+checkout of this repository:
 
 ```bash
-pip install .                                # core, no dependencies
-pip install ".[presidio]"                    # optional Presidio integration
+pip install .                                # Python parity mirror, no dependencies
+pip install ".[presidio]"                    # optional Presidio adapter
 ```
 
-Python 3.9+ is required.
+Python 3.9+ is required for the Python mirror.
 
 ## Quick start
+
+For the primary browser-extension use case, load `js/indian-pii.js` and use the
+`SR` API — see [JavaScript](#javascript). The Python parity mirror exposes the
+same rules:
 
 ```python
 from indian_pii import detect, redact, count_matches
@@ -847,9 +860,12 @@ provider.
 This repository keeps the recognizer reusable rather than coupling it to one
 extension.
 
-It is published as an independent, reusable library for developers building
-browser extensions and other privacy, data-protection, logging and AI
-governance systems. It is not affiliated with any government body.
+This repository publishes that standalone JavaScript implementation as an
+independent, reusable library for developers building browser extensions and
+other privacy, data-protection, logging and AI governance systems. The matching
+Python implementation is included as a parity mirror and optional Presidio
+adapter, not as a new Python PII framework. It is not affiliated with any
+government body.
 
 ## License
 
