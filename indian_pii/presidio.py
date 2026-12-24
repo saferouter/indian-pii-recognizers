@@ -25,8 +25,8 @@ entity value is the caller's own spelling.
 """
 
 from .normalization import normalize_digits
-from .patterns import CLASSES, REGEX
-from .validators import canonicalize, gstin_valid, luhn_valid, verhoeff_valid
+from .patterns import CLASSES, CONTEXT_REQUIRED, CONTEXT_WINDOW, REGEX
+from .recognizers import RECOGNIZER_BY_CLASS, has_context
 
 _CONTEXT = {
     "email": ["email", "mail", "address"],
@@ -43,10 +43,17 @@ _CONTEXT = {
 }
 
 _CHECKERS = {
-    "aadhaar": lambda s: verhoeff_valid(canonicalize("aadhaar", s)),
-    "creditcard": lambda s: luhn_valid(canonicalize("creditcard", s)),
-    "gstin": lambda s: gstin_valid(canonicalize("gstin", s)),
+    klass: spec.validator
+    for klass, spec in RECOGNIZER_BY_CLASS.items()
+    if spec.validator is not None
 }
+
+# Presidio's built-in context lists predate this library's shared context
+# table; keep those for existing classes and add shared keywords for the
+# newer classes too.
+for _klass, _spec in RECOGNIZER_BY_CLASS.items():
+    if _klass not in _CONTEXT and _spec.context_keywords:
+        _CONTEXT[_klass] = list(_spec.context_keywords)
 
 
 def build_recognizers(language="en", score=0.5):
@@ -59,7 +66,7 @@ def build_recognizers(language="en", score=0.5):
         ) from exc
 
     class _IndianRecognizer(PatternRecognizer):
-        def __init__(self, entity, name, regex, checker, context):
+        def __init__(self, entity, name, regex, checker, context, klass):
             super().__init__(
                 supported_entity=entity,
                 name=name,
@@ -68,6 +75,8 @@ def build_recognizers(language="en", score=0.5):
                 context=context,
             )
             self._checker = checker
+            self._klass = klass
+            self._context_required = klass in CONTEXT_REQUIRED
 
         def validate_result(self, pattern_text):
             if self._checker is None:
@@ -80,7 +89,25 @@ def build_recognizers(language="en", score=0.5):
             # invisible here while detect() found it. The map is 1:1 per
             # character, so the result offsets remain valid against the
             # caller's original text.
-            return super().analyze(normalize_digits(text), nlp_artifacts, regex_flags)
+            normalized = normalize_digits(text)
+            results = super().analyze(normalized, nlp_artifacts, regex_flags)
+            if not self._context_required:
+                return results
+            # Context-required shapes (DIN, PIN code, DOB, name, address,
+            # ...) must not surface in Presidio just because an arbitrary
+            # 8-digit or 6-digit run matches.
+            filtered = []
+            for result in results:
+                raw = normalized[result.start:result.end]
+                if not self.validate_result(raw):
+                    continue
+                window = normalized[
+                    max(0, result.start - CONTEXT_WINDOW):
+                    min(len(normalized), result.end + CONTEXT_WINDOW)
+                ]
+                if has_context(self._klass, window):
+                    filtered.append(result)
+            return filtered
 
     return [
         _IndianRecognizer(
@@ -89,6 +116,7 @@ def build_recognizers(language="en", score=0.5):
             REGEX[klass].pattern,
             _CHECKERS.get(klass),
             _CONTEXT.get(klass, []),
+            klass,
         )
         for klass in CLASSES
     ]

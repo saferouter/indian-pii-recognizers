@@ -236,6 +236,20 @@ class PresidioConformanceTest(unittest.TestCase):
         self.assertIs(detect_mod.normalize_digits, normalization.normalize_digits)
         self.assertIs(presidio_mod.normalize_digits, normalization.normalize_digits)
 
+    def test_context_required_new_classes_are_gated_in_presidio(self):
+        # The raw DIN/PIN patterns are shape-only; they must not become
+        # Presidio findings without nearby context, mirroring detect().
+        self.assertTrue(self._found("din", "DIN 01234567"))
+        self.assertEqual(self._found("din", "01234567"), [])
+        self.assertTrue(self._found("pincode", "PIN code 411001"))
+        self.assertEqual(self._found("pincode", "411001"), [])
+
+    def test_new_structural_validators_are_applied_in_presidio(self):
+        self.assertTrue(self._found("driving_licence", "Driving Licence MH1420110012345"))
+        self.assertEqual(self._found("driving_licence", "Driving Licence MH1499110012345"), [])
+        self.assertTrue(self._found("cin", "CIN U74999DL2015PTC123456"))
+        self.assertEqual(self._found("cin", "CIN U74999ZZ2015PTC123456"), [])
+
 
 if __name__ == "__main__":
     unittest.main()
