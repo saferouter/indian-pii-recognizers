@@ -46,6 +46,33 @@ class SharedContractTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             detect("PAN ABCDE1234F", ["pan", "bogus"])
 
+    def test_only_selected_classes_participate_in_overlap_resolution(self):
+        expected_email = [("email", "alice@bank.co.in", 9, 25)]
+        expected_upi = [("upi", "alice@bank", 9, 19)]
+        text = "write to alice@bank.co.in"
+        self.assertEqual(
+            [(i.data_class, i.text, i.start, i.end) for i in detect(text)],
+            expected_email,
+        )
+        self.assertEqual(
+            [(i.data_class, i.text, i.start, i.end) for i in detect(text, ["upi"])],
+            expected_upi,
+        )
+        self.assertEqual(
+            [
+                (i.data_class, i.text, i.start, i.end)
+                for i in detect("aadhaar 2345 6789 0124", ["bank"])
+            ],
+            [("bank", "2345 6789 0124", 8, 22)],
+        )
+        self.assertEqual(
+            [
+                (i.data_class, i.text, i.start, i.end)
+                for i in detect("card 4111 1111 1111 1111", ["bank"])
+            ],
+            [("bank", "4111 1111 1111 1111", 5, 24)],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

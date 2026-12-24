@@ -122,7 +122,12 @@
   });
 
   // Regexes — identical shapes to the Python patterns.
-  SR.REGEX = Object.freeze({
+  //
+  // These objects are private to the scanner. The public SR.REGEX and
+  // SR.RECOGNIZERS[*].regex properties return fresh clones, so a consumer
+  // mutating lastIndex can never change detector state. The scanner still
+  // resets lastIndex before and after every class scan.
+  const INTERNAL_REGEX = Object.freeze({
     // Standard email shape. Bounded local part: a failed start costs at most
     // ~128 steps, so one '@' in a long word run cannot make the scan
     // quadratic. A longer run still matches; the span shrinks to the last
@@ -179,6 +184,19 @@
     // Bank accounts: 9 or more digits, contiguous or grouped.
     bank: /(?<![A-Za-z0-9])(?<!\d[ -])\d(?:[ -]?\d){8,}(?![A-Za-z0-9])(?![ -]?\d)/g,
   });
+
+  const cloneRegex = (re) => new RegExp(re.source, re.flags);
+
+  SR.REGEX = {};
+  for (const className of SR.CLASSES) {
+    Object.defineProperty(SR.REGEX, className, {
+      enumerable: true,
+      get() {
+        return cloneRegex(INTERNAL_REGEX[className]);
+      },
+    });
+  }
+  Object.freeze(SR.REGEX);
 
   // --- Validators -------------------------------------------------------
 
@@ -390,6 +408,7 @@
   };
 
   SR.validMatch = function (className, raw) {
+    if (!SR.CLASSES.includes(className)) return false;
     const validator = VALIDATORS[className];
     return validator ? validator(raw) : true;
   };
@@ -571,36 +590,40 @@
     for (const className of SR.CLASSES) {
       if (wanted && !wanted[className]) continue;
       if (!hasAt && (className === 'email' || className === 'upi' || className === 'abha_address')) continue;
-      const re = SR.REGEX[className];
-      re.lastIndex = 0;
+      const re = INTERNAL_REGEX[className];
       pass.starts.length = 0;
       pass.ends.length = 0;
       const contextRequired = CONTEXT_REQUIRED_SET[className] === true;
-      let m;
-      while ((m = re.exec(text)) !== null) {
-        const start = m.index;
-        const raw = m[0];
-        const end = start + raw.length;
-        if (overlapsList(merged, start, end) || overlapsList(pass, start, end)) continue;
-        if (!SR.validMatch(className, raw)) continue;
-        const window = text.slice(
-          Math.max(0, start - SR.CONTEXT_WINDOW),
-          Math.min(text.length, end + SR.CONTEXT_WINDOW)
-        );
-        if (contextRequired && !SR.hasContext(className, window)) continue;
-        pass.starts.push(start);
-        pass.ends.push(end);
-        const strength = SR.matchStrength(className, raw, window);
-        found.push({
-          start,
-          end,
-          text: raw,
-          dataClass: className,
-          strength,
-          validated: SR.CHECKSUM_CLASSES.includes(className),
-          entityType: SR.ENTITY_TYPES[className],
-          category: SR.ENTITY_CATEGORIES[className],
-        });
+      re.lastIndex = 0;
+      try {
+        let m;
+        while ((m = re.exec(text)) !== null) {
+          const start = m.index;
+          const raw = m[0];
+          const end = start + raw.length;
+          if (overlapsList(merged, start, end) || overlapsList(pass, start, end)) continue;
+          if (!SR.validMatch(className, raw)) continue;
+          const window = text.slice(
+            Math.max(0, start - SR.CONTEXT_WINDOW),
+            Math.min(text.length, end + SR.CONTEXT_WINDOW)
+          );
+          if (contextRequired && !SR.hasContext(className, window)) continue;
+          pass.starts.push(start);
+          pass.ends.push(end);
+          const strength = SR.matchStrength(className, raw, window);
+          found.push({
+            start,
+            end,
+            text: raw,
+            dataClass: className,
+            strength,
+            validated: SR.CHECKSUM_CLASSES.includes(className),
+            entityType: SR.ENTITY_TYPES[className],
+            category: SR.ENTITY_CATEGORIES[className],
+          });
+        }
+      } finally {
+        re.lastIndex = 0;
       }
       if (pass.starts.length) {
         const a = merged;
@@ -682,7 +705,7 @@
       entityType: SR.ENTITY_TYPES[className],
       category: SR.ENTITY_CATEGORIES[className],
       placeholder: SR.PLACEHOLDERS[className],
-      regex: SR.REGEX[className],
+      get regex() { return cloneRegex(INTERNAL_REGEX[className]); },
       validator: VALIDATORS[className] || null,
       contextKeywords: Object.freeze((SR.CONTEXT_KEYWORDS[className] || []).slice()),
       contextRequired: CONTEXT_REQUIRED_SET[className] === true,

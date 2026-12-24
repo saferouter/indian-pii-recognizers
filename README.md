@@ -149,11 +149,14 @@ Restrict detection to selected classes:
 detect(text, classes=["pan", "gstin"])
 ```
 
-`classes` accepts any iterable of class names (it is normalised to a set
-once, so generators and views are fine). `None` selects all classes; an
-explicitly empty selection selects none. Unknown class names raise
-`ValueError` rather than silently matching nothing. Priority order is still
-respected within a restricted selection.
+`classes` accepts a bare class name or any iterable of class names (it is
+normalised to a set once, so generators and views are fine). `None` selects
+all classes; an explicitly empty selection selects none. Unknown class names
+raise `ValueError` rather than silently matching nothing. Priority order is
+still respected within a restricted selection, and only selected classes
+take part in overlap resolution: an unselected higher-priority class never
+suppresses a selected class (for example, selecting `["upi"]` on
+`"write to alice@bank.co.in"` returns the UPI match `"alice@bank"`).
 
 ## Match strength and validation
 
@@ -392,7 +395,14 @@ SR.redact('Passport No: A1234567, PIN 411001');
 ```
 
 The Python and JavaScript implementations share test vectors in
-`js/vectors.json`, which keeps their detection behaviour aligned.
+`js/vectors.json`, which pin full ordered matches, offsets, canonical
+values, placeholders, redaction output and strength/validation fields.
+
+`SR.REGEX` and `SR.RECOGNIZERS[*].regex` return fresh global `RegExp` clones
+on each access, so mutating `lastIndex` on a public regex cannot affect
+detection. `SR.validMatch(className, raw)` is fail-closed: unknown class
+names return `false` (known classes without a validator, such as `email`,
+return `true`).
 
 ```bash
 node --test js/test.mjs js/noise.test.mjs   # JavaScript test suite

@@ -1,62 +1,1309 @@
 [
-  { "text": "PAN ABCDE1234F", "classes": ["pan"], "strong": ["pan"] },
-  { "text": "GSTIN 27AAACR5055K1Z7", "classes": ["gstin"], "strong": ["gstin"] },
-  { "text": "mail rajesh@example.com", "classes": ["email"], "strong": ["email"] },
-  { "text": "pay rajesh@okhdfcbank", "classes": ["upi"], "strong": ["upi"] },
-  { "text": "call +91 98765 43210", "classes": ["mobile91"], "strong": ["mobile91"] },
-  { "text": "aadhaar 2345 6789 0124", "classes": ["aadhaar"], "strong": ["aadhaar"] },
-  { "text": "aadhaar २३४५ ६७८९ ०१२४", "classes": ["aadhaar"], "strong": ["aadhaar"] },
-  { "text": "ifsc HDFC0001234", "classes": ["ifsc"], "strong": ["ifsc"] },
-  { "text": "ifsc hdfc0001234", "classes": ["ifsc"], "strong": ["ifsc"] },
-  { "text": "aadhaar 2345-6789-0124", "classes": ["aadhaar"], "strong": ["aadhaar"] },
-  { "text": "acct 1234 5678 9012", "classes": ["bank"], "strong": ["bank"] },
-  { "text": "card 4111 1111 1111 1111", "classes": ["creditcard"], "strong": ["creditcard"] },
-  { "text": "ref 12345678901234567890 end", "classes": ["bank"], "strong": [] },
-  { "text": "acct 1234 5678 9012 3456 7890", "classes": ["bank"], "strong": ["bank"] },
-  { "text": "nothing sensitive here", "classes": [] },
-  { "text": "123456789012", "classes": ["bank"], "strong": [] },
-  { "text": "9876543210", "classes": ["mobile"], "strong": [] },
-  { "text": "account 123456789012", "classes": ["bank"], "strong": ["bank"] },
-  { "text": "call 9876543210", "classes": ["mobile"], "strong": ["mobile"] },
-  { "text": "ABHA 12-3456-7890-1234-56", "classes": ["abha"], "strong": ["abha"] },
-  { "text": "12-3456-7890-1234-56", "classes": ["abha"], "strong": [] },
-  { "text": "ABCPD1234F", "classes": ["pan"], "strong": ["pan"] },
-  { "text": "ABCDE1234F", "classes": ["pan"], "strong": [] },
-  { "text": "JAPAN ABCDE1234F", "classes": ["pan"], "strong": [] },
-  { "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx@example.com", "classes": ["email"] },
-  { "text": "The quick brown fox jumps over the lazy dog near the river bank.", "classes": [] },
-  { "text": "M574.71 917.98 L709.74 484.59 L24.3 566.52 L626.67 272.21 L734.58 601.67 L128.69 339.47 L240.59 53.2 L885.0 871.77 L609.54 425.73 L238.30 515.84 L199.52 583.93 L758.1 52.46 L799.77 626.39 Z", "classes": [] },
-  { "text": "Rs 53,43,901.12 total 3,105", "classes": [] },
-  { "text": "35.69.87.105:24205", "classes": [] },
-  {"text": "Passport No: A1234567", "classes": ["passport"], "strong": ["passport"], "matches": [{"class": "passport", "text": "A1234567", "start": 13, "end": 21, "strength": "strong", "validated": false, "entity_type": "IN_PASSPORT", "category": "identity"}]},
-  {"text": "A1234567", "classes": ["passport"], "strong": [], "matches": [{"class": "passport", "text": "A1234567", "start": 0, "end": 8, "strength": "weak", "validated": false, "entity_type": "IN_PASSPORT", "category": "identity"}]},
-  {"text": "Voter ID: ABC1234567", "classes": ["voter_id"], "strong": ["voter_id"], "matches": [{"class": "voter_id", "text": "ABC1234567", "start": 10, "end": 20, "strength": "strong", "validated": false, "entity_type": "IN_VOTER_ID", "category": "identity"}]},
-  {"text": "ABC1234567", "classes": ["voter_id"], "strong": [], "matches": [{"class": "voter_id", "text": "ABC1234567", "start": 0, "end": 10, "strength": "weak", "validated": false, "entity_type": "IN_VOTER_ID", "category": "identity"}]},
-  {"text": "Driving Licence MH-14-2011-0012345", "classes": ["driving_licence"], "strong": ["driving_licence"], "matches": [{"class": "driving_licence", "text": "MH-14-2011-0012345", "start": 16, "end": 34, "strength": "strong", "validated": false, "entity_type": "IN_DRIVING_LICENCE", "category": "identity"}]},
-  {"text": "Driving Licence ZZ1420110012345", "classes": [], "strong": [], "matches": []},
-  {"text": "CIN U74999DL2015PTC123456", "classes": ["cin"], "strong": ["cin"], "matches": [{"class": "cin", "text": "U74999DL2015PTC123456", "start": 4, "end": 25, "strength": "strong", "validated": false, "entity_type": "IN_CIN", "category": "tax_business"}]},
-  {"text": "LLPIN AAB-1234", "classes": ["llpin"], "strong": ["llpin"], "matches": [{"class": "llpin", "text": "AAB-1234", "start": 6, "end": 14, "strength": "strong", "validated": false, "entity_type": "IN_LLPIN", "category": "tax_business"}]},
-  {"text": "AAB-1234", "classes": ["llpin"], "strong": [], "matches": [{"class": "llpin", "text": "AAB-1234", "start": 0, "end": 8, "strength": "weak", "validated": false, "entity_type": "IN_LLPIN", "category": "tax_business"}]},
-  {"text": "TAN ABCD12345E", "classes": ["tan"], "strong": ["tan"], "matches": [{"class": "tan", "text": "ABCD12345E", "start": 4, "end": 14, "strength": "strong", "validated": false, "entity_type": "IN_TAN", "category": "tax_business"}]},
-  {"text": "ABCD12345E", "classes": ["tan"], "strong": [], "matches": [{"class": "tan", "text": "ABCD12345E", "start": 0, "end": 10, "strength": "weak", "validated": false, "entity_type": "IN_TAN", "category": "tax_business"}]},
-  {"text": "DIN 01234567", "classes": ["din"], "strong": ["din"], "matches": [{"class": "din", "text": "01234567", "start": 4, "end": 12, "strength": "strong", "validated": false, "entity_type": "IN_DIN", "category": "tax_business"}]},
-  {"text": "01234567", "classes": [], "strong": [], "matches": []},
-  {"text": "IEC 0505001234", "classes": ["iec"], "strong": ["iec"], "matches": [{"class": "iec", "text": "0505001234", "start": 4, "end": 14, "strength": "strong", "validated": false, "entity_type": "IN_IEC", "category": "tax_business"}]},
-  {"text": "IEC ABCDE1234F", "classes": ["iec"], "strong": ["iec"], "matches": [{"class": "iec", "text": "ABCDE1234F", "start": 4, "end": 14, "strength": "strong", "validated": false, "entity_type": "IN_IEC", "category": "tax_business"}]},
-  {"text": "UTR RATN00001234567890", "classes": ["utr"], "strong": ["utr"], "matches": [{"class": "utr", "text": "RATN00001234567890", "start": 4, "end": 22, "strength": "strong", "validated": false, "entity_type": "IN_UTR", "category": "financial"}]},
-  {"text": "Landline +91 80 2345 6789", "classes": ["landline"], "strong": ["landline"], "matches": [{"class": "landline", "text": "+91 80 2345 6789", "start": 9, "end": 25, "strength": "strong", "validated": false, "entity_type": "IN_LANDLINE", "category": "contact"}]},
-  {"text": "+91 80 2345 6789", "classes": ["mobile91"], "strong": ["mobile91"], "matches": [{"class": "mobile91", "text": "+91 80 2345 6789", "start": 0, "end": 16, "strength": "strong", "validated": false, "entity_type": "IN_MOBILE91", "category": "contact"}]},
-  {"text": "Landline 022-1234567", "classes": ["bank"], "strong": [], "matches": [{"class": "bank", "text": "022-1234567", "start": 9, "end": 20, "strength": "weak", "validated": false, "entity_type": "IN_BANK", "category": "financial"}]},
-  {"text": "PIN code 411001", "classes": ["pincode"], "strong": ["pincode"], "matches": [{"class": "pincode", "text": "411001", "start": 9, "end": 15, "strength": "strong", "validated": false, "entity_type": "IN_PINCODE", "category": "personal"}]},
-  {"text": "411001", "classes": [], "strong": [], "matches": []},
-  {"text": "PIN code 911001", "classes": [], "strong": [], "matches": []},
-  {"text": "DOB 15/08/1990", "classes": ["dob"], "strong": ["dob"], "matches": [{"class": "dob", "text": "15/08/1990", "start": 4, "end": 14, "strength": "strong", "validated": false, "entity_type": "IN_DOB", "category": "personal"}]},
-  {"text": "15/08/1990", "classes": [], "strong": [], "matches": []},
-  {"text": "ABHA 12-3456-7890-1234", "classes": ["abha"], "strong": ["abha"], "matches": [{"class": "abha", "text": "12-3456-7890-1234", "start": 5, "end": 22, "strength": "strong", "validated": false, "entity_type": "IN_ABHA", "category": "healthcare"}]},
-  {"text": "ABHA address priya@abdm", "classes": ["abha_address"], "strong": ["abha_address"], "matches": [{"class": "abha_address", "text": "priya@abdm", "start": 13, "end": 23, "strength": "strong", "validated": false, "entity_type": "IN_ABHA_ADDRESS", "category": "healthcare"}]},
-  {"text": "Name: Rahul Sharma", "classes": ["name"], "strong": ["name"], "matches": [{"class": "name", "text": "Rahul Sharma", "start": 6, "end": 18, "strength": "strong", "validated": false, "entity_type": "IN_NAME", "category": "personal"}]},
-  {"text": "Rahul Sharma", "classes": [], "strong": [], "matches": []},
-  {"text": "Address: 12 MG Road, Pune 411001", "classes": ["address", "pincode"], "strong": ["address", "pincode"], "matches": [{"class": "address", "text": "12 MG Road, Pune", "start": 9, "end": 25, "strength": "strong", "validated": false, "entity_type": "IN_ADDRESS", "category": "personal"}, {"class": "pincode", "text": "411001", "start": 26, "end": 32, "strength": "strong", "validated": false, "entity_type": "IN_PINCODE", "category": "personal"}]},
-  {"text": "पता ४११००१", "classes": ["pincode"], "strong": ["pincode"], "matches": [{"class": "pincode", "text": "411001", "start": 4, "end": 10, "strength": "strong", "validated": false, "entity_type": "IN_PINCODE", "category": "personal"}]},
-  {"text": "जन्म १५/०८/१९९०", "classes": ["dob"], "strong": ["dob"], "matches": [{"class": "dob", "text": "15/08/1990", "start": 5, "end": 15, "strength": "strong", "validated": false, "entity_type": "IN_DOB", "category": "personal"}]}
+  {
+    "text": "PAN ABCDE1234F",
+    "classes": [
+      "pan"
+    ],
+    "strong": [
+      "pan"
+    ],
+    "matches": [
+      {
+        "class": "pan",
+        "text": "ABCDE1234F",
+        "start": 4,
+        "end": 14,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_PAN",
+        "category": "tax_business",
+        "canonical": "ABCDE1234F",
+        "placeholder": "<PAN>"
+      }
+    ],
+    "redacted": "PAN <PAN>"
+  },
+  {
+    "text": "GSTIN 27AAACR5055K1Z7",
+    "classes": [
+      "gstin"
+    ],
+    "strong": [
+      "gstin"
+    ],
+    "matches": [
+      {
+        "class": "gstin",
+        "text": "27AAACR5055K1Z7",
+        "start": 6,
+        "end": 21,
+        "strength": "strong",
+        "validated": true,
+        "entity_type": "IN_GSTIN",
+        "category": "tax_business",
+        "canonical": "27AAACR5055K1Z7",
+        "placeholder": "<GSTIN>"
+      }
+    ],
+    "redacted": "GSTIN <GSTIN>"
+  },
+  {
+    "text": "mail rajesh@example.com",
+    "classes": [
+      "email"
+    ],
+    "strong": [
+      "email"
+    ],
+    "matches": [
+      {
+        "class": "email",
+        "text": "rajesh@example.com",
+        "start": 5,
+        "end": 23,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_EMAIL",
+        "category": "contact",
+        "canonical": "rajesh@example.com",
+        "placeholder": "<EMAIL_ADDRESS>"
+      }
+    ],
+    "redacted": "mail <EMAIL_ADDRESS>"
+  },
+  {
+    "text": "pay rajesh@okhdfcbank",
+    "classes": [
+      "upi"
+    ],
+    "strong": [
+      "upi"
+    ],
+    "matches": [
+      {
+        "class": "upi",
+        "text": "rajesh@okhdfcbank",
+        "start": 4,
+        "end": 21,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_UPI",
+        "category": "financial",
+        "canonical": "rajesh@okhdfcbank",
+        "placeholder": "<UPI_ID>"
+      }
+    ],
+    "redacted": "pay <UPI_ID>"
+  },
+  {
+    "text": "call +91 98765 43210",
+    "classes": [
+      "mobile91"
+    ],
+    "strong": [
+      "mobile91"
+    ],
+    "matches": [
+      {
+        "class": "mobile91",
+        "text": "+91 98765 43210",
+        "start": 5,
+        "end": 20,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_MOBILE91",
+        "category": "contact",
+        "canonical": "9876543210",
+        "placeholder": "<PHONE_NUMBER>"
+      }
+    ],
+    "redacted": "call <PHONE_NUMBER>"
+  },
+  {
+    "text": "aadhaar 2345 6789 0124",
+    "classes": [
+      "aadhaar"
+    ],
+    "strong": [
+      "aadhaar"
+    ],
+    "matches": [
+      {
+        "class": "aadhaar",
+        "text": "2345 6789 0124",
+        "start": 8,
+        "end": 22,
+        "strength": "strong",
+        "validated": true,
+        "entity_type": "IN_AADHAAR",
+        "category": "identity",
+        "canonical": "234567890124",
+        "placeholder": "<AADHAAR>"
+      }
+    ],
+    "redacted": "aadhaar <AADHAAR>"
+  },
+  {
+    "text": "aadhaar २३४५ ६७८९ ०१२४",
+    "classes": [
+      "aadhaar"
+    ],
+    "strong": [
+      "aadhaar"
+    ],
+    "matches": [
+      {
+        "class": "aadhaar",
+        "text": "2345 6789 0124",
+        "start": 8,
+        "end": 22,
+        "strength": "strong",
+        "validated": true,
+        "entity_type": "IN_AADHAAR",
+        "category": "identity",
+        "canonical": "234567890124",
+        "placeholder": "<AADHAAR>"
+      }
+    ],
+    "redacted": "aadhaar <AADHAAR>"
+  },
+  {
+    "text": "ifsc HDFC0001234",
+    "classes": [
+      "ifsc"
+    ],
+    "strong": [
+      "ifsc"
+    ],
+    "matches": [
+      {
+        "class": "ifsc",
+        "text": "HDFC0001234",
+        "start": 5,
+        "end": 16,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_IFSC",
+        "category": "financial",
+        "canonical": "HDFC0001234",
+        "placeholder": "<IFSC_CODE>"
+      }
+    ],
+    "redacted": "ifsc <IFSC_CODE>"
+  },
+  {
+    "text": "ifsc hdfc0001234",
+    "classes": [
+      "ifsc"
+    ],
+    "strong": [
+      "ifsc"
+    ],
+    "matches": [
+      {
+        "class": "ifsc",
+        "text": "hdfc0001234",
+        "start": 5,
+        "end": 16,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_IFSC",
+        "category": "financial",
+        "canonical": "HDFC0001234",
+        "placeholder": "<IFSC_CODE>"
+      }
+    ],
+    "redacted": "ifsc <IFSC_CODE>"
+  },
+  {
+    "text": "aadhaar 2345-6789-0124",
+    "classes": [
+      "aadhaar"
+    ],
+    "strong": [
+      "aadhaar"
+    ],
+    "matches": [
+      {
+        "class": "aadhaar",
+        "text": "2345-6789-0124",
+        "start": 8,
+        "end": 22,
+        "strength": "strong",
+        "validated": true,
+        "entity_type": "IN_AADHAAR",
+        "category": "identity",
+        "canonical": "234567890124",
+        "placeholder": "<AADHAAR>"
+      }
+    ],
+    "redacted": "aadhaar <AADHAAR>"
+  },
+  {
+    "text": "acct 1234 5678 9012",
+    "classes": [
+      "bank"
+    ],
+    "strong": [
+      "bank"
+    ],
+    "matches": [
+      {
+        "class": "bank",
+        "text": "1234 5678 9012",
+        "start": 5,
+        "end": 19,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_BANK",
+        "category": "financial",
+        "canonical": "123456789012",
+        "placeholder": "<BANK_ACCOUNT>"
+      }
+    ],
+    "redacted": "acct <BANK_ACCOUNT>"
+  },
+  {
+    "text": "card 4111 1111 1111 1111",
+    "classes": [
+      "creditcard"
+    ],
+    "strong": [
+      "creditcard"
+    ],
+    "matches": [
+      {
+        "class": "creditcard",
+        "text": "4111 1111 1111 1111",
+        "start": 5,
+        "end": 24,
+        "strength": "strong",
+        "validated": true,
+        "entity_type": "IN_CREDITCARD",
+        "category": "financial",
+        "canonical": "4111111111111111",
+        "placeholder": "<CREDIT_CARD>"
+      }
+    ],
+    "redacted": "card <CREDIT_CARD>"
+  },
+  {
+    "text": "ref 12345678901234567890 end",
+    "classes": [
+      "bank"
+    ],
+    "strong": [],
+    "matches": [
+      {
+        "class": "bank",
+        "text": "12345678901234567890",
+        "start": 4,
+        "end": 24,
+        "strength": "weak",
+        "validated": false,
+        "entity_type": "IN_BANK",
+        "category": "financial",
+        "canonical": "12345678901234567890",
+        "placeholder": "<BANK_ACCOUNT>"
+      }
+    ],
+    "redacted": "ref <BANK_ACCOUNT> end"
+  },
+  {
+    "text": "acct 1234 5678 9012 3456 7890",
+    "classes": [
+      "bank"
+    ],
+    "strong": [
+      "bank"
+    ],
+    "matches": [
+      {
+        "class": "bank",
+        "text": "1234 5678 9012 3456 7890",
+        "start": 5,
+        "end": 29,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_BANK",
+        "category": "financial",
+        "canonical": "12345678901234567890",
+        "placeholder": "<BANK_ACCOUNT>"
+      }
+    ],
+    "redacted": "acct <BANK_ACCOUNT>"
+  },
+  {
+    "text": "nothing sensitive here",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "nothing sensitive here"
+  },
+  {
+    "text": "123456789012",
+    "classes": [
+      "bank"
+    ],
+    "strong": [],
+    "matches": [
+      {
+        "class": "bank",
+        "text": "123456789012",
+        "start": 0,
+        "end": 12,
+        "strength": "weak",
+        "validated": false,
+        "entity_type": "IN_BANK",
+        "category": "financial",
+        "canonical": "123456789012",
+        "placeholder": "<BANK_ACCOUNT>"
+      }
+    ],
+    "redacted": "<BANK_ACCOUNT>"
+  },
+  {
+    "text": "9876543210",
+    "classes": [
+      "mobile"
+    ],
+    "strong": [],
+    "matches": [
+      {
+        "class": "mobile",
+        "text": "9876543210",
+        "start": 0,
+        "end": 10,
+        "strength": "weak",
+        "validated": false,
+        "entity_type": "IN_MOBILE",
+        "category": "contact",
+        "canonical": "9876543210",
+        "placeholder": "<PHONE_NUMBER>"
+      }
+    ],
+    "redacted": "<PHONE_NUMBER>"
+  },
+  {
+    "text": "account 123456789012",
+    "classes": [
+      "bank"
+    ],
+    "strong": [
+      "bank"
+    ],
+    "matches": [
+      {
+        "class": "bank",
+        "text": "123456789012",
+        "start": 8,
+        "end": 20,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_BANK",
+        "category": "financial",
+        "canonical": "123456789012",
+        "placeholder": "<BANK_ACCOUNT>"
+      }
+    ],
+    "redacted": "account <BANK_ACCOUNT>"
+  },
+  {
+    "text": "call 9876543210",
+    "classes": [
+      "mobile"
+    ],
+    "strong": [
+      "mobile"
+    ],
+    "matches": [
+      {
+        "class": "mobile",
+        "text": "9876543210",
+        "start": 5,
+        "end": 15,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_MOBILE",
+        "category": "contact",
+        "canonical": "9876543210",
+        "placeholder": "<PHONE_NUMBER>"
+      }
+    ],
+    "redacted": "call <PHONE_NUMBER>"
+  },
+  {
+    "text": "ABHA 12-3456-7890-1234-56",
+    "classes": [
+      "abha"
+    ],
+    "strong": [
+      "abha"
+    ],
+    "matches": [
+      {
+        "class": "abha",
+        "text": "12-3456-7890-1234-56",
+        "start": 5,
+        "end": 25,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_ABHA",
+        "category": "healthcare",
+        "canonical": "1234567890123456",
+        "placeholder": "<ABHA_NUMBER>"
+      }
+    ],
+    "redacted": "ABHA <ABHA_NUMBER>"
+  },
+  {
+    "text": "12-3456-7890-1234-56",
+    "classes": [
+      "abha"
+    ],
+    "strong": [],
+    "matches": [
+      {
+        "class": "abha",
+        "text": "12-3456-7890-1234-56",
+        "start": 0,
+        "end": 20,
+        "strength": "weak",
+        "validated": false,
+        "entity_type": "IN_ABHA",
+        "category": "healthcare",
+        "canonical": "1234567890123456",
+        "placeholder": "<ABHA_NUMBER>"
+      }
+    ],
+    "redacted": "<ABHA_NUMBER>"
+  },
+  {
+    "text": "ABCPD1234F",
+    "classes": [
+      "pan"
+    ],
+    "strong": [
+      "pan"
+    ],
+    "matches": [
+      {
+        "class": "pan",
+        "text": "ABCPD1234F",
+        "start": 0,
+        "end": 10,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_PAN",
+        "category": "tax_business",
+        "canonical": "ABCPD1234F",
+        "placeholder": "<PAN>"
+      }
+    ],
+    "redacted": "<PAN>"
+  },
+  {
+    "text": "ABCDE1234F",
+    "classes": [
+      "pan"
+    ],
+    "strong": [],
+    "matches": [
+      {
+        "class": "pan",
+        "text": "ABCDE1234F",
+        "start": 0,
+        "end": 10,
+        "strength": "weak",
+        "validated": false,
+        "entity_type": "IN_PAN",
+        "category": "tax_business",
+        "canonical": "ABCDE1234F",
+        "placeholder": "<PAN>"
+      }
+    ],
+    "redacted": "<PAN>"
+  },
+  {
+    "text": "JAPAN ABCDE1234F",
+    "classes": [
+      "pan"
+    ],
+    "strong": [],
+    "matches": [
+      {
+        "class": "pan",
+        "text": "ABCDE1234F",
+        "start": 6,
+        "end": 16,
+        "strength": "weak",
+        "validated": false,
+        "entity_type": "IN_PAN",
+        "category": "tax_business",
+        "canonical": "ABCDE1234F",
+        "placeholder": "<PAN>"
+      }
+    ],
+    "redacted": "JAPAN <PAN>"
+  },
+  {
+    "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx@example.com",
+    "classes": [
+      "email"
+    ],
+    "strong": [
+      "email"
+    ],
+    "matches": [
+      {
+        "class": "email",
+        "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx@example.com",
+        "start": 36,
+        "end": 112,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_EMAIL",
+        "category": "contact",
+        "canonical": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx@example.com",
+        "placeholder": "<EMAIL_ADDRESS>"
+      }
+    ],
+    "redacted": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx<EMAIL_ADDRESS>"
+  },
+  {
+    "text": "The quick brown fox jumps over the lazy dog near the river bank.",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "The quick brown fox jumps over the lazy dog near the river bank."
+  },
+  {
+    "text": "M574.71 917.98 L709.74 484.59 L24.3 566.52 L626.67 272.21 L734.58 601.67 L128.69 339.47 L240.59 53.2 L885.0 871.77 L609.54 425.73 L238.30 515.84 L199.52 583.93 L758.1 52.46 L799.77 626.39 Z",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "M574.71 917.98 L709.74 484.59 L24.3 566.52 L626.67 272.21 L734.58 601.67 L128.69 339.47 L240.59 53.2 L885.0 871.77 L609.54 425.73 L238.30 515.84 L199.52 583.93 L758.1 52.46 L799.77 626.39 Z"
+  },
+  {
+    "text": "Rs 53,43,901.12 total 3,105",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "Rs 53,43,901.12 total 3,105"
+  },
+  {
+    "text": "35.69.87.105:24205",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "35.69.87.105:24205"
+  },
+  {
+    "text": "Passport No: A1234567",
+    "classes": [
+      "passport"
+    ],
+    "strong": [
+      "passport"
+    ],
+    "matches": [
+      {
+        "class": "passport",
+        "text": "A1234567",
+        "start": 13,
+        "end": 21,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_PASSPORT",
+        "category": "identity",
+        "canonical": "A1234567",
+        "placeholder": "<PASSPORT>"
+      }
+    ],
+    "redacted": "Passport No: <PASSPORT>"
+  },
+  {
+    "text": "A1234567",
+    "classes": [
+      "passport"
+    ],
+    "strong": [],
+    "matches": [
+      {
+        "class": "passport",
+        "text": "A1234567",
+        "start": 0,
+        "end": 8,
+        "strength": "weak",
+        "validated": false,
+        "entity_type": "IN_PASSPORT",
+        "category": "identity",
+        "canonical": "A1234567",
+        "placeholder": "<PASSPORT>"
+      }
+    ],
+    "redacted": "<PASSPORT>"
+  },
+  {
+    "text": "Voter ID: ABC1234567",
+    "classes": [
+      "voter_id"
+    ],
+    "strong": [
+      "voter_id"
+    ],
+    "matches": [
+      {
+        "class": "voter_id",
+        "text": "ABC1234567",
+        "start": 10,
+        "end": 20,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_VOTER_ID",
+        "category": "identity",
+        "canonical": "ABC1234567",
+        "placeholder": "<VOTER_ID>"
+      }
+    ],
+    "redacted": "Voter ID: <VOTER_ID>"
+  },
+  {
+    "text": "ABC1234567",
+    "classes": [
+      "voter_id"
+    ],
+    "strong": [],
+    "matches": [
+      {
+        "class": "voter_id",
+        "text": "ABC1234567",
+        "start": 0,
+        "end": 10,
+        "strength": "weak",
+        "validated": false,
+        "entity_type": "IN_VOTER_ID",
+        "category": "identity",
+        "canonical": "ABC1234567",
+        "placeholder": "<VOTER_ID>"
+      }
+    ],
+    "redacted": "<VOTER_ID>"
+  },
+  {
+    "text": "Driving Licence MH-14-2011-0012345",
+    "classes": [
+      "driving_licence"
+    ],
+    "strong": [
+      "driving_licence"
+    ],
+    "matches": [
+      {
+        "class": "driving_licence",
+        "text": "MH-14-2011-0012345",
+        "start": 16,
+        "end": 34,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_DRIVING_LICENCE",
+        "category": "identity",
+        "canonical": "MH1420110012345",
+        "placeholder": "<DRIVING_LICENCE>"
+      }
+    ],
+    "redacted": "Driving Licence <DRIVING_LICENCE>"
+  },
+  {
+    "text": "Driving Licence ZZ1420110012345",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "Driving Licence ZZ1420110012345"
+  },
+  {
+    "text": "CIN U74999DL2015PTC123456",
+    "classes": [
+      "cin"
+    ],
+    "strong": [
+      "cin"
+    ],
+    "matches": [
+      {
+        "class": "cin",
+        "text": "U74999DL2015PTC123456",
+        "start": 4,
+        "end": 25,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_CIN",
+        "category": "tax_business",
+        "canonical": "U74999DL2015PTC123456",
+        "placeholder": "<CIN>"
+      }
+    ],
+    "redacted": "CIN <CIN>"
+  },
+  {
+    "text": "LLPIN AAB-1234",
+    "classes": [
+      "llpin"
+    ],
+    "strong": [
+      "llpin"
+    ],
+    "matches": [
+      {
+        "class": "llpin",
+        "text": "AAB-1234",
+        "start": 6,
+        "end": 14,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_LLPIN",
+        "category": "tax_business",
+        "canonical": "AAB-1234",
+        "placeholder": "<LLPIN>"
+      }
+    ],
+    "redacted": "LLPIN <LLPIN>"
+  },
+  {
+    "text": "AAB-1234",
+    "classes": [
+      "llpin"
+    ],
+    "strong": [],
+    "matches": [
+      {
+        "class": "llpin",
+        "text": "AAB-1234",
+        "start": 0,
+        "end": 8,
+        "strength": "weak",
+        "validated": false,
+        "entity_type": "IN_LLPIN",
+        "category": "tax_business",
+        "canonical": "AAB-1234",
+        "placeholder": "<LLPIN>"
+      }
+    ],
+    "redacted": "<LLPIN>"
+  },
+  {
+    "text": "TAN ABCD12345E",
+    "classes": [
+      "tan"
+    ],
+    "strong": [
+      "tan"
+    ],
+    "matches": [
+      {
+        "class": "tan",
+        "text": "ABCD12345E",
+        "start": 4,
+        "end": 14,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_TAN",
+        "category": "tax_business",
+        "canonical": "ABCD12345E",
+        "placeholder": "<TAN>"
+      }
+    ],
+    "redacted": "TAN <TAN>"
+  },
+  {
+    "text": "ABCD12345E",
+    "classes": [
+      "tan"
+    ],
+    "strong": [],
+    "matches": [
+      {
+        "class": "tan",
+        "text": "ABCD12345E",
+        "start": 0,
+        "end": 10,
+        "strength": "weak",
+        "validated": false,
+        "entity_type": "IN_TAN",
+        "category": "tax_business",
+        "canonical": "ABCD12345E",
+        "placeholder": "<TAN>"
+      }
+    ],
+    "redacted": "<TAN>"
+  },
+  {
+    "text": "DIN 01234567",
+    "classes": [
+      "din"
+    ],
+    "strong": [
+      "din"
+    ],
+    "matches": [
+      {
+        "class": "din",
+        "text": "01234567",
+        "start": 4,
+        "end": 12,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_DIN",
+        "category": "tax_business",
+        "canonical": "01234567",
+        "placeholder": "<DIN>"
+      }
+    ],
+    "redacted": "DIN <DIN>"
+  },
+  {
+    "text": "01234567",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "01234567"
+  },
+  {
+    "text": "IEC 0505001234",
+    "classes": [
+      "iec"
+    ],
+    "strong": [
+      "iec"
+    ],
+    "matches": [
+      {
+        "class": "iec",
+        "text": "0505001234",
+        "start": 4,
+        "end": 14,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_IEC",
+        "category": "tax_business",
+        "canonical": "0505001234",
+        "placeholder": "<IEC>"
+      }
+    ],
+    "redacted": "IEC <IEC>"
+  },
+  {
+    "text": "IEC ABCDE1234F",
+    "classes": [
+      "iec"
+    ],
+    "strong": [
+      "iec"
+    ],
+    "matches": [
+      {
+        "class": "iec",
+        "text": "ABCDE1234F",
+        "start": 4,
+        "end": 14,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_IEC",
+        "category": "tax_business",
+        "canonical": "ABCDE1234F",
+        "placeholder": "<IEC>"
+      }
+    ],
+    "redacted": "IEC <IEC>"
+  },
+  {
+    "text": "UTR RATN00001234567890",
+    "classes": [
+      "utr"
+    ],
+    "strong": [
+      "utr"
+    ],
+    "matches": [
+      {
+        "class": "utr",
+        "text": "RATN00001234567890",
+        "start": 4,
+        "end": 22,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_UTR",
+        "category": "financial",
+        "canonical": "RATN00001234567890",
+        "placeholder": "<UTR>"
+      }
+    ],
+    "redacted": "UTR <UTR>"
+  },
+  {
+    "text": "Landline +91 80 2345 6789",
+    "classes": [
+      "landline"
+    ],
+    "strong": [
+      "landline"
+    ],
+    "matches": [
+      {
+        "class": "landline",
+        "text": "+91 80 2345 6789",
+        "start": 9,
+        "end": 25,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_LANDLINE",
+        "category": "contact",
+        "canonical": "8023456789",
+        "placeholder": "<LANDLINE>"
+      }
+    ],
+    "redacted": "Landline <LANDLINE>"
+  },
+  {
+    "text": "+91 80 2345 6789",
+    "classes": [
+      "mobile91"
+    ],
+    "strong": [
+      "mobile91"
+    ],
+    "matches": [
+      {
+        "class": "mobile91",
+        "text": "+91 80 2345 6789",
+        "start": 0,
+        "end": 16,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_MOBILE91",
+        "category": "contact",
+        "canonical": "8023456789",
+        "placeholder": "<PHONE_NUMBER>"
+      }
+    ],
+    "redacted": "<PHONE_NUMBER>"
+  },
+  {
+    "text": "Landline 022-1234567",
+    "classes": [
+      "bank"
+    ],
+    "strong": [],
+    "matches": [
+      {
+        "class": "bank",
+        "text": "022-1234567",
+        "start": 9,
+        "end": 20,
+        "strength": "weak",
+        "validated": false,
+        "entity_type": "IN_BANK",
+        "category": "financial",
+        "canonical": "0221234567",
+        "placeholder": "<BANK_ACCOUNT>"
+      }
+    ],
+    "redacted": "Landline <BANK_ACCOUNT>"
+  },
+  {
+    "text": "PIN code 411001",
+    "classes": [
+      "pincode"
+    ],
+    "strong": [
+      "pincode"
+    ],
+    "matches": [
+      {
+        "class": "pincode",
+        "text": "411001",
+        "start": 9,
+        "end": 15,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_PINCODE",
+        "category": "personal",
+        "canonical": "411001",
+        "placeholder": "<PINCODE>"
+      }
+    ],
+    "redacted": "PIN code <PINCODE>"
+  },
+  {
+    "text": "411001",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "411001"
+  },
+  {
+    "text": "PIN code 911001",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "PIN code 911001"
+  },
+  {
+    "text": "DOB 15/08/1990",
+    "classes": [
+      "dob"
+    ],
+    "strong": [
+      "dob"
+    ],
+    "matches": [
+      {
+        "class": "dob",
+        "text": "15/08/1990",
+        "start": 4,
+        "end": 14,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_DOB",
+        "category": "personal",
+        "canonical": "15/08/1990",
+        "placeholder": "<DATE_OF_BIRTH>"
+      }
+    ],
+    "redacted": "DOB <DATE_OF_BIRTH>"
+  },
+  {
+    "text": "15/08/1990",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "15/08/1990"
+  },
+  {
+    "text": "ABHA 12-3456-7890-1234",
+    "classes": [
+      "abha"
+    ],
+    "strong": [
+      "abha"
+    ],
+    "matches": [
+      {
+        "class": "abha",
+        "text": "12-3456-7890-1234",
+        "start": 5,
+        "end": 22,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_ABHA",
+        "category": "healthcare",
+        "canonical": "12345678901234",
+        "placeholder": "<ABHA_NUMBER>"
+      }
+    ],
+    "redacted": "ABHA <ABHA_NUMBER>"
+  },
+  {
+    "text": "ABHA address priya@abdm",
+    "classes": [
+      "abha_address"
+    ],
+    "strong": [
+      "abha_address"
+    ],
+    "matches": [
+      {
+        "class": "abha_address",
+        "text": "priya@abdm",
+        "start": 13,
+        "end": 23,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_ABHA_ADDRESS",
+        "category": "healthcare",
+        "canonical": "priya@abdm",
+        "placeholder": "<ABHA_ADDRESS>"
+      }
+    ],
+    "redacted": "ABHA address <ABHA_ADDRESS>"
+  },
+  {
+    "text": "Name: Rahul Sharma",
+    "classes": [
+      "name"
+    ],
+    "strong": [
+      "name"
+    ],
+    "matches": [
+      {
+        "class": "name",
+        "text": "Rahul Sharma",
+        "start": 6,
+        "end": 18,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_NAME",
+        "category": "personal",
+        "canonical": "rahul sharma",
+        "placeholder": "<PERSON_NAME>"
+      }
+    ],
+    "redacted": "Name: <PERSON_NAME>"
+  },
+  {
+    "text": "Rahul Sharma",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "Rahul Sharma"
+  },
+  {
+    "text": "Address: 12 MG Road, Pune 411001",
+    "classes": [
+      "address",
+      "pincode"
+    ],
+    "strong": [
+      "address",
+      "pincode"
+    ],
+    "matches": [
+      {
+        "class": "address",
+        "text": "12 MG Road, Pune",
+        "start": 9,
+        "end": 25,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_ADDRESS",
+        "category": "personal",
+        "canonical": "12 mg road, pune",
+        "placeholder": "<ADDRESS>"
+      },
+      {
+        "class": "pincode",
+        "text": "411001",
+        "start": 26,
+        "end": 32,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_PINCODE",
+        "category": "personal",
+        "canonical": "411001",
+        "placeholder": "<PINCODE>"
+      }
+    ],
+    "redacted": "Address: <ADDRESS> <PINCODE>"
+  },
+  {
+    "text": "पता ४११००१",
+    "classes": [
+      "pincode"
+    ],
+    "strong": [
+      "pincode"
+    ],
+    "matches": [
+      {
+        "class": "pincode",
+        "text": "411001",
+        "start": 4,
+        "end": 10,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_PINCODE",
+        "category": "personal",
+        "canonical": "411001",
+        "placeholder": "<PINCODE>"
+      }
+    ],
+    "redacted": "पता <PINCODE>"
+  },
+  {
+    "text": "जन्म १५/०८/१९९०",
+    "classes": [
+      "dob"
+    ],
+    "strong": [
+      "dob"
+    ],
+    "matches": [
+      {
+        "class": "dob",
+        "text": "15/08/1990",
+        "start": 5,
+        "end": 15,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_DOB",
+        "category": "personal",
+        "canonical": "15/08/1990",
+        "placeholder": "<DATE_OF_BIRTH>"
+      }
+    ],
+    "redacted": "जन्म <DATE_OF_BIRTH>"
+  },
+  {
+    "text": "PAN ABCDE1234F and mail rajesh@example.com",
+    "classes": [
+      "email",
+      "pan"
+    ],
+    "strong": [
+      "email",
+      "pan"
+    ],
+    "matches": [
+      {
+        "class": "pan",
+        "text": "ABCDE1234F",
+        "start": 4,
+        "end": 14,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_PAN",
+        "category": "tax_business",
+        "canonical": "ABCDE1234F",
+        "placeholder": "<PAN>"
+      },
+      {
+        "class": "email",
+        "text": "rajesh@example.com",
+        "start": 24,
+        "end": 42,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_EMAIL",
+        "category": "contact",
+        "canonical": "rajesh@example.com",
+        "placeholder": "<EMAIL_ADDRESS>"
+      }
+    ],
+    "redacted": "PAN <PAN> and mail <EMAIL_ADDRESS>"
+  },
+  {
+    "text": "🙂🚀 PAN ABCDE1234F",
+    "classes": [
+      "pan"
+    ],
+    "strong": [
+      "pan"
+    ],
+    "matches": [
+      {
+        "class": "pan",
+        "text": "ABCDE1234F",
+        "start": 7,
+        "end": 17,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_PAN",
+        "category": "tax_business",
+        "canonical": "ABCDE1234F",
+        "placeholder": "<PAN>"
+      }
+    ],
+    "redacted": "🙂🚀 PAN <PAN>"
+  }
 ]

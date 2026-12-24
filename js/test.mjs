@@ -11,30 +11,125 @@ require('./indian-pii.js');
 const SR = globalThis.SR;
 const vectors = JSON.parse(fs.readFileSync(new URL('./vectors.json', import.meta.url)));
 
+const MATCH_FIELDS = [
+  'class',
+  'text',
+  'start',
+  'end',
+  'strength',
+  'validated',
+  'entity_type',
+  'category',
+  'canonical',
+  'placeholder',
+];
+
+// Vector offsets are Python code-point offsets. Convert one to JavaScript's
+// UTF-16 code-unit offset so non-BMP text is checked against the right index.
+function utf16Offset(text, codePointOffset) {
+  let codePoint = 0;
+  let index = 0;
+  while (codePoint < codePointOffset) {
+    assert.ok(index < text.length, `offset ${codePointOffset} exceeds text`);
+    const cp = text.codePointAt(index);
+    index += cp > 0xFFFF ? 2 : 1;
+    codePoint += 1;
+  }
+  return index;
+}
+
+function expectedUtf16Matches(text, matches) {
+  return matches.map((match) => ({
+    ...match,
+    start: utf16Offset(text, match.start),
+    end: utf16Offset(text, match.end),
+  }));
+}
+
+function expectedRedaction(text, matches, replacement) {
+  let out = '';
+  let last = 0;
+  for (const match of matches) {
+    out += text.slice(last, match.start);
+    out += replacement(match);
+    last = match.end;
+  }
+  return out + text.slice(last);
+}
+
 for (const v of vectors) {
   test(v.text, () => {
+    for (const match of v.matches) {
+      for (const field of MATCH_FIELDS) {
+        assert.ok(
+          Object.prototype.hasOwnProperty.call(match, field),
+          `vector match missing field ${field}`
+        );
+      }
+    }
+
+    const expectedMatches = expectedUtf16Matches(v.text, v.matches);
+    const found = SR.detect(v.text);
+    const actual = found.map((item) => ({
+      class: item.dataClass,
+      text: item.text,
+      start: item.start,
+      end: item.end,
+      strength: item.strength,
+      validated: item.validated,
+      entity_type: item.entityType,
+      category: item.category,
+      canonical: SR.canonicalize(item.dataClass, item.text),
+      placeholder: SR.PLACEHOLDERS[item.dataClass],
+    }));
+    assert.deepEqual(
+      actual,
+      expectedMatches,
+      'ordered matches, fields, canonical values and placeholders must match'
+    );
+
     const result = SR.countMatches(v.text);
     assert.deepEqual(Object.keys(result.counts).sort(), [...v.classes].sort());
-    if (v.strong) {
-      assert.deepEqual(
-        Object.keys(result.strongCounts).sort(),
-        [...v.strong].sort(),
-        'strong classes must match the vector too'
+    assert.equal(result.total, v.matches.length);
+    assert.deepEqual(
+      Object.keys(result.strongCounts).sort(),
+      [...v.strong].sort(),
+      'strong classes must match the vector too'
+    );
+
+    for (let i = 0; i < found.length; i++) {
+      const item = found[i];
+      assert.equal(
+        SR.normalizeDigits(v.text.slice(item.start, item.end)),
+        item.text,
+        'offsets must slice the original text to the reported match'
+      );
+      assert.equal(
+        SR.PLACEHOLDERS[item.dataClass],
+        v.matches[i].placeholder
       );
     }
-    if (v.matches) {
-      const actual = SR.detect(v.text).map((item) => ({
-        class: item.dataClass,
-        text: item.text,
-        start: item.start,
-        end: item.end,
-        strength: item.strength,
-        validated: item.validated,
-        entity_type: item.entityType,
-        category: item.category,
-      }));
-      assert.deepEqual(actual, v.matches, 'spans must match too');
-    }
+
+    assert.equal(
+      v.redacted,
+      expectedRedaction(v.text, expectedMatches, (m) => m.placeholder)
+    );
+    assert.equal(SR.redact(v.text), v.redacted);
+    assert.equal(
+      SR.redact(v.text, '[X]'),
+      expectedRedaction(v.text, expectedMatches, () => '[X]')
+    );
+    assert.equal(
+      SR.redact(v.text, {}),
+      expectedRedaction(v.text, expectedMatches, () => '<masked>')
+    );
+    const mapping = v.matches.length ? { [v.matches[0].class]: '[FIRST]' } : {};
+    assert.equal(
+      SR.redact(v.text, mapping),
+      expectedRedaction(v.text, expectedMatches, (m) =>
+        Object.prototype.hasOwnProperty.call(mapping, m.class) ? mapping[m.class] : '<masked>'
+      )
+    );
   });
 }
 
@@ -303,4 +398,57 @@ test('classes argument contract matches Python errors', () => {
   assert.throws(() => SR.detect('PAN ABCDE1234F', 42), TypeError);
   assert.throws(() => SR.detect('PAN ABCDE1234F', 'bogus'), /unknown identifier class/);
   assert.throws(() => SR.detect('PAN ABCDE1234F', ['pan', 'bogus']), /unknown identifier class/);
+});
+
+test('only selected classes participate in overlap resolution', () => {
+  const project = (text, classes) =>
+    SR.detect(text, classes).map((i) => [i.dataClass, i.text, i.start, i.end]);
+  const text = 'write to alice@bank.co.in';
+  assert.deepEqual(project(text), [['email', 'alice@bank.co.in', 9, 25]]);
+  assert.deepEqual(project(text, ['upi']), [['upi', 'alice@bank', 9, 19]]);
+  assert.deepEqual(project(text, ['email']), [['email', 'alice@bank.co.in', 9, 25]]);
+  assert.deepEqual(project('aadhaar 2345 6789 0124', ['bank']), [
+    ['bank', '2345 6789 0124', 8, 22],
+  ]);
+  assert.deepEqual(project('card 4111 1111 1111 1111', ['bank']), [
+    ['bank', '4111 1111 1111 1111', 5, 24],
+  ]);
+});
+
+test('public and metadata regexes are isolated clones', () => {
+  const first = SR.REGEX.pan;
+  const second = SR.REGEX.pan;
+  assert.notEqual(first, second);
+  assert.equal(first.source, second.source);
+  assert.equal(first.flags, second.flags);
+  assert.equal(first.lastIndex, 0);
+  first.lastIndex = 7;
+  assert.equal(SR.REGEX.pan.lastIndex, 0);
+
+  const metaRegex = SR.RECOGNIZERS.pan.regex;
+  metaRegex.lastIndex = 11;
+  assert.notEqual(metaRegex, SR.RECOGNIZERS.pan.regex);
+  assert.equal(SR.RECOGNIZERS.pan.regex.lastIndex, 0);
+
+  // Consumer mutations cannot affect internal detection, and repeated scans agree.
+  assert.deepEqual(
+    SR.detect('PAN ABCDE1234F').map((i) => [i.dataClass, i.text]),
+    [['pan', 'ABCDE1234F']]
+  );
+  assert.deepEqual(
+    SR.detect('PAN ABCDE1234F').map((i) => [i.dataClass, i.text]),
+    [['pan', 'ABCDE1234F']]
+  );
+
+  // Clones remain usable as ordinary global regexes.
+  const m = SR.REGEX.pan.exec('PAN ABCDE1234F');
+  assert.equal(m[0], 'ABCDE1234F');
+});
+
+test('validMatch is fail-closed for unknown classes', () => {
+  assert.equal(SR.validMatch('pan', 'ABCDE1234F'), true);
+  assert.equal(SR.validMatch('pan', 'bad'), false);
+  assert.equal(SR.validMatch('email', 'rajesh@example.com'), true);
+  assert.equal(SR.validMatch('not-a-class', 'anything'), false);
+  assert.equal(SR.validMatch('toString', 'anything'), false);
 });

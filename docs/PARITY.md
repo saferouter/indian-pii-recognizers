@@ -2,9 +2,14 @@
 
 The Python package (`indian_pii`) and the JavaScript implementation
 (`js/indian-pii.js`) share one detection contract. Shared vectors in
-`js/vectors.json` and the benchmark parity check enforce the observable
-behaviour; this document states the contract explicitly and lists the
-differences that are intentional.
+`js/vectors.json` are executed by both test suites and compare the full
+observable result: ordered matches, classes, normalised text, offsets
+(with explicit Python code-point to JavaScript UTF-16 conversion), strength,
+validation, taxonomy metadata, canonical values, placeholders and redaction
+output. The benchmark additionally checks count parity over its corpus;
+count parity is a supplement, not a substitute for the shared-vector checks.
+This document states the contract explicitly and lists the differences that
+are intentional.
 
 Anything not listed as intentional is a bug, not a compatibility guarantee.
 The shared code points, classes, priority order, validators, context rules,
@@ -23,6 +28,12 @@ strength rules, placeholders and entity taxonomy are kept in lockstep.
   shapes win over broad numeric shapes (for example a GSTIN is not also a
   PAN, an email is not also a UPI ID, and a card is not also a bank
   account).
+- Only selected classes are scanned and participate in overlap resolution.
+  An unselected higher-priority class never claims a span or suppresses a
+  selected lower-priority class. For example, with `classes=["upi"]` on
+  `"write to alice@bank.co.in"`, the UPI match `"alice@bank"` is returned;
+  with all classes selected, email claims the full address and suppresses
+  UPI.
 - `classes` may be omitted/`None`/`undefined` (all classes), a bare class
   name string (one class), or any language-native iterable of class names.
   An explicitly empty selection selects nothing. Unknown class names raise
@@ -89,9 +100,16 @@ strength rules, placeholders and entity taxonomy are kept in lockstep.
 - Redaction replaces every accepted match (weak matches included) with the
   class placeholder, a custom string, or a per-class mapping entry. A missing
   mapping key falls back to `<masked>`. Falsy text is returned unchanged.
-- Shared vectors in `js/vectors.json` are executed by both test suites, and
-  the benchmark runs the same corpus through both implementations and fails
-  on any count difference.
+- Shared vectors in `js/vectors.json` include expected `matches` and
+  `redacted` output for every vector. `matches` is ordered and records the
+  class, normalised match text, offsets, strength, validation status,
+  entity type, category, canonical value and placeholder. Both suites also
+  exercise custom-string redaction and mapping redaction, including the
+  `<masked>` fallback for missing mapping keys. Vector offsets are Python
+  code-point offsets; the JavaScript suite converts them to UTF-16 code
+  units against the source text, so non-BMP cases are checked correctly.
+  The benchmark's JS<->Python check is count parity over its corpus and
+  supplements, not replaces, these vector assertions.
 
 ## Intentional differences
 
@@ -109,7 +127,7 @@ These are interface or runtime differences, not detection-rule differences.
 | Count API | `count_matches(text)` | `SR.countMatches(text)` (preserved legacy name) |
 | Error convention | `ValueError` / `TypeError` | `Error` (unknown class, check-digit helper errors) / `TypeError` (non-iterable `classes`) |
 | Error messages | descriptive Python messages | JavaScript messages mirror them where practical, but message wording is not part of the contract |
-| Regex objects | stateless compiled Python patterns in `REGEX` | stateful `RegExp` objects with the `g` flag in `SR.REGEX`; consumers iterating them directly must reset `lastIndex` |
+| Regex objects | stateless compiled Python patterns in `REGEX` | scanner uses private `RegExp` objects; `SR.REGEX` and `SR.RECOGNIZERS[*].regex` return fresh clones per access; internal scans reset `lastIndex` before and after use |
 | Regex spelling | Python spellings (`[0-9]`, `(?ai)`, explicit whitespace classes) | JavaScript spellings (`\d`, `/i`, `\s`, `\b`); semantics are the shared contract, not the source text |
 
 ### Metadata and helper surfaces
@@ -127,19 +145,21 @@ These are interface or runtime differences, not detection-rule differences.
   and `checksumValidated`. JavaScript also exposes `SR.ENTITY_TYPES`,
   `SR.ENTITY_CATEGORIES`, `SR.PLACEHOLDERS`, `SR.CONTEXT_KEYWORDS`,
   `SR.CONTEXT_REQUIRED`, `SR.CONTEXT_WINDOW`, `SR.CHECKSUM_CLASSES`,
-  `SR.PAN_HOLDERS`, `SR.CLASSES` and `SR.REGEX`; it does not expose Python's
-  description-bearing `ENTITY_DEFINITIONS` / `ENTITY_TAXONOMY` objects or a
-  `VALIDATORS` map (individual camelCase validator functions are available
-  directly, and each recognizer's `validator` field exposes the same
-  callable or `null`).
+  `SR.PAN_HOLDERS`, `SR.CLASSES` and `SR.REGEX`; `SR.REGEX` and each
+  recognizer's `regex` field return a fresh clone of the internal global
+  `RegExp` per access. It does not expose Python's description-bearing
+  `ENTITY_DEFINITIONS` / `ENTITY_TAXONOMY` objects or a `VALIDATORS` map
+  (individual camelCase validator functions are available directly, and each
+  recognizer's `validator` field exposes the same callable or `null`).
 - **JavaScript-only helpers:** `SR.validMatch(className, raw)`,
   `SR.hasContext(className, window)`, `SR.matchStrength(className, raw,
   window)` and `SR.normalizeDigits(text)`. Python's equivalents live in
   `indian_pii.recognizers` / `indian_pii.validators` /
   `indian_pii.normalization` (with `normalize_digits` also re-exported from
-  `indian_pii.detect`). `SR.validMatch` is a thin validator dispatcher: an
-  unknown class has no validator and returns `true`; prefer checking
-  `SR.CLASSES` first.
+  `indian_pii.detect`). `SR.validMatch` is fail-closed: an unknown class
+  name (including inherited property names) returns `false`; known classes
+  without a validator (such as email, UPI and mobile) return `true`; known
+  classes with a validator return its boolean result.
 - **Python-only helpers and features:** in `indian_pii.recognizers`,
   `compile_context_keywords()`, `has_context(..., keywords=...)`,
   `context_keywords()` and `classify_strength()` support keyword overrides
@@ -189,5 +209,5 @@ These are interface or runtime differences, not detection-rule differences.
 ```bash
 python3 -m unittest discover -s tests -v
 node --test js/test.mjs js/noise.test.mjs
-python3 bench/run.py   # includes JS<->Python corpus parity
+python3 bench/run.py   # includes JS<->Python count parity
 ```
