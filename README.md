@@ -565,6 +565,149 @@ identity-verification system.
   assertions: Safari 16.4+, Firefox 78+, Chrome/Edge 62+. SafeRouter's Shadow
   AI Monitor targets Chrome 120+.
 
+## Accuracy evaluation
+
+`evaluation/` is an independent accuracy evaluation framework, separate from
+the shared Python/JavaScript parity vectors and from the regression-oriented
+benchmark in `bench/`.
+
+### Corpus and labelling methodology
+
+`evaluation/corpus.json` is a hand-authored, synthetic corpus of 87 documents
+with 78 labelled entities covering all 26 supported classes. It deliberately
+includes:
+
+- clear positives for every class;
+- context-dependent examples (DIN, IEC, UTR, landline, DOB, pincode, name,
+  address) and their context-free counterparts;
+- ambiguous examples where an identifier-shaped token is a tracking number,
+  order ID, batch code, documentation example, or bare reference;
+- difficult negatives (checksum-invalid Aadhaar/GSTIN/card numbers,
+  timestamp logs, UUID/hex, lowercase IFSC-like SKUs, ordinary dates, and
+  digit runs without context);
+- mixed-language and Indian-script documents (Devanagari, Bengali, Gujarati);
+- Unicode digit variants for every digit script supported by normalisation
+  (Devanagari, Bengali, Gurmukhi, Gujarati, Oriya, Tamil, Telugu, Kannada,
+  Malayalam, Arabic-Indic, Extended Arabic-Indic and fullwidth), plus a
+  mixed-script PAN;
+- overlapping and adjacent entities, including GSTIN/PAN, email/UPI,
+  card/bank, Aadhaar/bank, IEC/bank, address+pincode, same-class neighbours
+  and astral emoji offsets.
+
+Each label records the exact entity class and exact `start`/`end` offsets
+into the original document text, plus a `surface` string that is verified
+against `text[start:end]`. Offsets are Unicode code-point offsets; the
+JavaScript runner converts its UTF-16 offsets to code points before scoring.
+Labels were authored from the synthetic document scenario — never generated
+by running the recognizers. All values are synthetic or appropriately
+de-identified examples; the corpus contains no real personal information.
+
+### Metrics and matching rules
+
+Both Python (`evaluation/run.py`) and JavaScript (`evaluation/run.mjs`) score
+the same corpus independently:
+
+- **Strict exact matching**: a true positive requires both the exact class and
+  exact `start`/`end` span. One-to-one matching is exact-first; remaining
+  predictions are false positives and remaining labels are false negatives.
+- **Partial-span matches**: same-class overlapping spans that are not exact
+  are reported separately with overlap length and ratios, and still count as
+  one FP and one FN under strict metrics.
+- **Class-mismatch overlaps**: overlapping spans with a different class are
+  reported separately (including whether the span is identical) and also
+  count as FP + FN under strict metrics.
+- Per entity class, per corpus category and overall micro/macro precision,
+  recall and F1 are computed from TP/FP/FN counts. Zero denominators are
+  reported as `0.0`. Macro averages are over classes with an expected or
+  predicted entity.
+- Every false positive and false negative is inspectable individually in
+  `failures.false_positives`, `failures.false_negatives`,
+  `failures.partial_matches` and `failures.class_mismatches`, with document
+  id, span, source/surface text, strength and match kind; per-document detail
+  is in `documents`.
+- **Redaction correctness** compares `redact(text)` against a redaction
+  derived independently from the hand-labelled spans and canonical
+  placeholders (`redaction.exact_rate`). A separate
+  `surrounding_text_preserved` check reconstructs redaction from the emitted
+  spans to verify that non-redacted surrounding text and offsets were not
+  corrupted (`redaction.offset_errors` reports any invalid/overlapping span).
+  When placeholders collide across classes (for example `mobile` and
+  `mobile91` both use `<PHONE_NUMBER>`), class metrics still distinguish the
+  classification while redaction compares placeholder output.
+
+### Running the evaluation
+
+Run both implementations against the shared corpus and print Markdown:
+
+```bash
+python3 evaluation/run.py
+```
+
+Other entry points:
+
+```bash
+python3 evaluation/run.py --json                 # machine-readable report
+python3 evaluation/run.py --engine python        # one engine only
+python3 evaluation/run.py --engine javascript    # delegates to Node
+node evaluation/run.mjs --json                   # standalone JS report
+python3 evaluation/run.py --output-dir evaluation/reports  # report.json + report.md
+python3 -m unittest evaluation.test_evaluation -v          # evaluation tests
+```
+
+Evaluation tests live in `evaluation/` and are intentionally not part of the
+ordinary `tests/` suite. Reports are deterministic (no timestamps or machine
+paths; corpus SHA-256 is included) and the current baseline is checked in at
+[`evaluation/reports/report.json`](evaluation/reports/report.json) and
+[`evaluation/reports/report.md`](evaluation/reports/report.md). The combined
+report also compares Python and JavaScript detections, redaction output and
+metrics; the current corpus reports zero differences.
+
+### Current baseline and reported shortcomings
+
+On the checked-in corpus both implementations currently produce (strict
+exact match):
+
+- **75 TP, 12 FP, 3 FN**, precision **0.862**, recall **0.962**, F1 **0.909**;
+  **2 partial-span matches** and **0 class-mismatch overlaps**.
+- **Redaction**: 75/87 documents exactly match label-derived redaction; all
+  87 preserve surrounding text and offsets relative to emitted spans, with
+  zero offset errors.
+- **Python/JavaScript parity**: 0 detection, redaction or metric diffs over 87
+  documents and 87 predictions.
+
+The evaluation deliberately reports these known shortcomings rather than
+tuning detection rules to hide them:
+
+- Sentence-final punctuation is included in `name` and `address` spans
+  (`Priya Verma.`, `221B Baker Street, Mumbai.`), producing partial-span
+  matches against ground-truth names/addresses without the punctuation.
+- Devanagari-script names are not matched by the Latin-script name heuristic
+  (`राहुल शर्मा` is a false negative).
+- Shape-ambiguous non-PII tokens produce expected weak false positives
+  (tracking/order/batch/reference numbers, documentation example PAN,
+  epoch-millisecond log timestamps, Luhn/Verhoeff-invalid numbers falling
+  through to `bank`, and lowercase IFSC-like SKUs); the example PAN in a
+  slide labelled “PAN format” is a strong false positive.
+
+### Limitations
+
+- The corpus is small, synthetic and curated for coverage of every class and
+  failure mode; it is not a random sample of real documents. Metrics are
+  useful for regression tracking and shortcoming inspection, not as
+  real-world precision/recall claims. There are no confidence intervals or
+  prevalence-adjusted estimates.
+- Ambiguous documents encode an annotation decision about whether a shaped
+  token is PII in that scenario; another annotator could reasonably disagree.
+  Such labels are accompanied by notes in the corpus.
+- Redaction exactness is strictly coupled to detection: a missed entity or
+  false positive makes the document's label-derived redaction differ. The
+  surrounding-text check validates the redaction operation relative to
+  emitted spans, not whether the emitted spans were semantically right.
+- The corpus is synthetic and deterministic; add cases to `corpus.json`
+  explicitly (with hand-written labels) rather than generating labels from
+  recognizer output. Do not change detection rules merely to improve scores
+  — report shortcomings first.
+
 ## Tests and benchmarks
 
 Run the Python test suite:
@@ -579,13 +722,17 @@ Run the JavaScript test suite:
 node --test js/test.mjs js/noise.test.mjs
 ```
 
-`bench/` contains a precision/recall benchmark over a labelled corpus, with
-its numbers pinned in the unit suite so detector changes cannot silently move
-them:
+`bench/` contains the regression-oriented precision/recall benchmark over a
+labelled corpus, with its numbers pinned in the unit suite so detector
+changes cannot silently move them:
 
 ```bash
 python3 bench/run.py
 ```
+
+The separate independent accuracy evaluation is described in
+[Accuracy evaluation](#accuracy-evaluation) and can be run with
+`python3 evaluation/run.py`.
 
 ## Contributing
 

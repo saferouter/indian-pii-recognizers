@@ -1,0 +1,1230 @@
+{
+  "version": "1.0",
+  "description": "Independently hand-labelled synthetic evaluation corpus for all supported Indian PII classes. Spans are Unicode code-point offsets into each document's original text; expected labels were authored from the document scenario, not from recognizer output.",
+  "offset_unit": "unicode-code-points",
+  "documents": [
+    {
+      "id": "clear-email-pan",
+      "category": "clear-positive",
+      "text": "Email asha.rao@example.com and PAN ABCPJ1234F are on the KYC form.",
+      "labels": [
+        {
+          "class": "email",
+          "start": 6,
+          "end": 26,
+          "surface": "asha.rao@example.com"
+        },
+        {
+          "class": "pan",
+          "start": 35,
+          "end": 45,
+          "surface": "ABCPJ1234F"
+        }
+      ],
+      "tags": [
+        "multi-entity"
+      ]
+    },
+    {
+      "id": "clear-aadhaar",
+      "category": "clear-positive",
+      "text": "The Aadhaar number is 2345 6789 0124.",
+      "labels": [
+        {
+          "class": "aadhaar",
+          "start": 22,
+          "end": 36,
+          "surface": "2345 6789 0124"
+        }
+      ]
+    },
+    {
+      "id": "clear-creditcard",
+      "category": "clear-positive",
+      "text": "The card on file is 4111 1111 1111 1111.",
+      "labels": [
+        {
+          "class": "creditcard",
+          "start": 20,
+          "end": 39,
+          "surface": "4111 1111 1111 1111"
+        }
+      ]
+    },
+    {
+      "id": "clear-gstin",
+      "category": "clear-positive",
+      "text": "Invoice GSTIN: 27AAACR5055K1Z7.",
+      "labels": [
+        {
+          "class": "gstin",
+          "start": 15,
+          "end": 30,
+          "surface": "27AAACR5055K1Z7"
+        }
+      ]
+    },
+    {
+      "id": "clear-iec",
+      "category": "clear-positive",
+      "text": "Import Export Code (IEC): 0509012345.",
+      "labels": [
+        {
+          "class": "iec",
+          "start": 26,
+          "end": 36,
+          "surface": "0509012345"
+        }
+      ]
+    },
+    {
+      "id": "clear-abha-address",
+      "category": "clear-positive",
+      "text": "Share reports with asha.rao@abdm, the patient ABHA address.",
+      "labels": [
+        {
+          "class": "abha_address",
+          "start": 19,
+          "end": 32,
+          "surface": "asha.rao@abdm"
+        }
+      ]
+    },
+    {
+      "id": "clear-upi",
+      "category": "clear-positive",
+      "text": "Pay the invoice to rajesh@okhdfcbank by Friday.",
+      "labels": [
+        {
+          "class": "upi",
+          "start": 19,
+          "end": 36,
+          "surface": "rajesh@okhdfcbank"
+        }
+      ]
+    },
+    {
+      "id": "clear-landline",
+      "category": "clear-positive",
+      "text": "Office landline: 011-23456789.",
+      "labels": [
+        {
+          "class": "landline",
+          "start": 17,
+          "end": 29,
+          "surface": "011-23456789"
+        }
+      ]
+    },
+    {
+      "id": "clear-mobile91",
+      "category": "clear-positive",
+      "text": "Call +91 98765 43210 before noon.",
+      "labels": [
+        {
+          "class": "mobile91",
+          "start": 5,
+          "end": 20,
+          "surface": "+91 98765 43210"
+        }
+      ]
+    },
+    {
+      "id": "clear-mobile",
+      "category": "clear-positive",
+      "text": "Her mobile number is 9876543210.",
+      "labels": [
+        {
+          "class": "mobile",
+          "start": 21,
+          "end": 31,
+          "surface": "9876543210"
+        }
+      ]
+    },
+    {
+      "id": "clear-abha",
+      "category": "clear-positive",
+      "text": "ABHA number 12-3456-7890-1234-56 is linked.",
+      "labels": [
+        {
+          "class": "abha",
+          "start": 12,
+          "end": 32,
+          "surface": "12-3456-7890-1234-56"
+        }
+      ]
+    },
+    {
+      "id": "clear-ifsc",
+      "category": "clear-positive",
+      "text": "Transfer to IFSC HDFC0001234.",
+      "labels": [
+        {
+          "class": "ifsc",
+          "start": 17,
+          "end": 28,
+          "surface": "HDFC0001234"
+        }
+      ]
+    },
+    {
+      "id": "clear-passport",
+      "category": "clear-positive",
+      "text": "Passport number M1234567 expires next year.",
+      "labels": [
+        {
+          "class": "passport",
+          "start": 16,
+          "end": 24,
+          "surface": "M1234567"
+        }
+      ]
+    },
+    {
+      "id": "clear-voter-id",
+      "category": "clear-positive",
+      "text": "Voter ID ABC1234567 is registered in Pune.",
+      "labels": [
+        {
+          "class": "voter_id",
+          "start": 9,
+          "end": 19,
+          "surface": "ABC1234567"
+        }
+      ]
+    },
+    {
+      "id": "clear-driving-licence",
+      "category": "clear-positive",
+      "text": "Driving licence MH0220150012345 was verified.",
+      "labels": [
+        {
+          "class": "driving_licence",
+          "start": 16,
+          "end": 31,
+          "surface": "MH0220150012345"
+        }
+      ]
+    },
+    {
+      "id": "clear-cin",
+      "category": "clear-positive",
+      "text": "CIN U12345MH2015PTC123456 is on the MCA portal.",
+      "labels": [
+        {
+          "class": "cin",
+          "start": 4,
+          "end": 25,
+          "surface": "U12345MH2015PTC123456"
+        }
+      ]
+    },
+    {
+      "id": "clear-llpin",
+      "category": "clear-positive",
+      "text": "LLPIN AAA-1234 is active.",
+      "labels": [
+        {
+          "class": "llpin",
+          "start": 6,
+          "end": 14,
+          "surface": "AAA-1234"
+        }
+      ]
+    },
+    {
+      "id": "clear-tan",
+      "category": "clear-positive",
+      "text": "TAN MUMD12345A is on the deduction certificate.",
+      "labels": [
+        {
+          "class": "tan",
+          "start": 4,
+          "end": 14,
+          "surface": "MUMD12345A"
+        }
+      ]
+    },
+    {
+      "id": "clear-din",
+      "category": "clear-positive",
+      "text": "Director Identification Number (DIN): 01234567.",
+      "labels": [
+        {
+          "class": "din",
+          "start": 38,
+          "end": 46,
+          "surface": "01234567"
+        }
+      ]
+    },
+    {
+      "id": "clear-dob",
+      "category": "clear-positive",
+      "text": "Date of birth: 15/08/1990.",
+      "labels": [
+        {
+          "class": "dob",
+          "start": 15,
+          "end": 25,
+          "surface": "15/08/1990"
+        }
+      ]
+    },
+    {
+      "id": "clear-address",
+      "category": "clear-positive",
+      "text": "Address: Flat 4B, Green Park Colony, Sector 12; City: Pune.",
+      "labels": [
+        {
+          "class": "address",
+          "start": 9,
+          "end": 46,
+          "surface": "Flat 4B, Green Park Colony, Sector 12"
+        }
+      ]
+    },
+    {
+      "id": "clear-pincode",
+      "category": "clear-positive",
+      "text": "PIN code 411001 is in Pune.",
+      "labels": [
+        {
+          "class": "pincode",
+          "start": 9,
+          "end": 15,
+          "surface": "411001"
+        }
+      ]
+    },
+    {
+      "id": "clear-name",
+      "category": "clear-positive",
+      "text": "Patient name: Rahul Sharma; verified.",
+      "labels": [
+        {
+          "class": "name",
+          "start": 14,
+          "end": 26,
+          "surface": "Rahul Sharma"
+        }
+      ]
+    },
+    {
+      "id": "clear-utr",
+      "category": "clear-positive",
+      "text": "UTR: SBIN1234567890 for the transfer.",
+      "labels": [
+        {
+          "class": "utr",
+          "start": 5,
+          "end": 19,
+          "surface": "SBIN1234567890"
+        }
+      ]
+    },
+    {
+      "id": "clear-bank",
+      "category": "clear-positive",
+      "text": "Account number 123456789012 belongs to the trust.",
+      "labels": [
+        {
+          "class": "bank",
+          "start": 15,
+          "end": 27,
+          "surface": "123456789012"
+        }
+      ]
+    },
+    {
+      "id": "clear-emoji-offsets",
+      "category": "clear-positive",
+      "text": "🙂 PAN ABCPJ1234F 😀 email asha.rao@example.com",
+      "labels": [
+        {
+          "class": "pan",
+          "start": 6,
+          "end": 16,
+          "surface": "ABCPJ1234F"
+        },
+        {
+          "class": "email",
+          "start": 25,
+          "end": 45,
+          "surface": "asha.rao@example.com"
+        }
+      ],
+      "tags": [
+        "multi-entity",
+        "extended-offsets",
+        "astral"
+      ]
+    },
+    {
+      "id": "ctx-din",
+      "category": "context-dependent",
+      "text": "The director identification number is 01234567 for the filing.",
+      "labels": [
+        {
+          "class": "din",
+          "start": 38,
+          "end": 46,
+          "surface": "01234567"
+        }
+      ]
+    },
+    {
+      "id": "ctx-iec",
+      "category": "context-dependent",
+      "text": "Importer exporter code 0509012345 was issued in Delhi.",
+      "labels": [
+        {
+          "class": "iec",
+          "start": 23,
+          "end": 33,
+          "surface": "0509012345"
+        }
+      ]
+    },
+    {
+      "id": "ctx-utr",
+      "category": "context-dependent",
+      "text": "Bank reference SBIN1234567890 for the NEFT.",
+      "labels": [
+        {
+          "class": "utr",
+          "start": 15,
+          "end": 29,
+          "surface": "SBIN1234567890"
+        }
+      ]
+    },
+    {
+      "id": "ctx-landline",
+      "category": "context-dependent",
+      "text": "Office phone 022-26543210 for enquiries.",
+      "labels": [
+        {
+          "class": "landline",
+          "start": 13,
+          "end": 25,
+          "surface": "022-26543210"
+        }
+      ]
+    },
+    {
+      "id": "ctx-dob-named-month",
+      "category": "context-dependent",
+      "text": "Born on 15 August 1990 in Pune.",
+      "labels": [
+        {
+          "class": "dob",
+          "start": 8,
+          "end": 22,
+          "surface": "15 August 1990"
+        }
+      ]
+    },
+    {
+      "id": "ctx-pincode",
+      "category": "context-dependent",
+      "text": "Postal code 560001 for the Bengaluru office.",
+      "labels": [
+        {
+          "class": "pincode",
+          "start": 12,
+          "end": 18,
+          "surface": "560001"
+        }
+      ]
+    },
+    {
+      "id": "ctx-name",
+      "category": "context-dependent",
+      "text": "Customer name is Priya Verma.",
+      "labels": [
+        {
+          "class": "name",
+          "start": 17,
+          "end": 28,
+          "surface": "Priya Verma"
+        }
+      ]
+    },
+    {
+      "id": "ctx-address",
+      "category": "context-dependent",
+      "text": "Mailing address: 221B Baker Street, Mumbai; India",
+      "labels": [
+        {
+          "class": "address",
+          "start": 17,
+          "end": 42,
+          "surface": "221B Baker Street, Mumbai"
+        }
+      ]
+    },
+    {
+      "id": "ctx-address-with-period",
+      "category": "context-dependent",
+      "text": "Address: 221B Baker Street, Mumbai.",
+      "labels": [
+        {
+          "class": "address",
+          "start": 9,
+          "end": 34,
+          "surface": "221B Baker Street, Mumbai"
+        }
+      ],
+      "note": "Terminal sentence punctuation is not part of the address."
+    },
+    {
+      "id": "amb-tracking-mobile",
+      "category": "ambiguous",
+      "text": "Parcel tracking reference 8642751309 is in transit.",
+      "labels": [],
+      "note": "A tracking reference shaped like a bare mobile number, not PII."
+    },
+    {
+      "id": "amb-order-bank",
+      "category": "ambiguous",
+      "text": "Order ID 123456789012 was shipped yesterday.",
+      "labels": [],
+      "note": "An order identifier shaped like a bank account, not PII."
+    },
+    {
+      "id": "amb-batch-abha",
+      "category": "ambiguous",
+      "text": "Batch identifier 12-3456-7890-1234-56 appears on the label.",
+      "labels": [],
+      "note": "A batch code shaped like an ABHA number, not an ABHA identifier."
+    },
+    {
+      "id": "amb-example-pan",
+      "category": "ambiguous",
+      "text": "Training slide: PAN format is ABCDE1234F.",
+      "labels": [],
+      "note": "Documentation example, not a person's PAN."
+    },
+    {
+      "id": "amb-bare-mobile-negative",
+      "category": "ambiguous",
+      "text": "Reference 9876501234 appears in the log.",
+      "labels": [],
+      "note": "A generic numeric reference shaped like a mobile number."
+    },
+    {
+      "id": "amb-bare-pan-positive",
+      "category": "ambiguous",
+      "text": "Customer reference ABCPJ1234F appears in the ledger.",
+      "labels": [
+        {
+          "class": "pan",
+          "start": 19,
+          "end": 29,
+          "surface": "ABCPJ1234F"
+        }
+      ],
+      "tags": [
+        "weak-strength"
+      ],
+      "note": "Ground truth is a PAN without a nearby PAN keyword; expect a weak match."
+    },
+    {
+      "id": "amb-bare-mobile-positive",
+      "category": "ambiguous",
+      "text": "Her number is 9123456789; text her the venue.",
+      "labels": [
+        {
+          "class": "mobile",
+          "start": 14,
+          "end": 24,
+          "surface": "9123456789"
+        }
+      ],
+      "tags": [
+        "weak-strength"
+      ],
+      "note": "Ground truth is a mobile number without a mobile keyword; expect a weak match."
+    },
+    {
+      "id": "amb-date-not-dob",
+      "category": "ambiguous",
+      "text": "The report date is 15/08/1990 and it covers the launch.",
+      "labels": [],
+      "note": "An ordinary date that resembles a date of birth."
+    },
+    {
+      "id": "neg-clean-prose",
+      "category": "difficult-negative",
+      "text": "Onboarding takes about ten minutes. The team meets on Tuesdays at 10 am, and the reading list has four papers.",
+      "labels": []
+    },
+    {
+      "id": "neg-log-timestamps",
+      "category": "difficult-negative",
+      "text": "{\"ts\": 1700000000123, \"level\": \"info\", \"msg\": \"cache warm\"}\n{\"ts\": 1700000060451, \"level\": \"warn\", \"msg\": \"retrying\"}",
+      "labels": []
+    },
+    {
+      "id": "neg-uuid-hash",
+      "category": "difficult-negative",
+      "text": "const buildId = \"0e6d9c1e-6a5e-4c2e-9b1d-3f4a5b6c7d8e\";\nconst trace = \"4bf92f3577b34da6a3ce929d0e0e4736\";",
+      "labels": []
+    },
+    {
+      "id": "neg-bad-checksums",
+      "category": "difficult-negative",
+      "text": "Draft invoice carried 27AAACR5055K1Z8 and card 4111 1111 1111 1112.",
+      "labels": [],
+      "note": "Invalid GSTIN check character and Luhn-failing card number."
+    },
+    {
+      "id": "neg-bad-aadhaar",
+      "category": "difficult-negative",
+      "text": "The form field asked for Aadhaar 2345 6789 0125 but it was blank.",
+      "labels": [],
+      "note": "Checksum-failing Aadhaar-shaped number."
+    },
+    {
+      "id": "neg-lowercase-ifsc",
+      "category": "difficult-negative",
+      "text": "The SKU item0000001 shipped from the warehouse yesterday.",
+      "labels": [],
+      "note": "Lowercase identifier that fits the IFSC shape."
+    },
+    {
+      "id": "neg-date-not-dob",
+      "category": "difficult-negative",
+      "text": "The deployment is scheduled for 2024-03-15 at 10:00.",
+      "labels": []
+    },
+    {
+      "id": "neg-shelf-pincode-like",
+      "category": "difficult-negative",
+      "text": "Warehouse shelf code 123456 is reserved for returns.",
+      "labels": []
+    },
+    {
+      "id": "neg-ticket-din-like",
+      "category": "difficult-negative",
+      "text": "Ticket 12345678 was closed after review.",
+      "labels": []
+    },
+    {
+      "id": "neg-org-name-like",
+      "category": "difficult-negative",
+      "text": "The Green Park Society held its annual meeting.",
+      "labels": []
+    },
+    {
+      "id": "neg-utr-like-reference",
+      "category": "difficult-negative",
+      "text": "Reference ABCDEF12345678901234 is a shipment lot.",
+      "labels": []
+    },
+    {
+      "id": "mixed-hindi-aadhaar",
+      "category": "mixed-language-indian-script",
+      "text": "ग्राहक आधार क्रमांक २३४५ ६७८९ ०१२४ प्रपत्र में दर्ज है।",
+      "labels": [
+        {
+          "class": "aadhaar",
+          "start": 20,
+          "end": 34,
+          "surface": "२३४५ ६७८९ ०१२४"
+        }
+      ],
+      "tags": [
+        "indian-script",
+        "devanagari",
+        "unicode-digits"
+      ]
+    },
+    {
+      "id": "mixed-hindi-passport",
+      "category": "mixed-language-indian-script",
+      "text": "पासपोर्ट नंबर M1234567 की प्रति संलग्न है।",
+      "labels": [
+        {
+          "class": "passport",
+          "start": 14,
+          "end": 22,
+          "surface": "M1234567"
+        }
+      ],
+      "tags": [
+        "indian-script",
+        "devanagari"
+      ]
+    },
+    {
+      "id": "mixed-hindi-voter-id",
+      "category": "mixed-language-indian-script",
+      "text": "मतदाता पहचान पत्र ABC1234567 मान्य है।",
+      "labels": [
+        {
+          "class": "voter_id",
+          "start": 18,
+          "end": 28,
+          "surface": "ABC1234567"
+        }
+      ],
+      "tags": [
+        "indian-script",
+        "devanagari"
+      ]
+    },
+    {
+      "id": "mixed-hindi-dob",
+      "category": "mixed-language-indian-script",
+      "text": "जन्म तिथि 15/08/1990 दर्ज है।",
+      "labels": [
+        {
+          "class": "dob",
+          "start": 10,
+          "end": 20,
+          "surface": "15/08/1990"
+        }
+      ],
+      "tags": [
+        "indian-script",
+        "devanagari"
+      ]
+    },
+    {
+      "id": "mixed-hindi-address",
+      "category": "mixed-language-indian-script",
+      "text": "निवास पता: 12 MG Road, Pune; भारत",
+      "labels": [
+        {
+          "class": "address",
+          "start": 11,
+          "end": 27,
+          "surface": "12 MG Road, Pune"
+        }
+      ],
+      "tags": [
+        "indian-script",
+        "devanagari"
+      ]
+    },
+    {
+      "id": "mixed-hindi-name",
+      "category": "mixed-language-indian-script",
+      "text": "नाम: राहुल शर्मा",
+      "labels": [
+        {
+          "class": "name",
+          "start": 5,
+          "end": 16,
+          "surface": "राहुल शर्मा",
+          "note": "Devanagari personal name; regional-script names are a known heuristic limitation."
+        }
+      ],
+      "tags": [
+        "indian-script",
+        "devanagari",
+        "known-hard"
+      ]
+    },
+    {
+      "id": "mixed-gujarati-pan",
+      "category": "mixed-language-indian-script",
+      "text": "કસ્ટમરનું PAN ABCPJ1234F છે.",
+      "labels": [
+        {
+          "class": "pan",
+          "start": 14,
+          "end": 24,
+          "surface": "ABCPJ1234F"
+        }
+      ],
+      "tags": [
+        "indian-script",
+        "gujarati"
+      ]
+    },
+    {
+      "id": "mixed-bengali-bank",
+      "category": "mixed-language-indian-script",
+      "text": "Account number ১২৩৪৫৬৭৮৯০১২",
+      "labels": [
+        {
+          "class": "bank",
+          "start": 15,
+          "end": 27,
+          "surface": "১২৩৪৫৬৭৮৯০১২"
+        }
+      ],
+      "tags": [
+        "indian-script",
+        "bengali",
+        "unicode-digits"
+      ]
+    },
+    {
+      "id": "mixed-hindi-email",
+      "category": "mixed-language-indian-script",
+      "text": "ईमेल asha.rao@example.com पर भेजें।",
+      "labels": [
+        {
+          "class": "email",
+          "start": 5,
+          "end": 25,
+          "surface": "asha.rao@example.com"
+        }
+      ],
+      "tags": [
+        "indian-script",
+        "devanagari"
+      ]
+    },
+    {
+      "id": "mixed-hindi-upi",
+      "category": "mixed-language-indian-script",
+      "text": "UPI rajesh@okhdfcbank से भुगतान करें।",
+      "labels": [
+        {
+          "class": "upi",
+          "start": 4,
+          "end": 21,
+          "surface": "rajesh@okhdfcbank"
+        }
+      ],
+      "tags": [
+        "indian-script",
+        "devanagari"
+      ]
+    },
+    {
+      "id": "uni-devanagari-aadhaar",
+      "category": "unicode-digits",
+      "text": "आधार: २३४५ ६७८९ ०१२४",
+      "labels": [
+        {
+          "class": "aadhaar",
+          "start": 6,
+          "end": 20,
+          "surface": "२३४५ ६७८९ ०१२४"
+        }
+      ],
+      "tags": [
+        "unicode-digits",
+        "devanagari"
+      ]
+    },
+    {
+      "id": "uni-bengali-aadhaar",
+      "category": "unicode-digits",
+      "text": "Aadhaar: ২৩৪৫ ৬৭৮৯ ০১২৪",
+      "labels": [
+        {
+          "class": "aadhaar",
+          "start": 9,
+          "end": 23,
+          "surface": "২৩৪৫ ৬৭৮৯ ০১২৪"
+        }
+      ],
+      "tags": [
+        "unicode-digits",
+        "bengali"
+      ]
+    },
+    {
+      "id": "uni-gurmukhi-mobile",
+      "category": "unicode-digits",
+      "text": "Mobile: ੯੮੭੬੫੪੩੨੧੦",
+      "labels": [
+        {
+          "class": "mobile",
+          "start": 8,
+          "end": 18,
+          "surface": "੯੮੭੬੫੪੩੨੧੦"
+        }
+      ],
+      "tags": [
+        "unicode-digits",
+        "gurmukhi"
+      ]
+    },
+    {
+      "id": "uni-gujarati-aadhaar",
+      "category": "unicode-digits",
+      "text": "Aadhaar: ૨૩૪૫ ૬૭૮૯ ૦૧૨૪",
+      "labels": [
+        {
+          "class": "aadhaar",
+          "start": 9,
+          "end": 23,
+          "surface": "૨૩૪૫ ૬૭૮૯ ૦૧૨૪"
+        }
+      ],
+      "tags": [
+        "unicode-digits",
+        "gujarati"
+      ]
+    },
+    {
+      "id": "uni-oriya-aadhaar",
+      "category": "unicode-digits",
+      "text": "Aadhaar: ୨୩୪୫ ୬୭୮୯ ୦୧୨୪",
+      "labels": [
+        {
+          "class": "aadhaar",
+          "start": 9,
+          "end": 23,
+          "surface": "୨୩୪୫ ୬୭୮୯ ୦୧୨୪"
+        }
+      ],
+      "tags": [
+        "unicode-digits",
+        "oriya"
+      ]
+    },
+    {
+      "id": "uni-tamil-mobile",
+      "category": "unicode-digits",
+      "text": "Mobile number: ௯௮௭௬௫௪௩௨௧௦",
+      "labels": [
+        {
+          "class": "mobile",
+          "start": 15,
+          "end": 25,
+          "surface": "௯௮௭௬௫௪௩௨௧௦"
+        }
+      ],
+      "tags": [
+        "unicode-digits",
+        "tamil"
+      ]
+    },
+    {
+      "id": "uni-telugu-aadhaar",
+      "category": "unicode-digits",
+      "text": "Aadhaar: ౨౩౪౫ ౬౭౮౯ ౦౧౨౪",
+      "labels": [
+        {
+          "class": "aadhaar",
+          "start": 9,
+          "end": 23,
+          "surface": "౨౩౪౫ ౬౭౮౯ ౦౧౨౪"
+        }
+      ],
+      "tags": [
+        "unicode-digits",
+        "telugu"
+      ]
+    },
+    {
+      "id": "uni-kannada-aadhaar",
+      "category": "unicode-digits",
+      "text": "Aadhaar: ೨೩೪೫ ೬೭೮೯ ೦೧೨೪",
+      "labels": [
+        {
+          "class": "aadhaar",
+          "start": 9,
+          "end": 23,
+          "surface": "೨೩೪೫ ೬೭೮೯ ೦೧೨೪"
+        }
+      ],
+      "tags": [
+        "unicode-digits",
+        "kannada"
+      ]
+    },
+    {
+      "id": "uni-malayalam-aadhaar",
+      "category": "unicode-digits",
+      "text": "Aadhaar: ൨൩൪൫ ൬൭൮൯ ൦൧൨൪",
+      "labels": [
+        {
+          "class": "aadhaar",
+          "start": 9,
+          "end": 23,
+          "surface": "൨൩൪൫ ൬൭൮൯ ൦൧൨൪"
+        }
+      ],
+      "tags": [
+        "unicode-digits",
+        "malayalam"
+      ]
+    },
+    {
+      "id": "uni-arabic-mobile",
+      "category": "unicode-digits",
+      "text": "Mobile number: ٩٨٧٦٥٤٣٢١٠",
+      "labels": [
+        {
+          "class": "mobile",
+          "start": 15,
+          "end": 25,
+          "surface": "٩٨٧٦٥٤٣٢١٠"
+        }
+      ],
+      "tags": [
+        "unicode-digits",
+        "arabic-indic"
+      ]
+    },
+    {
+      "id": "uni-extended-arabic-mobile",
+      "category": "unicode-digits",
+      "text": "Mobile number: ۹۸۷۶۵۴۳۲۱۰",
+      "tags": [
+        "unicode-digits",
+        "extended-arabic-indic"
+      ],
+      "labels": [
+        {
+          "class": "mobile",
+          "start": 15,
+          "end": 25,
+          "surface": "۹۸۷۶۵۴۳۲۱۰"
+        }
+      ]
+    },
+    {
+      "id": "uni-fullwidth-aadhaar",
+      "category": "unicode-digits",
+      "text": "Aadhaar: ２３４５ ６７８９ ０１２４",
+      "labels": [
+        {
+          "class": "aadhaar",
+          "start": 9,
+          "end": 23,
+          "surface": "２３４５ ６７８９ ０１２４"
+        }
+      ],
+      "tags": [
+        "unicode-digits",
+        "fullwidth"
+      ]
+    },
+    {
+      "id": "uni-pan-mixed-digits",
+      "category": "unicode-digits",
+      "text": "PAN ABCPJ१२३४F",
+      "labels": [
+        {
+          "class": "pan",
+          "start": 4,
+          "end": 14,
+          "surface": "ABCPJ१२३४F"
+        }
+      ],
+      "tags": [
+        "unicode-digits",
+        "devanagari",
+        "alphanumeric"
+      ]
+    },
+    {
+      "id": "ov-email-vs-upi",
+      "category": "overlap-adjacent",
+      "text": "Write to alice@bank.co.in for the invoice.",
+      "labels": [
+        {
+          "class": "email",
+          "start": 9,
+          "end": 25,
+          "surface": "alice@bank.co.in",
+          "note": "UPI-shaped prefix belongs to the email address, not a separate UPI."
+        }
+      ],
+      "tags": [
+        "overlap"
+      ]
+    },
+    {
+      "id": "ov-gstin-contains-pan",
+      "category": "overlap-adjacent",
+      "text": "GSTIN 27AAACR5055K1Z7 contains a PAN-shaped middle.",
+      "labels": [
+        {
+          "class": "gstin",
+          "start": 6,
+          "end": 21,
+          "surface": "27AAACR5055K1Z7",
+          "note": "Embedded PAN-shaped substring is part of the GSTIN."
+        }
+      ],
+      "tags": [
+        "overlap"
+      ]
+    },
+    {
+      "id": "ov-card-vs-bank",
+      "category": "overlap-adjacent",
+      "text": "Card 4111 1111 1111 1111 charged.",
+      "labels": [
+        {
+          "class": "creditcard",
+          "start": 5,
+          "end": 24,
+          "surface": "4111 1111 1111 1111",
+          "note": "The 16-digit card is also bank-shaped; the card is the entity."
+        }
+      ],
+      "tags": [
+        "overlap"
+      ]
+    },
+    {
+      "id": "ov-aadhaar-vs-bank",
+      "category": "overlap-adjacent",
+      "text": "Aadhaar 3456 7890 1238 verified.",
+      "labels": [
+        {
+          "class": "aadhaar",
+          "start": 8,
+          "end": 22,
+          "surface": "3456 7890 1238",
+          "note": "The 12-digit Aadhaar is also bank-shaped; the Aadhaar is the entity."
+        }
+      ],
+      "tags": [
+        "overlap"
+      ]
+    },
+    {
+      "id": "ov-iec-vs-bank",
+      "category": "overlap-adjacent",
+      "text": "IEC 0509012345 issued.",
+      "labels": [
+        {
+          "class": "iec",
+          "start": 4,
+          "end": 14,
+          "surface": "0509012345",
+          "note": "The 10-digit IEC is also bank-shaped; the IEC is the entity."
+        }
+      ],
+      "tags": [
+        "overlap"
+      ]
+    },
+    {
+      "id": "adj-pan-aadhaar",
+      "category": "overlap-adjacent",
+      "text": "PAN ABCPJ1234F; Aadhaar 2345 6789 0124.",
+      "labels": [
+        {
+          "class": "pan",
+          "start": 4,
+          "end": 14,
+          "surface": "ABCPJ1234F"
+        },
+        {
+          "class": "aadhaar",
+          "start": 24,
+          "end": 38,
+          "surface": "2345 6789 0124"
+        }
+      ],
+      "tags": [
+        "adjacent",
+        "multi-entity"
+      ]
+    },
+    {
+      "id": "adj-email-mobile",
+      "category": "overlap-adjacent",
+      "text": "Email asha.rao@example.com, mobile +91 98765 43210.",
+      "labels": [
+        {
+          "class": "email",
+          "start": 6,
+          "end": 26,
+          "surface": "asha.rao@example.com"
+        },
+        {
+          "class": "mobile91",
+          "start": 35,
+          "end": 50,
+          "surface": "+91 98765 43210"
+        }
+      ],
+      "tags": [
+        "adjacent",
+        "multi-entity"
+      ]
+    },
+    {
+      "id": "adj-two-emails",
+      "category": "overlap-adjacent",
+      "text": "Contact a@example.com,b@example.org now.",
+      "labels": [
+        {
+          "class": "email",
+          "start": 8,
+          "end": 21,
+          "surface": "a@example.com"
+        },
+        {
+          "class": "email",
+          "start": 22,
+          "end": 35,
+          "surface": "b@example.org"
+        }
+      ],
+      "tags": [
+        "adjacent",
+        "same-class"
+      ]
+    },
+    {
+      "id": "adj-address-pincode",
+      "category": "overlap-adjacent",
+      "text": "Residential address: 12 MG Road, Pune, Maharashtra 411001.",
+      "labels": [
+        {
+          "class": "address",
+          "start": 21,
+          "end": 50,
+          "surface": "12 MG Road, Pune, Maharashtra"
+        },
+        {
+          "class": "pincode",
+          "start": 51,
+          "end": 57,
+          "surface": "411001"
+        }
+      ],
+      "tags": [
+        "adjacent",
+        "multi-entity"
+      ]
+    },
+    {
+      "id": "adj-three-classes",
+      "category": "overlap-adjacent",
+      "text": "PAN ABCPJ1234F, Aadhaar 2345 6789 0124, email asha.rao@example.com",
+      "labels": [
+        {
+          "class": "pan",
+          "start": 4,
+          "end": 14,
+          "surface": "ABCPJ1234F"
+        },
+        {
+          "class": "aadhaar",
+          "start": 24,
+          "end": 38,
+          "surface": "2345 6789 0124"
+        },
+        {
+          "class": "email",
+          "start": 46,
+          "end": 66,
+          "surface": "asha.rao@example.com"
+        }
+      ],
+      "tags": [
+        "adjacent",
+        "multi-entity"
+      ]
+    }
+  ]
+}
