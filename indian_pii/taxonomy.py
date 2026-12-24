@@ -70,11 +70,16 @@ CATEGORIES: Tuple[str, ...] = tuple(
 PRESIDIO_BUILTIN_OVERLAPS: Dict[str, Tuple[str, ...]] = {
     "email": ("EMAIL_ADDRESS",),
     "creditcard": ("CREDIT_CARD",),
+    "aadhaar": ("IN_AADHAAR",),
+    "gstin": ("IN_GSTIN",),
+    "pan": ("IN_PAN",),
     "mobile91": ("PHONE_NUMBER",),
     "mobile": ("PHONE_NUMBER",),
     "landline": ("PHONE_NUMBER",),
     "upi": ("EMAIL_ADDRESS",),
     "ifsc": ("IBAN_CODE",),
+    "passport": ("IN_PASSPORT",),
+    "voter_id": ("IN_VOTER",),
 }
 
 

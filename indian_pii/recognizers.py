@@ -2,6 +2,7 @@
 
 import re
 from dataclasses import dataclass
+from functools import lru_cache
 from typing import Callable, Dict, Optional, Tuple
 
 from . import validators as _v
@@ -85,8 +86,19 @@ RECOGNIZER_BY_CLASS: Dict[str, RecognizerSpec] = {
 # Context matching uses explicit character boundaries (rather than \b) so
 # Devanagari keywords behave identically in Python and JavaScript.
 _KEYWORD_BOUNDARY_CLASS = "A-Za-z0-9_\u0900-\u097F"
+_HAS_LETTER_RE = re.compile(r"[A-Za-z\u0900-\u097F]")
 
 
+def _normalize_keyword(word):
+    if not isinstance(word, str):
+        raise TypeError("context keywords must be strings")
+    normalized = " ".join(word.split())
+    if not normalized:
+        raise ValueError("context keywords must be non-empty strings")
+    return normalized
+
+
+@lru_cache(maxsize=256)
 def _keyword_patterns(words):
     out = []
     for word in words:
@@ -100,11 +112,26 @@ def _keyword_patterns(words):
     return tuple(out)
 
 
+def compile_context_keywords(words):
+    """Compile a sequence of context keywords into reusable patterns.
+
+    Whitespace around keywords is trimmed and internal whitespace runs are
+    normalised. Empty keywords and non-string values are rejected rather
+    than silently producing an empty regex.
+    """
+    if isinstance(words, str):
+        raise TypeError("context keywords must be an iterable of strings, not a string")
+    try:
+        normalized = tuple(_normalize_keyword(word) for word in words)
+    except TypeError:
+        raise TypeError("context keywords must be an iterable of strings") from None
+    return _keyword_patterns(normalized)
+
+
 _KEYWORD_RES = {
-    data_class: _keyword_patterns(words)
+    data_class: compile_context_keywords(words)
     for data_class, words in CONTEXT_KEYWORDS.items()
 }
-_HAS_LETTER_RE = re.compile(r"[A-Za-z\u0900-\u097F]")
 
 
 def context_keywords(data_class):
@@ -112,13 +139,23 @@ def context_keywords(data_class):
     return tuple(CONTEXT_KEYWORDS.get(data_class, ()))
 
 
-def has_context(data_class, window):
-    """True when a context keyword for ``data_class`` appears in ``window``."""
-    if data_class not in _KEYWORD_RES:
+def has_context(data_class, window, keywords=None):
+    """True when a context keyword for ``data_class`` appears in ``window``.
+
+    ``keywords`` optionally supplies a per-call keyword sequence (used by
+    integrations such as the Presidio adapter); it replaces the shared
+    defaults for this check without mutating them. An empty sequence
+    disables context matching.
+    """
+    if not window or not _HAS_LETTER_RE.search(window):
         return False
-    if not _HAS_LETTER_RE.search(window):
-        return False
-    for pattern in _KEYWORD_RES[data_class]:
+    if keywords is None:
+        if data_class not in _KEYWORD_RES:
+            return False
+        patterns = _KEYWORD_RES[data_class]
+    else:
+        patterns = compile_context_keywords(keywords)
+    for pattern in patterns:
         if pattern.search(window):
             return True
     return False
@@ -148,6 +185,7 @@ __all__ = [
     "RecognizerSpec",
     "VALIDATORS",
     "classify_strength",
+    "compile_context_keywords",
     "context_keywords",
     "has_context",
 ]
