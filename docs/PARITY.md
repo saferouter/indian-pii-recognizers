@@ -169,9 +169,9 @@ These are interface or runtime differences, not detection-rule differences.
   `compile_context_keywords()`, `has_context(..., keywords=...)`,
   `context_keywords()` and `classify_strength()` support keyword overrides
   and integration callers; the optional Presidio integration
-  (`indian_pii.presidio.build_recognizers` / `register_recognizers`) is also
-  Python-only. There is no JavaScript Presidio adapter or per-call context
-  keyword override.
+  (`indian_pii.presidio.build_recognizers` / `register_recognizers` /
+  `get_match_metadata`) is also Python-only. There is no JavaScript Presidio
+  adapter or per-call context keyword override.
 - **Validator names:** Python functions are snake_case (`verhoeff_valid`,
   `verhoeff_check_digit`, `luhn_valid`, `luhn_check_digit`, `gstin_valid`,
   `gstin_check_char`, `pan_valid`, ...); JavaScript functions are camelCase

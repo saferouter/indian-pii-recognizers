@@ -32,7 +32,7 @@ addresses before data leaves their system.
 - **Redaction included** — replace detected values with standard or custom
   placeholders.
 - **Optional Presidio integration** — expose the recognizers through
-  Presidio's analyzer interface.
+  Presidio's analyzer and anonymizer pipeline, with core metadata preserved.
 
 ## What this is not
 
@@ -280,48 +280,45 @@ package):
 pip install ".[presidio]"
 ```
 
-Register the recognizers:
+The extra installs `presidio-analyzer` and `presidio-anonymizer`.
+
+### AnalyzerEngine
+
+Create a registry with the Indian recognizers and a real Presidio engine:
 
 ```python
 from presidio_analyzer import AnalyzerEngine, RecognizerRegistry
-from indian_pii.presidio import build_recognizers
+from presidio_analyzer.nlp_engine import NoOpNlpEngine
+from indian_pii.presidio import (
+    build_recognizers,
+    get_match_metadata,
+)
 
 registry = RecognizerRegistry(
-    recognizers=build_recognizers()
+    recognizers=build_recognizers(),
+    supported_languages=["en"],
 )
-engine = AnalyzerEngine(registry=registry)
-results = engine.analyze(
-    text="PAN ABCDE1234F",
-    language="en",
+engine = AnalyzerEngine(
+    registry=registry,
+    # The Indian recognizers run the core detection logic themselves and do
+    # not need spaCy tokens; NoOpNlpEngine avoids downloading a model.
+    nlp_engine=NoOpNlpEngine(
+        [{"lang_code": "en", "model_name": "noop"}]
+    ),
+    supported_languages=["en"],
 )
+text = "PAN ABCDE1234F and aadhaar 2345 6789 0124"
+results = engine.analyze(text=text, language="en")
+
+for result in results:
+    meta = get_match_metadata(result)
+    print(result.entity_type, result.score, result.start, result.end, meta)
+# IN_PAN 0.5 4 14 IndianPIIMatchMetadata(data_class='pan', ...)
+# IN_AADHAAR 0.5 27 41 IndianPIIMatchMetadata(data_class='aadhaar', ...)
 ```
 
-Each identifier class is exposed as an `IN_<CLASS>` entity — `IN_PAN`,
-`IN_AADHAAR`, `IN_GSTIN`, and so on. This makes the package usable as a
-specialised Indian identifier layer alongside other Presidio recognizers.
-
-`build_recognizers()` accepts per-call configuration:
-
-```python
-recognizers = build_recognizers(
-    language="en",
-    score=0.6,
-    # Enable only selected classes (priority order is preserved); use
-    # exclude=[...] instead/as well to turn individual classes off.
-    classes=["pan", "aadhaar", "gstin", "email", "mobile91"],
-    # Replace the shared context keywords for selected classes in this call.
-    context_keywords={"pincode": ["zip", "postal code"]},
-    # Rename entities when integrating with an existing taxonomy.
-    entity_map={"pan": "IN_PAN_NUMBER"},
-)
-```
-
-Registering into an existing registry is a one-call operation. By default
-the helper only adds recognizers; pass `suppress_builtin_overlaps=True` to
-remove Presidio's overlapping built-ins (`EMAIL_ADDRESS`, `CREDIT_CARD`,
-`PHONE_NUMBER`, `IBAN_CODE` and the built-in Indian Aadhaar/GSTIN/PAN/
-Passport/Voter recognizers) for the selected classes and language, so the
-same span is not reported twice:
+The recognizers can also be added to an existing Presidio registry (one
+using spaCy or another NLP engine) with `register_recognizers`:
 
 ```python
 from indian_pii.presidio import register_recognizers
@@ -333,12 +330,124 @@ added = register_recognizers(
 )
 ```
 
-Custom context keywords control both the context-required gating (DIN, PIN
-code, DOB, name, address and so on) and the context list Presidio uses for
-scoring. Passing an empty list removes all context keywords for that class
-(so a context-required class will not match); omitted classes keep their
-shared defaults, and custom recognizers or non-overlapping built-ins are
-left untouched.
+By default `register_recognizers` only adds recognizers. With
+`suppress_builtin_overlaps=True` it removes Presidio's overlapping built-ins
+(`EMAIL_ADDRESS`, `CREDIT_CARD`, `PHONE_NUMBER`, `IBAN_CODE` and the built-in
+Indian Aadhaar/GSTIN/PAN/Passport/Voter recognizers) for the selected classes
+and language, so the same span is not reported twice. Custom recognizers and
+non-overlapping built-ins are left untouched. When you mix this package with
+other Presidio recognizers, use `suppress_builtin_overlaps=True` and/or pass
+an explicit `entities=[...]` list to `engine.analyze()` to keep overlap and
+user-controlled conflict resolution predictable.
+
+### Entities, selection and configuration
+
+Each identifier class is exposed as an `IN_<CLASS>` entity — `IN_PAN`,
+`IN_AADHAAR`, `IN_GSTIN`, and so on — with the same taxonomy entity type and
+category as the native API. `build_recognizers()` accepts per-call
+configuration:
+
+```python
+recognizers = build_recognizers(
+    language="en",
+    # Confidence scores for core "strong" and "weak" matches. They reflect
+    # match strength only; weak_score defaults to half of score.
+    score=0.6,
+    weak_score=0.3,
+    # Enable only selected classes (priority order is preserved); use
+    # exclude=[...] instead/as well to turn individual classes off.
+    classes=["pan", "aadhaar", "gstin", "email", "mobile91"],
+    # Replace the shared context keywords for selected classes in this call.
+    context_keywords={"pincode": ["zip", "postal code"]},
+    # Rename entities when integrating with an existing taxonomy.
+    entity_map={"pan": "IN_PAN_NUMBER"},
+)
+```
+
+Selection and exclusion work exactly as in `detect(text, classes=...)`:
+only selected classes are scanned and participate in span claiming, so
+excluding `email` lets a selected `upi` recognizer claim
+`alice@bank` inside `alice@bank.co.in`, and excluding `aadhaar` lets `bank`
+claim a 12-digit number. Unknown class names raise `ValueError`.
+
+Custom context keywords control context-required gating (DIN, PIN code, DOB,
+name, address and so on), match strength and the context list exposed on the
+recognizer. Passing an empty list removes all context keywords for that
+class (so a context-required class will not match); omitted classes keep
+their shared defaults.
+
+### Metadata, validation and scores
+
+Detection, structural and checksum validation, context gating, digit
+normalisation, overlap claiming and strength classification all come from the
+core `detect()` implementation. Each Presidio `RecognizerResult` preserves the
+core metadata in
+`result.recognition_metadata["indian_pii"]` (which survives normal
+`AnalyzerEngine.analyze()` calls). `get_match_metadata(result)` returns a
+typed `IndianPIIMatchMetadata` view with:
+
+- `data_class` (`"pan"`, `"aadhaar"`, ...) and `entity_type` (`IN_<CLASS>`),
+- `presidio_entity_type` (the final entity name, including `entity_map`),
+- `category` (`identity`, `financial`, `tax_business`, `contact`,
+  `healthcare`, `personal`),
+- `strength` (`"strong"` or `"weak"`) and `validated` /
+  `checksum_validated` (true only for accepted Aadhaar, card and GSTIN
+  checksum matches),
+- `canonical` (the comparable form from `canonicalize`) and `placeholder`.
+
+`result.score` is derived from core match strength only: a strong match gets
+`score` (default `0.5`) and a weak match gets `weak_score` (default half of
+`score`). It is **not** a checksum-validation flag: a checksum-validated
+Aadhaar and a structurally valid PAN both receive the configured strong
+score, while invalid checksums are rejected before a result is created.
+Presidio's default context enhancer is also held back by the adapter's
+metadata, so scores stay stable and context is already reflected by core
+strength. Set `return_decision_process=True` on `engine.analyze()` to retain
+the explanation, including `validation_result` for checksum classes and a
+textual strength note.
+
+Overlapping matches are resolved with the same priority-ordered span
+claiming as the native API, so results from this package never overlap each
+other. Offsets are valid against the caller's original text, including for
+Indic and fullwidth digit input. Presidio's `AnalyzerEngine` may reorder
+results by score; sort by `start` if you need document order. The native
+`detect()` API uses placeholders such as `<PAN>` and `Identifier` objects,
+while the Presidio path reports `IN_PAN`-style entity types and metadata.
+
+### AnonymizerEngine
+
+`presidio-anonymizer` works directly with the analyzer results:
+
+```python
+from presidio_anonymizer import AnonymizerEngine
+from presidio_anonymizer.entities import OperatorConfig
+
+anonymizer = AnonymizerEngine()
+anonymized = anonymizer.anonymize(text=text, analyzer_results=results)
+print(anonymized.text)
+# 'PAN <IN_PAN> and aadhaar <IN_AADHAAR>'
+
+custom = anonymizer.anonymize(
+    text=text,
+    analyzer_results=results,
+    operators={
+        "IN_PAN": OperatorConfig("replace", {"new_value": "[PAN]"}),
+        "IN_AADHAAR": OperatorConfig(
+            "mask",
+            {"chars_to_mask": 4, "masking_char": "*", "from_end": True},
+        ),
+        "IN_EMAIL": OperatorConfig("redact", {}),
+    },
+)
+```
+
+Default conflict resolution is unambiguous for this package's results because
+overlapping spans were already claimed by core priority. Presidio's
+`AnonymizerEngine` merges adjacent same-entity results separated only by
+spaces by default; pass `merge_entities_with_spaces=False` if two neighbouring
+identifiers must keep separate placeholders. If you mix in other Presidio
+recognizers that produce overlapping spans, pass `conflict_resolution` (or
+filter with `engine.analyze(..., entities=[...])`) explicitly.
 
 ## JavaScript
 

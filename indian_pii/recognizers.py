@@ -164,15 +164,20 @@ def has_context(data_class, window, keywords=None):
     return False
 
 
-def classify_strength(data_class, raw, window):
-    """``"strong"`` or ``"weak"`` for an accepted match."""
+def classify_strength(data_class, raw, window, keywords=None):
+    """``"strong"`` or ``"weak"`` for an accepted match.
+
+    ``keywords`` optionally replaces the shared context keywords for one
+    call, mirroring ``has_context`` and the Presidio adapter's per-call
+    configuration. Default detection behaviour is unchanged.
+    """
     if data_class not in CONTEXT_KEYWORDS:
         return "strong"
     if data_class == "pan" and len(raw) >= 4 and raw[3].upper() in PAN_HOLDERS:
         return "strong"
     if data_class == "ifsc" and raw[:4] == raw[:4].upper():
         return "strong"
-    if has_context(data_class, window):
+    if has_context(data_class, window, keywords):
         return "strong"
     return "weak"
 

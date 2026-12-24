@@ -35,10 +35,10 @@ jobs:
           python-version: "3.12"
       - name: Install the presidio extra
         run: python3 -m pip install ".[presidio]"
-      - name: Presidio conformance (real library)
+      - name: Presidio analyzer and anonymizer integration (real library)
         run: |
-          python3 -c "import presidio_analyzer" # must be the real one, not a stub
-          python3 -m unittest tests.test_presidio -v
+          python3 -c "import presidio_analyzer, presidio_anonymizer; assert not getattr(presidio_analyzer, '_indian_pii_stub', False)" # must be the real packages, not a stub
+          python3 -m unittest tests.test_presidio tests.test_presidio_integration -v
 
   js:
     runs-on: ubuntu-24.04

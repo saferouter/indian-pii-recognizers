@@ -69,8 +69,8 @@ def _valid_match(data_class, raw):
     return RECOGNIZER_BY_CLASS[data_class].validate(raw)
 
 
-def _strength(data_class, raw, window):
-    return classify_strength(data_class, raw, window)
+def _strength(data_class, raw, window, keywords=None):
+    return classify_strength(data_class, raw, window, keywords)
 
 
 def _overlaps(starts, ends, start, end):
@@ -110,18 +110,14 @@ def _merge_spans(a_starts, a_ends, b_starts, b_ends):
     return starts, ends
 
 
-def detect(text, classes=None):
-    """Accepted identifiers in ``text``, in priority order then left to right.
+def _detect(text, classes=None, context_keywords=None):
+    """Internal detection implementation with optional per-class context overrides.
 
-    ``classes`` optionally restricts the classes considered; the priority
-    order of ``CLASSES`` is always respected. A bare class name or any
-    iterable of class names is accepted (iterables are normalised to a set
-    once, so generators work); ``None`` means every class, and an explicitly
-    empty selection selects nothing. Digits from common Indic
-    scripts and fullwidth forms are normalised before matching, and the
-    ``@``-shaped classes (email, UPI) are skipped outright when the text
-    contains no ``@`` -- a guard against quadratic regex backtracking on
-    large ``@``-free inputs.
+    ``context_keywords`` is a mapping of class name to an iterable of keywords
+    used by the optional Presidio adapter. It replaces the shared keyword list
+    for those classes in this call only; ``None`` leaves the shared defaults
+    untouched. Public ``detect`` does not expose this hook, keeping the
+    Python / JavaScript contract unchanged.
     """
     if not isinstance(text, str) or not text:
         return []
@@ -141,6 +137,7 @@ def detect(text, classes=None):
     unknown = sorted(str(name) for name in wanted if name not in CLASSES)
     if unknown:
         raise ValueError(f"unknown identifier class(es): {', '.join(unknown)}")
+    overrides = context_keywords or {}
     text = normalize_digits(text)
     has_at = "@" in text
     merged_s: list = []  # accepted spans of fully processed classes
@@ -156,6 +153,7 @@ def detect(text, classes=None):
         pass_s.clear()
         pass_e.clear()
         context_required = data_class in CONTEXT_REQUIRED
+        keywords = overrides[data_class] if data_class in overrides else None
         for match in REGEX[data_class].finditer(text):
             start, end = match.span()
             if _overlaps(merged_s, merged_e, start, end) or _overlaps(pass_s, pass_e, start, end):
@@ -164,7 +162,7 @@ def detect(text, classes=None):
             if not _valid_match(data_class, raw):
                 continue
             window = text[max(0, start - CONTEXT_WINDOW) : min(len(text), end + CONTEXT_WINDOW)]
-            if context_required and not has_context(data_class, window):
+            if context_required and not has_context(data_class, window, keywords):
                 continue
             pass_s.append(start)
             pass_e.append(end)
@@ -174,12 +172,28 @@ def detect(text, classes=None):
                     end,
                     raw,
                     data_class,
-                    _strength(data_class, raw, window),
+                    _strength(data_class, raw, window, keywords),
                 )
             )
         if pass_s:
             merged_s, merged_e = _merge_spans(merged_s, merged_e, pass_s, pass_e)
     return sorted(found, key=lambda i: i.start)
+
+
+def detect(text, classes=None):
+    """Accepted identifiers in ``text``, in priority order then left to right.
+
+    ``classes`` optionally restricts the classes considered; the priority
+    order of ``CLASSES`` is always respected. A bare class name or any
+    iterable of class names is accepted (iterables are normalised to a set
+    once, so generators work); ``None`` means every class, and an explicitly
+    empty selection selects nothing. Digits from common Indic
+    scripts and fullwidth forms are normalised before matching, and the
+    ``@``-shaped classes (email, UPI) are skipped outright when the text
+    contains no ``@`` -- a guard against quadratic regex backtracking on
+    large ``@``-free inputs.
+    """
+    return _detect(text, classes=classes)
 
 
 def count_matches(text):

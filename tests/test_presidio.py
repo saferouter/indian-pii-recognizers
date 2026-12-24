@@ -7,23 +7,21 @@ no-miss contract: every class ``detect`` accepts on a shared vector must
 also be found by its recognizer, and the normalisation-sensitive case
 must agree on offsets with the caller's original text.
 
-Presidio's raw patterns deliberately over-match (its engine layer adds
-context and scores), so the reverse direction is not asserted: a
-recognizer finding more shapes than ``detect``'s span-claiming priority
-resolves is expected behaviour, not drift. The overlap behaviour itself
-IS pinned (2026-12-20 review, P2-6): GSTIN/PAN, email/UPI, mobile/UPI
-and Aadhaar/bank spell out exactly what each interface reports, and
-every overlapping result's offsets must stay valid against the caller's
-original text.
+The adapter now uses core ``detect`` as the source of truth: validation,
+context gating, span claiming and offsets agree in both directions.
+GSTIN/PAN, email/UPI, mobile/UPI and Aadhaar/bank spell out that the
+Presidio recognizers report exactly what the core implementation claims,
+with every result's offsets valid against the caller's original text.
 
 When presidio-analyzer is installed (CI runs a job with the
 ``[presidio]`` extra), the real classes are exercised. Without it, a
-faithful contract stub stands in: it mirrors the two APIs the
-integration depends on (``Pattern``/``PatternRecognizer.__init__`` and
-``PatternRecognizer.analyze`` returning results with ``start``/``end``/
-``entity_type``), so the *integration's own code* — the ``analyze``
-override that normalises before matching — is what is under test either
-way.
+small contract stub stands in for the Presidio classes the adapter
+constructs (``Pattern``, ``PatternRecognizer``, ``RecognizerResult`` and
+``RecognizerRegistry``), so the adapter's own code is still tested without
+making Presidio a core dependency. End-to-end tests against the real
+``AnalyzerEngine``, ``RecognizerRegistry`` and ``AnonymizerEngine`` live
+in ``test_presidio_integration.py`` and skip when the extra is not
+installed.
 """
 
 import importlib
@@ -51,11 +49,18 @@ def _install_stub_presidio():
             self.score = score
 
     class RecognizerResult:
-        def __init__(self, start, end, score, entity_type):
+        RECOGNIZER_NAME_KEY = "recognizer_name"
+        RECOGNIZER_IDENTIFIER_KEY = "recognizer_identifier"
+        IS_SCORE_ENHANCED_BY_CONTEXT_KEY = "is_score_enhanced_by_context"
+
+        def __init__(self, entity_type, start, end, score,
+                     analysis_explanation=None, recognition_metadata=None):
+            self.entity_type = entity_type
             self.start = start
             self.end = end
             self.score = score
-            self.entity_type = entity_type
+            self.analysis_explanation = analysis_explanation
+            self.recognition_metadata = recognition_metadata
 
     class PatternRecognizer:
         def __init__(self, supported_entity=None, name=None, patterns=None,
@@ -75,8 +80,8 @@ def _install_stub_presidio():
                 regex = re.compile(pattern.regex) if isinstance(pattern.regex, str) else pattern.regex
                 for match in regex.finditer(text):
                     results.append(RecognizerResult(
-                        match.start(), match.end(), pattern.score,
-                        self.supported_entities[0]))
+                        self.supported_entities[0],
+                        match.start(), match.end(), pattern.score))
             return results
 
     class RecognizerRegistry:
@@ -105,6 +110,7 @@ def _install_stub_presidio():
     presidio.PatternRecognizer = PatternRecognizer
     presidio.RecognizerResult = RecognizerResult
     presidio.RecognizerRegistry = RecognizerRegistry
+    presidio._indian_pii_stub = True
     sys.modules["presidio_analyzer"] = presidio
 
 
@@ -116,7 +122,12 @@ except ImportError:
     USING_REAL_PRESIDIO = False
 
 from presidio_analyzer import RecognizerRegistry  # noqa: E402
-from indian_pii.presidio import build_recognizers, register_recognizers  # noqa: E402
+from indian_pii.presidio import (  # noqa: E402
+    RESULT_METADATA_KEY,
+    build_recognizers,
+    get_match_metadata,
+    register_recognizers,
+)
 
 
 class PresidioConformanceTest(unittest.TestCase):
@@ -170,16 +181,12 @@ class PresidioConformanceTest(unittest.TestCase):
                           "the raw pattern misses Devanagari digits: normalisation is the fix")
 
     def _both(self, klasses, text):
-        """detect's resolution AND the recognizer's raw results, side by side.
+        """detect's resolution AND the selected recognizers' results.
 
-        detect resolves overlaps by span-claiming priority (one winner);
-        the Presidio layer has no such claiming — each class recognizer
-        runs independently, so overlapping shapes surface as multiple
-        results for the engine's context/scoring layer to resolve. These
-        tests pin that divergence as deliberate (2026-12-20 review,
-        P2-6): every result's offsets must stay valid against the
-        caller's ORIGINAL text (text[start:end] normalises to a valid
-        member of the class), even when the result overlaps another.
+        Both interfaces call the same core ``_detect`` implementation, so
+        span claiming, validation and offsets are expected to agree for
+        the same selected classes. Every result's offsets stay valid
+        against the caller's ORIGINAL text.
         """
         d = [(m.data_class, m.start, m.end, m.text) for m in detect(text)]
         return d, self._many(klasses, text)
@@ -207,53 +214,45 @@ class PresidioConformanceTest(unittest.TestCase):
         self.assertEqual((start, end), (d[0][1], d[0][2]))
         self.assertEqual(text[start:end], d[0][3])
 
-    def test_email_and_upi_overlap_as_two_results(self):
+    def test_email_and_upi_overlap_matches_core_claiming(self):
         # "alice@bank.co.in" is both an email (whole span) and a
-        # UPI-shaped VPA ("alice@bank", the local part plus a bank
-        # handle). detect claims the email span and drops the rest;
-        # the Presidio layer reports BOTH — overlapping, by design.
+        # UPI-shaped VPA ("alice@bank"). The adapter calls core detect(),
+        # so email claims the span and UPI does not surface.
         text = "write to alice@bank.co.in"
         d, raw = self._both(["email", "upi"], text)
         self.assertEqual([c for c, *_ in d], ["email"])
-        self.assertEqual(sorted(raw), [("email", 9, 25), ("upi", 9, 19)])
-        for _, start, end in raw:
-            slice_ = text[start:end]
-            self.assertIn("@", slice_, "the slice is still an identifier shape")
-            self.assertTrue(slice_[-1].isalnum(), f"slice {slice_!r} valid against the original text")
+        self.assertEqual(sorted(raw), [("email", 9, 25)])
+        self.assertEqual(text[9:25], "alice@bank.co.in")
 
-    def test_upi_vpa_also_surfaces_its_mobile_prefix(self):
+    def test_upi_vpa_suppresses_its_mobile_prefix_like_core(self):
         # "9876543210@ybl": the VPA's local part is a valid mobile
-        # number. detect claims upi; the Presidio layer reports upi AND
-        # mobile, and the mobile result sits strictly inside the upi one.
+        # number, but core priority claims the whole VPA as UPI. The
+        # Presidio layer follows the same claiming order.
         text = "my upi is 9876543210@ybl"
         d, raw = self._both(["upi", "mobile"], text)
         self.assertEqual([c for c, *_ in d], ["upi"])
-        self.assertEqual(sorted(raw), [("mobile", 10, 20), ("upi", 10, 24)])
-        self.assertEqual(text[10:20], "9876543210", "the mobile slice is the VPA's local part")
+        self.assertEqual(sorted(raw), [("upi", 10, 24)])
+        self.assertEqual(text[10:24], "9876543210@ybl")
 
-    def test_aadhaar_and_bank_report_the_same_span_twice(self):
+    def test_aadhaar_suppresses_same_span_bank_like_core(self):
         # A 12-digit Aadhaar is also shape-valid as a bank account
-        # (8-19 digits, no keyword required). detect's priority claims
-        # aadhaar; the Presidio layer reports BOTH classes at the SAME
-        # offsets — the engine's context layer decides which label wins.
+        # (8-19 digits). Core priority claims aadhaar; the Presidio layer
+        # reports the same claimed spans and no duplicate bank result.
         text = "aadhaar 234567890124 in bank a/c 234567890124"
         d, raw = self._both(["aadhaar", "bank"], text)
         self.assertEqual([c for c, *_ in d], ["aadhaar", "aadhaar"])
         self.assertEqual(sorted(raw), [
             ("aadhaar", 8, 20), ("aadhaar", 33, 45),
-            ("bank", 8, 20), ("bank", 33, 45),
-        ], "both classes surface at identical spans; claiming is the engine's job")
+        ], "overlapping span claiming matches core detect()")
 
-    def test_overlapping_results_stay_valid_on_devanagari_input(self):
-        # The overlap cases on Indic numerals: the recognizers scan the
-        # normalised copy, so their offsets must still slice the caller's
-        # ORIGINAL text into a shape that normalises back to the value
-        # detect reported — for every overlapping result.
+    def test_overlapping_results_match_core_on_devanagari_input(self):
+        # The overlap cases on Indic numerals: the recognizers use core
+        # detect(), so offsets still slice the caller's ORIGINAL text and
+        # the bank shape is suppressed by the Aadhaar claim.
         text = "aadhaar २३४५ ६७८९ ०१२४"
         d, raw = self._both(["aadhaar", "bank"], text)
         self.assertTrue(d, "detect finds the Devanagari Aadhaar")
-        self.assertIn(("aadhaar", 8, 22), raw)
-        self.assertIn(("bank", 8, 22), raw, "the bank shape normalises out of the same digits too")
+        self.assertEqual(raw, [("aadhaar", 8, 22)])
         for _, start, end in raw:
             self.assertEqual(normalize_digits(text[start:end]), d[0][3],
                              "each result's slice normalises to detect's value")
@@ -279,6 +278,81 @@ class PresidioConformanceTest(unittest.TestCase):
         self.assertEqual(self._found("driving_licence", "Driving Licence MH1499110012345"), [])
         self.assertTrue(self._found("cin", "CIN U74999DL2015PTC123456"))
         self.assertEqual(self._found("cin", "CIN U74999ZZ2015PTC123456"), [])
+
+    def test_invalid_checksums_never_become_results(self):
+        self.assertEqual(self._found("aadhaar", "aadhaar 2345 6789 0125"), [])
+        self.assertEqual(self._found("creditcard", "card 4111 1111 1111 1112"), [])
+        self.assertEqual(self._found("gstin", "GSTIN 27AAACR5055K1Z8"), [])
+        self.assertTrue(self._found("aadhaar", "aadhaar 2345 6789 0124"))
+        self.assertTrue(self._found("creditcard", "card 4111 1111 1111 1111"))
+        self.assertTrue(self._found("gstin", "GSTIN 27AAACR5055K1Z7"))
+
+    def test_case_semantics_match_core(self):
+        # The Presidio adapter uses core detect() rather than Presidio's
+        # default case-insensitive regex flags, so lower-case input does
+        # not suddenly activate the capitalised-name heuristic.
+        self.assertEqual(detect("name rahul sharma"), [])
+        self.assertEqual(self._found("name", "name rahul sharma"), [])
+        self.assertEqual(self._found("name", "Name Rahul Sharma")[0].start, 0)
+
+    def test_result_metadata_exposes_core_fields(self):
+        results = self._found("aadhaar", "aadhaar 2345 6789 0124")
+        self.assertEqual(len(results), 1)
+        result = results[0]
+        meta = get_match_metadata(result)
+        self.assertIsNotNone(meta)
+        self.assertEqual(meta.data_class, "aadhaar")
+        self.assertEqual(meta.entity_type, "IN_AADHAAR")
+        self.assertEqual(meta.presidio_entity_type, "IN_AADHAAR")
+        self.assertEqual(meta.category, "identity")
+        self.assertEqual(meta.strength, "strong")
+        self.assertTrue(meta.validated)
+        self.assertTrue(meta.checksum_validated)
+        self.assertEqual(meta.canonical, "234567890124")
+        self.assertEqual(meta.placeholder, "<AADHAAR>")
+        raw = result.recognition_metadata[RESULT_METADATA_KEY]
+        self.assertTrue(raw["validated"])
+        self.assertTrue(raw["checksum_validated"])
+        self.assertEqual(result.score, 0.5, "score is configured confidence, not a checksum marker")
+
+    def test_score_reflects_strength_not_checksum_validation(self):
+        recognizers = self._by_class(
+            build_recognizers(
+                score=0.7,
+                weak_score=0.2,
+                classes=["pan", "aadhaar", "din"],
+            )
+        )
+        strong_pan = self._found("pan", "PAN ABCDE1234F", recognizers)[0]
+        weak_pan = self._found("pan", "ABCDE1234F", recognizers)[0]
+        aadhaar = self._found("aadhaar", "aadhaar 2345 6789 0124", recognizers)[0]
+        din = self._found("din", "DIN 01234567", recognizers)[0]
+        self.assertEqual(strong_pan.score, 0.7)
+        self.assertEqual(weak_pan.score, 0.2)
+        self.assertEqual(aadhaar.score, 0.7)
+        self.assertEqual(din.score, 0.7)
+        self.assertFalse(get_match_metadata(strong_pan).validated)
+        self.assertTrue(get_match_metadata(aadhaar).validated)
+        self.assertEqual(get_match_metadata(weak_pan).strength, "weak")
+        self.assertEqual(get_match_metadata(strong_pan).strength, "strong")
+        self.assertNotEqual(aadhaar.score, 1.0)
+        with self.assertRaises(ValueError):
+            build_recognizers(score=1.1)
+        with self.assertRaises(ValueError):
+            build_recognizers(weak_score=-0.1)
+
+    def test_get_match_metadata_rejects_unrelated_results(self):
+        self.assertIsNone(get_match_metadata(types.SimpleNamespace()))
+        self.assertIsNone(
+            get_match_metadata(types.SimpleNamespace(recognition_metadata={}))
+        )
+        self.assertIsNone(
+            get_match_metadata(
+                types.SimpleNamespace(
+                    recognition_metadata={RESULT_METADATA_KEY: {"data_class": "pan"}}
+                )
+            )
+        )
 
 
 def _fake_builtin(class_name, entities, language="en", builtin=True):
@@ -385,6 +459,9 @@ class PresidioConfigurationTest(unittest.TestCase):
         self.assertEqual(custom["mobile"].supported_entities, ["PHONE_NUMBER"])
         results = self._found("pan", "PAN ABCDE1234F", custom)
         self.assertEqual([r.entity_type for r in results], ["TAX_ID"])
+        meta = get_match_metadata(results[0])
+        self.assertEqual(meta.entity_type, "IN_PAN", "taxonomy type is preserved")
+        self.assertEqual(meta.presidio_entity_type, "TAX_ID", "mapped engine type is recorded")
 
         self.assertTrue(default["pan"].checksum_validated is False)
         self.assertTrue(
