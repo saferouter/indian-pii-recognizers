@@ -24,6 +24,21 @@ class SharedVectorsTest(unittest.TestCase):
                         sorted(vector["strong"]),
                         "strong classes must match too",
                     )
+                if "matches" in vector:
+                    actual = [
+                        {
+                            "class": i.data_class,
+                            "text": i.text,
+                            "start": i.start,
+                            "end": i.end,
+                            "strength": i.strength,
+                            "validated": i.validated,
+                            "entity_type": i.entity_type,
+                            "category": i.category,
+                        }
+                        for i in found
+                    ]
+                    self.assertEqual(actual, vector["matches"], "spans must match too")
 
 
 if __name__ == "__main__":
