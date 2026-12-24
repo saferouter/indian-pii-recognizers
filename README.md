@@ -12,9 +12,11 @@ Indian identifiers have formats and validation rules that generic, mostly
 US-centric PII libraries often miss. A GSTIN contains a PAN. A mobile number
 can look like a bank account. A 12-digit number is not necessarily a valid
 Aadhaar. This package handles those shapes, check digits and over-matching
-traps explicitly, for developers who need to find PAN, Aadhaar, GSTIN, UPI
-IDs, mobile numbers, ABHA, IFSC codes, bank accounts, emails and card numbers
-before data leaves their system.
+traps explicitly, for developers who need to find PAN, Aadhaar, GSTIN,
+Passport, Voter ID, driving licence, CIN, LLPIN, TAN, DIN, IEC, UTR, UPI IDs,
+IFSC codes, bank accounts, cards, mobile and landline numbers, emails, ABHA
+numbers/addresses, PIN codes, dates of birth, and heuristic names and
+addresses before data leaves their system.
 
 - **No core dependencies** — the Python package uses the standard library
   only; the JavaScript implementation is dependency-free too.
@@ -34,28 +36,52 @@ before data leaves their system.
 
 - It is not a surrogate or tokenisation scheme. It detects and redacts; it
   does not derive consistent stand-ins.
-- It is not an NER model. Names, addresses and organisations need contextual
-  detection (for example Presidio with a trained model). This package is the
-  rule-based tier that runs before it.
+- It is not an NER model. Names and residential addresses are bounded,
+  context-required heuristics for Latin-script text; regional-script names and
+  addresses, and organisations, still need a trained NER model. This package
+  is the rule-based tier that runs before it.
 
 ## What it detects
 
-| Class        | Example                | Validation                                        |
-| ------------ | ---------------------- | ------------------------------------------------- |
-| `email`      | `rajesh@example.com`   | Pattern                                            |
-| `creditcard` | `4111 1111 1111 1111`  | Luhn checksum                                      |
-| `aadhaar`    | `2345 6789 0124`       | Verhoeff checksum                                  |
-| `gstin`      | `27AAACR5055K1Z7`      | Mod-36 check character                             |
-| `pan`        | `ABCDE1234F`           | Structural pattern (the last character's algorithm is not publicly specified) |
-| `upi`        | `rajesh@okhdfcbank`    | Pattern                                            |
-| `mobile91`   | `+91 98765 43210`      | Pattern                                            |
-| `mobile`     | `98765 43210`          | Pattern                                            |
-| `abha`       | `12-3456-7890-1234-56` | Pattern                                            |
-| `ifsc`       | `HDFC0001234`          | Pattern (`0` at position 5)                        |
-| `bank`       | `1234 5678 9012`       | Broad numeric pattern (deliberately broad)         |
+| Class             | Example                         | Validation / context                                      |
+| ----------------- | ------------------------------- | --------------------------------------------------------- |
+| `email`           | `rajesh@example.com`            | Pattern                                                   |
+| `creditcard`      | `4111 1111 1111 1111`           | Luhn checksum                                             |
+| `aadhaar`         | `2345 6789 0124`                | Verhoeff checksum                                         |
+| `gstin`           | `27AAACR5055K1Z7`               | Mod-36 check character                                    |
+| `iec`             | `0505001234`, `ABCDE1234F`      | Context required; 10 digits or PAN-shaped, structural     |
+| `pan`             | `ABCDE1234F`                    | Structural (the last character's algorithm is not public) |
+| `abha_address`    | `priya@abdm`, `12345678901234@sbx` | Pattern (`@abdm`, `@sbx`, legacy `@ndhm`)              |
+| `upi`             | `rajesh@okhdfcbank`             | Pattern                                                   |
+| `landline`        | `022-12345678`, `+91 80 2345 6789` | Context required; STD + subscriber shape               |
+| `mobile91`        | `+91 98765 43210`               | Pattern                                                   |
+| `mobile`          | `98765 43210`                   | Pattern                                                   |
+| `abha`            | `12-3456-7890-1234`             | Official 14-digit grouping; legacy 16-digit `2-4-4-4-2` also accepted |
+| `ifsc`            | `HDFC0001234`                   | Pattern (`0` at position 5)                               |
+| `passport`        | `A1234567`                      | Structural; context upgrades, weak in isolation           |
+| `voter_id`        | `ABC1234567`                    | Structural; context upgrades, weak in isolation           |
+| `driving_licence` | `MH1420110012345`               | Structural: valid state code, issue year, 15 chars; context upgrades, weak in isolation |
+| `cin`             | `U74999DL2015PTC123456`         | Structural: valid state code and year, 21 chars; context upgrades, weak in isolation |
+| `llpin`           | `AAB-1234`                      | Structural; context upgrades, weak in isolation           |
+| `tan`             | `ABCD12345E`                    | Structural; context upgrades, weak in isolation           |
+| `din`             | `01234567`                      | Context required; 8 digits                                |
+| `dob`             | `15/08/1990`                    | Context required; valid calendar date, ~1900-today       |
+| `address`         | `12 MG Road, Pune`              | Context required; bounded Latin-script street-cue heuristic |
+| `pincode`         | `411001`                        | Context required; 6 digits, leading 1-8                   |
+| `name`            | `Rahul Sharma`                  | Context required; bounded capitalised Latin-script heuristic |
+| `utr`             | `RATN00001234567890`            | Context required; 12-22 alphanumerics containing a digit  |
+| `bank`            | `1234 5678 9012`                | Broad numeric pattern (deliberately broad)                |
+
+Only Aadhaar (Verhoeff), cards (Luhn) and GSTIN (mod-36) have public checksum
+algorithms here. Every other validator checks shape or plausible structure
+only; it does not prove that an identifier was issued or is active.
 
 The `bank` and bare `mobile` patterns are deliberately broad. Match strength
 helps distinguish likely identifiers from ambiguous numeric candidates.
+Context-required classes (`din`, `iec`, `utr`, `landline`, `pincode`, `dob`,
+`name`, `address`) are not reported at all unless a relevant keyword appears
+within ±40 characters; this keeps arbitrary 8-digit runs, six-digit numbers,
+dates and names from becoming PII tokens.
 
 ## Install
 
@@ -151,6 +177,11 @@ string:
 - Bare 10-digit mobile numbers are weak unless nearby context supports them.
 - Bank account candidates are weak unless context supports them.
 - ABHA candidates are weak unless context supports them.
+- Passport, Voter ID, Driving Licence, CIN, TAN and LLPIN shape matches are
+  weak unless a relevant keyword is nearby; they are still reported so a
+  policy can triage them.
+- `din`, `iec`, `utr`, `landline`, `pincode`, `dob`, `name` and `address` are
+  context-required: no match is emitted without nearby context.
 - An IFSC is strong when its four-letter prefix is uppercase — how real codes
   are written — or nearby banking context is present. The shape is matched
   case-insensitively, so lowercase junk like `item0000001` is detected but
@@ -182,6 +213,13 @@ verified identity.
 Detection never changes with strength: `redact()` redacts weak matches too —
 over-matching is the safe direction. Use the field to triage.
 
+Each match also carries its normalised taxonomy fields: `entity_type`
+(`IN_<CLASS>`, matching Presidio entity names) and `category` (`identity`,
+`financial`, `tax_business`, `contact`, `healthcare` or `personal`). Python
+exposes the full metadata registry as `RECOGNIZERS` / `RECOGNIZER_BY_CLASS`;
+JavaScript exposes `SR.RECOGNIZERS` with the same fields. These describe how a
+match was produced; they are not registry verification.
+
 ## How detection works
 
 ### Priority-ordered span claiming
@@ -189,8 +227,11 @@ over-matching is the safe direction. Use the field to triage.
 The recognizers run in this order:
 
 ```text
-email → creditcard → aadhaar → gstin → pan
-      → upi → mobile91 → mobile → abha → ifsc → bank
+email → creditcard → aadhaar → gstin → iec → pan
+      → abha_address → upi → landline → mobile91 → mobile
+      → abha → ifsc → passport → voter_id → driving_licence
+      → cin → llpin → tan → din → dob → address → pincode
+      → name → utr → bank
 ```
 
 Earlier matches claim their text spans. This prevents common overlaps, such
@@ -205,8 +246,11 @@ as:
 `canonicalize` produces comparable forms of identifiers:
 
 - Numeric identifiers: digits only.
-- PAN and GSTIN: uppercase.
-- Email and UPI: lowercase.
+- PAN, GSTIN, Passport, Voter ID, CIN, LLPIN, TAN, IEC, UTR: uppercase.
+- Driving licence: uppercase with separators removed.
+- ABHA address and UPI: lowercase; landline strips `+91`/leading `0`.
+- DOB: whitespace-normalised; names and addresses: whitespace-normalised,
+  lowercase.
 
 This allows differently formatted versions of the same identifier to be
 compared.
@@ -256,11 +300,11 @@ The JavaScript implementation is available at `js/indian-pii.js`. It is
 dependency-free and attaches to `globalThis.SR`, making it suitable for
 browser and service-worker environments.
 
-The JavaScript API is deliberately count-oriented: `countMatches` returns
-per-class counts and strong-match counts, not spans, and there is no
-JavaScript redaction — span-level `detect`/`redact` are Python-side features.
-This is the same call Shadow AI Monitor makes on-device before it decides
-what to report.
+`SR.countMatches` remains the count-oriented API used by Shadow AI Monitor.
+Span-level `SR.detect(text[, classes])` and `SR.redact(text[, placeholder])`
+are also available with the same fields and claiming order as the Python
+implementation, and the shared vectors in `js/vectors.json` include expected
+spans for the expanded classes.
 
 Load the file, then use the `SR` namespace it attaches: a `<script src>` tag
 in a page, `importScripts()` in a classic service worker, or — in Node — an
@@ -296,6 +340,12 @@ SR.gstinValid('27AAACR5055K1Z7');    // true
 SR.gstinValid('27AAACR5055K1Z8');    // false
 SR.canonicalize('pan', 'abcde1234f'); // 'ABCDE1234F'
 SR.normalizeDigits('card ４１１１ १२३४'); // 'card 4111 1234'
+
+// Span-level parity with Python
+const found = SR.detect('Passport No: A1234567, PIN 411001');
+// [{dataClass:'passport', start:13, end:21, strength:'strong', ...}, ...]
+SR.redact('Passport No: A1234567, PIN 411001');
+// 'Passport No: <PASSPORT>, PIN <PINCODE>'
 ```
 
 The Python and JavaScript implementations share test vectors in
@@ -314,12 +364,22 @@ this file as its on-device detector.
 This is a rule-based identifier detector, not a general-purpose PII or
 identity-verification system.
 
-- **Names, addresses and organisations** require contextual detection, such
-  as NER. This package is intended to complement that layer.
+- **Names and addresses are heuristic.** The `name` and `address` classes are
+  bounded, context-required Latin-script heuristics. `name` currently matches
+  two to four capitalised words (for example `Rahul Sharma`); lowercase
+  Hinglish forms such as `naam rahul sharma`, regional scripts, single-word
+  names and organisations are not classified and need an NER model instead.
 - **No registry verification.** Checksum validation checks the structure of a
   value, not whether it exists in an official registry. ABHA, bank accounts,
-  UPI IDs and mobile numbers have no public check digit; their shapes are the
-  whole test.
+  UPI IDs, mobile and landline numbers and the newer structural identifiers
+  have no public check digit; their shapes are the whole test.
+- **Healthcare identifiers.** ABHA number (official 14-digit grouping plus the
+  legacy 16-digit grouping) and ABHA address (`@abdm`, `@sbx`, legacy
+  `@ndhm`) are supported. Other healthcare beneficiary formats are not
+  publicly standardised, so none are invented here.
+- **Context-required recall trade-off.** Ambiguous new shapes need nearby
+  context. A bare eight-digit DIN, six-digit PIN, date of birth, UTR, line or
+  unlabelled name/address is intentionally not classified.
 - **Ambiguous numbers.** Bank accounts and bare mobile numbers are
   deliberately broad. Context and match strength help with triage.
 - **PAN validation.** The final check character's algorithm is not publicly

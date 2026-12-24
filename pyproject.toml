@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "indian-pii-recognizers"
 version = "0.3.0"
-description = "Detection and check-digit validation for Indian personal identifiers (PAN, Aadhaar, GSTIN, UPI, mobile, ABHA, IFSC, bank accounts, email, cards)."
+description = "Detection and validation for Indian personal identifiers (PAN, Aadhaar, GSTIN, Passport, Voter ID, driving licence, CIN, LLPIN, TAN, DIN, IEC, UTR, UPI, mobile/landline, ABHA, IFSC, bank accounts, PIN code, DOB, email, cards)."
 readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.9"
