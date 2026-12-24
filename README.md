@@ -1,5 +1,10 @@
 # Indian PII Recognizers
 
+[![test](https://github.com/saferouter/indian-pii-recognizers/actions/workflows/test.yml/badge.svg)](https://github.com/saferouter/indian-pii-recognizers/actions/workflows/test.yml)
+[![License](https://img.shields.io/github/license/saferouter/indian-pii-recognizers)](LICENSE)
+[![Version](https://img.shields.io/badge/version-0.3.0-blue.svg)](pyproject.toml)
+[![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white)](pyproject.toml)
+
 Dependency-free detection, validation and redaction of Indian personal
 identifiers — in Python and JavaScript.
 
