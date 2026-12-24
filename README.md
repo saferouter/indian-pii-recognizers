@@ -42,14 +42,36 @@ explicitly.
   intentional language/runtime differences are documented in
   [`docs/PARITY.md`](docs/PARITY.md).
 - **Checksum-aware** — Verhoeff for Aadhaar, Luhn for cards, mod-36 for
-  GSTIN. A shape match that fails its check is rejected and can fall through
-  to a broader class.
+  GSTIN. A shape match that fails its check is rejected; depending on context,
+  it may fall through to a broader class or be disqualified entirely.
 - **Overlap-aware** — priority-ordered span claiming prevents the same text
   from being reported as multiple identifier types.
 - **Redaction included** — replace detected values with standard or custom
   placeholders.
 - **Optional Presidio integration** — expose the recognizers through
   Presidio's analyzer and anonymizer pipeline, with core metadata preserved.
+
+## Intended use and scope
+
+The primary use case is a local detection/redaction layer inside a browser
+extension.
+
+The extension supplies the text to inspect, calls the JavaScript API, and
+decides what to do with the returned matches — for example, redact sensitive
+spans before allowing a prompt or other content to leave the browser.
+
+This library does not itself intercept browser traffic, modify web pages, or
+enforce a network boundary; those responsibilities belong to the extension
+that integrates it.
+
+The JavaScript implementation is the key deployment feature. Python and
+Presidio support provide parity and reuse for server-side applications, but are
+not prerequisites for the browser use case.
+
+If an application already runs Presidio in a suitable server-side environment,
+using Presidio directly may be simpler. Choose this package when its
+dependency-free, browser-native execution or its shared Python/JavaScript rules
+are useful to your deployment.
 
 ## What this is not
 
@@ -275,10 +297,10 @@ as:
 
 `canonicalize` produces comparable forms of identifiers:
 
-- Numeric identifiers: digits only.
-- PAN, GSTIN, Passport, Voter ID, CIN, LLPIN, TAN, IEC, UTR: uppercase.
+- Numeric identifiers: digits only (`+91` is stripped from `mobile91` first).
+- PAN, GSTIN, IFSC, Passport, Voter ID, CIN, LLPIN, TAN, IEC, UTR: uppercase.
 - Driving licence: uppercase with separators removed.
-- ABHA address and UPI: lowercase; landline strips `+91`/leading `0`.
+- Email, ABHA address and UPI: lowercase; landline strips `+91`/leading `0`.
 - DOB: whitespace-normalised; names and addresses: whitespace-normalised,
   lowercase.
 
@@ -590,8 +612,8 @@ identity-verification system.
   text contains no `@`, a guard against backtracking on large `@`-free
   inputs.
 - **JavaScript compatibility.** The implementation uses lookbehind
-  assertions: Safari 16.4+, Firefox 78+, Chrome/Edge 62+. SafeRouter's Shadow
-  AI Monitor targets Chrome 120+.
+  assertions: Safari 16.4+, Firefox 78+, Chrome 62+ and Edge 79+. SafeRouter's
+  Shadow AI Monitor targets Chrome 120+.
 
 ## Accuracy evaluation
 
@@ -815,15 +837,19 @@ public issues. Contact: contact@saferouter.in — see
 
 ## Project origin
 
-This project was extracted from the Indian PII detection and masking work
-developed for [SafeRouter](https://saferouter.in) — an India-focused,
-self-hosted AI gateway and data-governance control plane for regulated small
-businesses, which masks Indian identifiers before a prompt reaches any AI
+This project grew out of Indian PII detection and masking work for SafeRouter,
+including its browser extension, Shadow AI Monitor.
+
+The extension needs to inspect text locally, in the browser, so it can identify
+and redact sensitive information before that information is submitted to an AI
 provider.
 
+This repository keeps the recognizer reusable rather than coupling it to one
+extension.
+
 It is published as an independent, reusable library for developers building
-privacy, data-protection, logging and AI governance systems. It is not
-affiliated with any government body.
+browser extensions and other privacy, data-protection, logging and AI
+governance systems. It is not affiliated with any government body.
 
 ## License
 
