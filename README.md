@@ -733,58 +733,6 @@ preserved baseline; write to a temporary directory and save as
 report also compares Python and JavaScript detections, redaction output and
 metrics; the current corpus reports zero differences.
 
-### Phase 5 baseline (preserved)
-
-On the checked-in corpus both implementations originally produced (strict
-exact match):
-
-- **75 TP, 12 FP, 3 FN**, precision **0.862**, recall **0.962**, F1 **0.909**;
-  **2 partial-span matches** and **0 class-mismatch overlaps**.
-- **Redaction**: 75/87 documents exactly match label-derived redaction; all
-  87 preserve surrounding text and offsets relative to emitted spans, with
-  zero offset errors.
-- **Python/JavaScript parity**: 0 detection, redaction or metric diffs over 87
-  documents and 87 predictions.
-
-The baseline failures were sentence-final punctuation included in `name` and
-`address` spans (`Priya Verma.`, `221B Baker Street, Mumbai.`), a missed
-Devanagari name (`राहुल शर्मा`), weak false positives for shape-ambiguous
-non-PII tokens (tracking/order/batch/reference numbers, epoch-millisecond log
-timestamps, lowercase IFSC-like SKUs, Luhn/Verhoeff-invalid numbers falling
-through to `bank`), and a strong false positive for the invalid-holder example
-PAN under “PAN format” wording.
-
-### Phase 5.1 current results
-
-Both implementations now produce (strict exact match):
-
-- **78 TP, 0 FP, 0 FN**, precision **1.000**, recall **1.000**, F1 **1.000**;
-  **0 partial-span matches** and **0 class-mismatch overlaps**.
-- **Redaction**: 87/87 documents exactly match label-derived redaction; all
-  87 preserve surrounding text and offsets relative to emitted spans, with
-  zero offset errors.
-- **Python/JavaScript parity**: 0 detection, redaction or metric diffs over 87
-  documents and 78 predictions.
-
-The improvements preserve true positives and are covered by regression tests
-(`tests/test_phase5_1_accuracy.py`, `js/test.mjs` and shared vectors):
-
-- Negative labels preceding a value (`Order ID`, `"ts":`, `tracking
-  reference`, CSV `order_id`/`utr` headers, `SKU`, `batch identifier`)
-  disqualify shape-only `bank`/`mobile`/`ifsc`/`abha` candidates when no
-  positive context is present. Only text before the candidate is considered,
-  so a trailing word like “reference” cannot suppress a real identifier.
-- Checksum-failing card/Aadhaar shapes under explicit `card`/`aadhaar`
-  wording are not reinterpreted as `bank`; invalid-holder example PANs under
-  documentation wording are rejected.
-- Trailing sentence punctuation is excluded from `name` and `address` spans
-  while title abbreviations (`Dr.`) and initials (`A.`) remain part of names.
-- Indic-script names are detected with local context keywords and accurate
-  code-point offsets.
-
-These numbers remain corpus-specific and synthetic: clearing this evaluation
-is a regression signal, not a real-world precision/recall claim.
-
 ### Limitations
 
 - The corpus is small, synthetic and curated for coverage of every class and
