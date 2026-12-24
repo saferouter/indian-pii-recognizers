@@ -1,18 +1,22 @@
 """Span-claiming detection over the identifier classes."""
 
 import bisect
-import re
 from dataclasses import dataclass
 
 from .patterns import (
     CLASSES,
-    CONTEXT_KEYWORDS,
+    CONTEXT_REQUIRED,
     CONTEXT_WINDOW,
-    PAN_HOLDERS,
     PLACEHOLDERS,
     REGEX,
 )
-from .validators import canonicalize, gstin_valid, luhn_valid, verhoeff_valid
+from .recognizers import (
+    RECOGNIZER_BY_CLASS,
+    classify_strength,
+    has_context,
+)
+from .taxonomy import ENTITY_TAXONOMY
+from .validators import canonicalize  # re-exported public helper
 
 from .normalization import normalize_digits  # shared module; re-exported here
 
@@ -20,7 +24,6 @@ from .normalization import normalize_digits  # shared module; re-exported here
 # normalization.py so the Presidio path normalises identically. The
 # re-export keeps existing
 # `from indian_pii.detect import normalize_digits` imports working.
-
 
 
 @dataclass(frozen=True)
@@ -46,35 +49,28 @@ class Identifier:
         README's "Match strength" for the exact wording to reuse in
         customer-facing copy.
         """
-        return self.data_class in ("aadhaar", "creditcard", "gstin")
+        return RECOGNIZER_BY_CLASS[self.data_class].checksum_validated
+
+    @property
+    def entity_type(self):
+        """Normalised taxonomy entity type, e.g. ``IN_PAN``."""
+        return ENTITY_TAXONOMY[self.data_class].entity_type
+
+    @property
+    def category(self):
+        """Taxonomy category, e.g. ``identity`` or ``financial``."""
+        return ENTITY_TAXONOMY[self.data_class].category
 
     def __str__(self):
         return f"{self.data_class}: {self.text}"
 
 
 def _valid_match(data_class, raw):
-    if data_class == "aadhaar":
-        return verhoeff_valid(canonicalize(data_class, raw))
-    if data_class == "creditcard":
-        return luhn_valid(canonicalize(data_class, raw))
-    if data_class == "gstin":
-        return gstin_valid(canonicalize(data_class, raw))
-    return True
+    return RECOGNIZER_BY_CLASS[data_class].validate(raw)
 
 
-def _keyword_patterns(words):
-    out = []
-    for word in words:
-        parts = [re.escape(part) for part in word.split()]
-        out.append(re.compile(r"\b" + r"\s+".join(parts) + r"\b", re.IGNORECASE))
-    return tuple(out)
-
-
-_KEYWORD_RES = {
-    data_class: _keyword_patterns(words) for data_class, words in CONTEXT_KEYWORDS.items()
-}
-
-_HAS_LETTER_RE = re.compile(r"[A-Za-z]")
+def _strength(data_class, raw, window):
+    return classify_strength(data_class, raw, window)
 
 
 def _overlaps(starts, ends, start, end):
@@ -114,24 +110,6 @@ def _merge_spans(a_starts, a_ends, b_starts, b_ends):
     return starts, ends
 
 
-def _strength(data_class, raw, window):
-    """``"strong"`` or ``"weak"`` for an accepted match."""
-    if data_class not in CONTEXT_KEYWORDS:
-        return "strong"
-    if data_class == "pan" and raw[3].upper() in PAN_HOLDERS:
-        return "strong"  # a valid holder-type character
-    if data_class == "ifsc" and raw[:4].isupper():
-        return "strong"  # real IFSCs are uppercase; lowercase shapes need context
-    if not _HAS_LETTER_RE.search(window):
-        return "weak"  # every keyword needs a letter; skip the scans for
-        # digit-dense text (a CSV of account numbers, say) -- this guard
-        # keeps per-match strength work constant and cheap
-    for pattern in _KEYWORD_RES[data_class]:
-        if pattern.search(window):
-            return "strong"
-    return "weak"
-
-
 def detect(text, classes=None):
     """Accepted identifiers in ``text``, in priority order then left to right.
 
@@ -169,26 +147,30 @@ def detect(text, classes=None):
     for data_class in CLASSES:
         if data_class not in wanted:
             continue
-        if not has_at and data_class in ("email", "upi"):
+        if not has_at and data_class in ("email", "upi", "abha_address"):
             continue
         pass_s.clear()
         pass_e.clear()
+        context_required = data_class in CONTEXT_REQUIRED
         for match in REGEX[data_class].finditer(text):
             start, end = match.span()
             if _overlaps(merged_s, merged_e, start, end) or _overlaps(pass_s, pass_e, start, end):
                 continue
-            if not _valid_match(data_class, match.group()):
+            raw = match.group()
+            if not _valid_match(data_class, raw):
+                continue
+            window = text[max(0, start - CONTEXT_WINDOW) : min(len(text), end + CONTEXT_WINDOW)]
+            if context_required and not has_context(data_class, window):
                 continue
             pass_s.append(start)
             pass_e.append(end)
-            window = text[max(0, start - CONTEXT_WINDOW) : min(len(text), end + CONTEXT_WINDOW)]
             found.append(
                 Identifier(
                     start,
                     end,
-                    match.group(),
+                    raw,
                     data_class,
-                    _strength(data_class, match.group(), window),
+                    _strength(data_class, raw, window),
                 )
             )
         if pass_s:
