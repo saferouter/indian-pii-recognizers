@@ -10,6 +10,7 @@ import datetime
 import re
 
 from .normalization import collapse_whitespace, strip_whitespace
+from .patterns import INDIC_WORD_CLASS
 
 GST_ALPHABET = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
@@ -338,12 +339,22 @@ def abha_address_valid(value):
     return bool(re.fullmatch(r"[a-z0-9._-]{2,64}@(?:abdm|sbx|ndhm)", s))
 
 
+_LATIN_NAME_VALID_TOKEN = (
+    r"(?:(?:Dr|Mr|Mrs|Ms|Miss|Prof|Shri|Smt|Sri|Kumari)\.|[A-Za-z]\.|[A-Za-z][A-Za-z'-]*)"
+)
+_INDIC_NAME_VALID_TOKEN = r"[" + INDIC_WORD_CLASS + r"]+"
+_NAME_VALID_TOKEN = r"(?:" + _LATIN_NAME_VALID_TOKEN + r"|" + _INDIC_NAME_VALID_TOKEN + r")"
+_NAME_VALID_RE = re.compile(
+    _NAME_VALID_TOKEN + r"(?:[ \t]+" + _NAME_VALID_TOKEN + r"){1,3}"
+)
+
+
 def name_valid(value):
-    """Heuristic person-name shape (two to four capitalised words)."""
+    """Heuristic person-name shape (two to four capitalised Latin/Indic words)."""
     s = collapse_whitespace(value)
     if not s or len(s) > 80:
         return False
-    return bool(re.fullmatch(r"[A-Za-z][A-Za-z.'-]*(?:[ \t]+[A-Za-z][A-Za-z.'-]*){1,3}", s))
+    return bool(_NAME_VALID_RE.fullmatch(s))
 
 
 _ADDRESS_CUE = re.compile(
@@ -359,6 +370,8 @@ def address_valid(value):
     """Heuristic residential-address shape (contains an address cue word)."""
     s = collapse_whitespace(value)
     if not (5 <= len(s) <= 240):
+        return False
+    if s[-1] in ".,;:!?":
         return False
     return bool(_ADDRESS_CUE.search(s))
 

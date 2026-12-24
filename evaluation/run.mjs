@@ -10,7 +10,7 @@
 //   node evaluation/run.mjs
 //   node evaluation/run.mjs --json
 //   node evaluation/run.mjs --corpus evaluation/corpus.json
-//   node evaluation/run.mjs --output-dir evaluation/reports
+//   node evaluation/run.mjs --output-dir /tmp/evaluation-report
 
 import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';

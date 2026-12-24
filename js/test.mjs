@@ -352,6 +352,101 @@ test('name heuristic and numeric-run boundaries match Python', () => {
   assert.equal(SR.detect('DIN 01234567 89').some((i) => i.dataClass === 'din'), false);
 });
 
+// Phase 5.1: shape-only false positives under explicit non-PII labels,
+// sentence punctuation, and Indic-script names. Mirrors
+// tests/test_phase5_1_accuracy.py.
+test('Phase 5.1 negative context, punctuation and Indic-name regressions', () => {
+  // Bank/mobile/IFSC/ABHA/PAN shape-only false positives.
+  for (const text of [
+    'Order ID 123456789012 was shipped yesterday.',
+    '{"ts": 1700000000123, "level": "info", "msg": "cache warm"}',
+    'Parcel tracking reference 8642751309 is in transit.',
+    'Reference 9876501234 appears in the log.',
+    'The SKU item0000001 shipped from the warehouse yesterday.',
+    'Batch identifier 12-3456-7890-1234-56 appears on the label.',
+    'Training slide: PAN format is ABCDE1234F.',
+    'The form field asked for Aadhaar 2345 6789 0125 but it was blank.',
+    'Draft invoice carried 27AAACR5055K1Z8 and card 4111 1111 1111 1112.',
+  ]) {
+    assert.deepEqual(
+      SR.detect(text).map((m) => [m.dataClass, m.text]),
+      [],
+      text
+    );
+  }
+
+  // True positives and directional negative context stay intact.
+  assert.deepEqual(
+    SR.detect('Send payment to 123456789012. My reference is INV-9.')
+      .map((m) => [m.dataClass, m.text, m.start, m.end, m.strength]),
+    [['bank', '123456789012', 16, 28, 'weak']]
+  );
+  assert.deepEqual(
+    SR.detect('Her number is 9123456789; text her the venue.')
+      .map((m) => [m.dataClass, m.text, m.start, m.end, m.strength]),
+    [['mobile', '9123456789', 14, 24, 'weak']]
+  );
+  assert.deepEqual(
+    SR.detect('neft hdfc0001234').map((m) => [m.dataClass, m.text, m.strength]),
+    [['ifsc', 'hdfc0001234', 'strong']]
+  );
+  assert.deepEqual(
+    SR.detect('SKU HDFC0001234').map((m) => [m.dataClass, m.text, m.strength]),
+    [['ifsc', 'HDFC0001234', 'strong']]
+  );
+
+  // Trailing sentence punctuation is not part of name/address spans;
+  // title abbreviations and initials remain inside the span.
+  assert.deepEqual(
+    SR.detect('Customer name is Priya Verma.')
+      .map((m) => [m.dataClass, m.text, m.start, m.end, m.strength]),
+    [['name', 'Priya Verma', 17, 28, 'strong']]
+  );
+  assert.deepEqual(
+    SR.detect('Address: 221B Baker Street, Mumbai.')
+      .map((m) => [m.dataClass, m.text, m.start, m.end, m.strength]),
+    [['address', '221B Baker Street, Mumbai', 9, 34, 'strong']]
+  );
+  assert.deepEqual(
+    SR.detect('Address: 12 M.G. Road, Pune.')
+      .map((m) => [m.dataClass, m.text, m.start, m.end, m.strength]),
+    [['address', '12 M.G. Road, Pune', 9, 27, 'strong']]
+  );
+  assert.deepEqual(
+    SR.detect('Name: Dr. Rajesh Kumar.')
+      .map((m) => [m.dataClass, m.text, m.start, m.end, m.strength]),
+    [['name', 'Dr. Rajesh Kumar', 6, 22, 'strong']]
+  );
+  assert.equal(SR.nameValid('Rahul Sharma.'), false);
+  assert.equal(SR.addressValid('12 MG Road, Pune.'), false);
+  assert.equal(SR.addressValid('12 MG Road, Pune'), true);
+
+  // Devanagari and other supported Indic-script names.
+  assert.deepEqual(
+    SR.detect('नाम: राहुल शर्मा।')
+      .map((m) => [m.dataClass, m.text, m.start, m.end, m.strength]),
+    [['name', 'राहुल शर्मा', 5, 16, 'strong']]
+  );
+  assert.equal(SR.redact('नाम: राहुल शर्मा।'), 'नाम: <PERSON_NAME>।');
+  assert.equal(SR.nameValid('rahul sharma'), true);
+  assert.equal(SR.nameValid('Dr. Rajesh Kumar'), true);
+  assert.equal(SR.nameValid('রাহুল শর্মা'), true);
+  assert.equal(SR.nameValid('ராகுல் சர்மா'), true);
+  assert.equal(SR.nameValid('ರಾಹುಲ್ ಶರ್ಮಾ'), true);
+  assert.deepEqual(
+    SR.detect('பெயர்: ராகுல் சர்மா')
+      .map((m) => [m.dataClass, m.text, m.strength]),
+    [['name', 'ராகுல் சர்மா', 'strong']]
+  );
+  for (const text of ['പേര്: രാഹുൽ ശർമ', 'പേര്\u200d: രാഹുൽ ശർമ']) {
+    assert.deepEqual(
+      SR.detect(text).map((m) => [m.dataClass, m.text, m.strength]),
+      [['name', 'രാഹുൽ ശർമ', 'strong']],
+      JSON.stringify(text)
+    );
+  }
+});
+
 test('canonicalize handles the expanded classes', () => {
   assert.equal(SR.canonicalize('driving_licence', 'mh-14-2011-0012345'), 'MH1420110012345');
   assert.equal(SR.canonicalize('cin', 'u74999dl2015ptc123456'), 'U74999DL2015PTC123456');

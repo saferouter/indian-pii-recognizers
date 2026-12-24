@@ -121,6 +121,39 @@
     bank: '<BANK_ACCOUNT>',
   });
 
+  // Rear-name and address building blocks shared with the Python patterns.
+  // Digits and sentence punctuation (such as the Devanagari danda) are
+  // excluded from Indic tokens so a span never absorbs them.
+  const INDIC_WORD_CLASS =
+    '\\u0900-\\u0963\\u0970-\\u097f' + // Devanagari
+    '\\u0980-\\u09e3\\u09f0-\\u09ff' + // Bengali
+    '\\u0a01-\\u0a65\\u0a70-\\u0a7f' + // Gurmukhi
+    '\\u0a81-\\u0ae5\\u0af0-\\u0aff' + // Gujarati
+    '\\u0b01-\\u0b65\\u0b70-\\u0b7f' + // Oriya
+    '\\u0b82-\\u0be5\\u0bf0-\\u0bff' + // Tamil
+    '\\u0c00-\\u0c65\\u0c70-\\u0c7f' + // Telugu
+    '\\u0c80-\\u0ce5\\u0cf0-\\u0cff' + // Kannada
+    '\\u0d00-\\u0d65\\u0d70-\\u0d7f';  // Malayalam
+  const NAME_BOUNDARY_CLASS = 'A-Za-z' + INDIC_WORD_CLASS;
+  // A Latin name token ends in a letter. A dot is allowed only for a known
+  // title abbreviation or a single-letter initial, so sentence-final periods
+  // are never swallowed into a name span.
+  const LATIN_NAME_TOKEN =
+    "(?:(?:Dr|Mr|Mrs|Ms|Miss|Prof|Shri|Smt|Sri|Kumari)\\.|[A-Z]\\.|[A-Z][A-Za-z'-]*)";
+  const INDIC_NAME_TOKEN = '[' + INDIC_WORD_CLASS + ']{1,32}';
+  const NAME_TOKEN = '(?:' + LATIN_NAME_TOKEN + '|' + INDIC_NAME_TOKEN + ')';
+  // Address words likewise end in a letter; an internal dot is allowed only
+  // when it is followed by another letter. Common dotted abbreviations and
+  // initials (St., Rd., No., M.G.) remain valid word tokens, while a
+  // sentence-final period is not swallowed into the address span.
+  const ADDRESS_ABBREVIATION =
+    "(?:(?:[A-Za-z]\\.){1,4}|" +
+    "(?:St|Rd|No|Dr|Mr|Mrs|Ms|Prof|Apt|Ave|Blvd|Ln|Sq|Hwy|Dept|Dist|Dt|" +
+    "Jr|Sr|Mt|Ft|Co|Ltd|Inc|Govt)\\.)";
+  const ADDRESS_WORD =
+    '(?:' + ADDRESS_ABBREVIATION + '|' +
+    "[A-Za-z](?:[A-Za-z'-]|\\.(?=[A-Za-z])){0,23}[A-Za-z]?)";
+
   // Regexes — identical shapes to the Python patterns.
   //
   // These objects are private to the scanner. The public SR.REGEX and
@@ -174,11 +207,31 @@
     // DOB: DD/MM/YYYY, ISO YYYY-MM-DD, or named-month forms.
     dob: /(?<![0-9A-Za-z])(?:[0-3]?[0-9][/.-][0-1]?[0-9][/.-](?:19|20)[0-9]{2}|(?:19|20)[0-9]{2}[/.-][0-1]?[0-9][/.-][0-3]?[0-9]|[0-3]?[0-9]\s+[A-Za-z]{3,9},?\s+(?:19|20)[0-9]{2}|[A-Za-z]{3,9}\s+[0-3]?[0-9],?\s+(?:19|20)[0-9]{2})(?![0-9A-Za-z])/g,
     // Residential address heuristic (context required).
-    address: /(?<![A-Za-z0-9])(?:(?:(?:Flat|House|Plot|Door|Shop|Unit|Apt|Apartment)[ \t]+)?[0-9]{1,4}(?:st|nd|rd|th)?[A-Za-z]?[,\s]+)?(?:[A-Za-z][A-Za-z.'-]{0,24}[,\s]+){0,5}?(?:Road|Rd|Street|St|Lane|Nagar|Colony|Sector|Phase|Block|Village|Tehsil|District|Taluk|Apartment|Apartments|Flats?|Building|Marg|Chowk|Park|Society|Layout|Extension|Cross|Residency|Heights|Enclave|Vihar)(?![A-Za-z])(?:[,\s]+(?:[A-Za-z][A-Za-z.'-]{0,24}|[0-9]{1,4}(?:st|nd|rd|th)?[A-Za-z]?(?![0-9A-Za-z]))){0,4}/gi,
+    address: new RegExp(
+      '(?<![A-Za-z0-9])' +
+      '(?:(?:(?:Flat|House|Plot|Door|Shop|Unit|Apt|Apartment)[ \\t]+)?' +
+      '[0-9]{1,4}(?:st|nd|rd|th)?[A-Za-z]?[,\\s]+)?' +
+      '(?:' + ADDRESS_WORD + '[,\\s]+){0,5}?' +
+      '(?:Road|Rd|Street|St|Lane|Nagar|Colony|Sector|Phase|Block|Village|' +
+      'Tehsil|District|Taluk|Apartment|Apartments|Flats?|Building|Marg|' +
+      'Chowk|Park|Society|Layout|Extension|Cross|Residency|Heights|' +
+      'Enclave|Vihar)' +
+      '(?![A-Za-z])' +
+      '(?:[,\\s]+(?:' + ADDRESS_WORD + '|' +
+      '[0-9]{1,4}(?:st|nd|rd|th)?[A-Za-z]?(?![0-9A-Za-z]))){0,4}',
+      'gi'
+    ),
     // PIN code: 6 digits, leading 1-8, context required.
     pincode: /(?<![A-Za-z0-9])[1-8][0-9]{5}(?![A-Za-z0-9])(?![ -]?\d)/g,
-    // Name heuristic: 2-4 capitalised words, context required.
-    name: /(?<![A-Za-z])[A-Z][A-Za-z.'-]{0,24}(?:[ \t]+[A-Z][A-Za-z.'-]{0,24}){1,3}(?![A-Za-z])/g,
+    // Name heuristic: 2-4 capitalised Latin or Indic-script words, context
+    // required.
+    name: new RegExp(
+      '(?<![' + NAME_BOUNDARY_CLASS + '])' +
+      NAME_TOKEN +
+      '(?:[ \\t]+' + NAME_TOKEN + '){1,3}' +
+      '(?![' + NAME_BOUNDARY_CLASS + '])',
+      'g'
+    ),
     // UTR / transaction reference: 12-22 alphanumerics with a digit.
     utr: /(?<![A-Za-z0-9])(?=[A-Za-z0-9]{0,21}[0-9])[A-Za-z0-9]{12,22}(?![A-Za-z0-9])/g,
     // Bank accounts: 9 or more digits, contiguous or grouped.
@@ -374,12 +427,22 @@
     return dt.getUTCFullYear() === year && dt.getUTCMonth() === month - 1 && dt.getUTCDate() === day;
   };
   const ADDRESS_CUE = /\b(?:road|rd|street|st|lane|nagar|colony|sector|phase|block|village|tehsil|district|taluk|apartments?|flats?|building|marg|chowk|park|society|layout|extension|cross|residency|heights|enclave|vihar)\b/i;
+  // Validation is case-insensitive on Latin letters (matching Python's
+  // name_valid), while still rejecting sentence-final punctuation.
+  const LATIN_NAME_VALID_TOKEN =
+    '(?:(?:Dr|Mr|Mrs|Ms|Miss|Prof|Shri|Smt|Sri|Kumari)\\.|[A-Za-z]\\.|[A-Za-z][A-Za-z\'-]*)';
+  const NAME_VALID_TOKEN =
+    '(?:' + LATIN_NAME_VALID_TOKEN + '|[' + INDIC_WORD_CLASS + ']+)';
+  const NAME_VALID_RE = new RegExp(
+    '^' + NAME_VALID_TOKEN + '(?:[ \\t]+' + NAME_VALID_TOKEN + '){1,3}$'
+  );
   SR.nameValid = (v) => {
     const s = String(v).trim().replace(/\s+/g, ' ');
-    return s.length > 0 && s.length <= 80 && /^[A-Za-z][A-Za-z.'-]*(?:[ \t]+[A-Za-z][A-Za-z.'-]*){1,3}$/.test(s);
+    return s.length > 0 && s.length <= 80 && NAME_VALID_RE.test(s);
   };
   SR.addressValid = (v) => {
     const s = String(v).trim().replace(/\s+/g, ' ');
+    if (!s || /[.,;:!?]$/.test(s)) return false;
     return s.length >= 5 && s.length <= 240 && ADDRESS_CUE.test(s);
   };
 
@@ -433,8 +496,30 @@
     landline: ['landline', 'tel', 'telephone', 'phone', 'std', 'landline number', 'office number'],
     pincode: ['pin', 'pincode', 'pin code', 'postal code', 'post code', 'zip', 'zip code', 'address', 'pata', 'पता', 'road', 'rd', 'street', 'st', 'lane', 'nagar', 'colony', 'sector', 'phase', 'block', 'village', 'tehsil', 'district', 'taluk', 'apartment', 'apartments', 'flat', 'flats', 'building', 'marg', 'chowk', 'park', 'society', 'layout', 'extension', 'cross', 'residency', 'heights', 'enclave', 'vihar'],
     dob: ['dob', 'd.o.b', 'date of birth', 'birth date', 'birthdate', 'born', 'जन्म', 'जन्म तिथि', 'janm tithi'],
-    name: ['name', 'full name', 'customer name', 'patient name', 'employee name', 'naam', 'नाम', 'mr', 'mrs', 'ms', 'miss', 'dr', 'shri', 'smt', 'sri', 'kumari', 'prof'],
+    name: ['name', 'full name', 'customer name', 'patient name', 'employee name', 'naam', 'नाम', 'नाव', 'নাম', 'નામ', 'ਨਾਮ', 'ନାମ', 'பெயர்', 'పేరు', 'ಹೆಸರು', 'പേര്', 'പേര്\u200d', 'mr', 'mrs', 'ms', 'miss', 'dr', 'shri', 'smt', 'sri', 'kumari', 'prof'],
     address: ['address', 'addr', 'residence', 'residential', 'mailing address', 'home address', 'permanent address', 'correspondence address', 'pata', 'पता', 'निवास'],
+  });
+
+  // Explicit non-PII labels that disqualify a shape-only candidate when no
+  // positive context keyword for the class is present.
+  SR.NEGATIVE_CONTEXT = Object.freeze({
+    bank: ['order', 'order id', 'order_id', 'order number', 'tracking', 'tracking number', 'tracking reference', 'reference', 'timestamp', 'ts', 'epoch', 'sku', 'batch', 'batch identifier', 'lot', 'shipment lot', 'utr', 'ticket'],
+    mobile: ['order', 'order id', 'order_id', 'order number', 'tracking', 'tracking number', 'tracking reference', 'reference', 'timestamp', 'ts', 'epoch', 'sku', 'batch', 'lot', 'ticket', 'log'],
+    ifsc: ['sku', 'item code', 'product code', 'part number', 'catalog', 'order', 'order id', 'order_id', 'batch'],
+    abha: ['batch', 'batch identifier', 'lot', 'reference', 'tracking'],
+  });
+
+  // Documentation/example phrases that do not vouch for a PAN whose holder
+  // character is already invalid (for example the canonical ABCDE1234F).
+  SR.DOCUMENTATION_CONTEXT = Object.freeze({
+    pan: ['pan format', 'pan example', 'example pan', 'sample pan', 'dummy pan', 'format example', 'training slide'],
+  });
+
+  // Context that says a checksum-failing card/Aadhaar-shaped run should be
+  // rejected rather than reinterpreted as a bank account.
+  SR.INVALID_FALLBACK_CONTEXT = Object.freeze({
+    aadhaar: ['aadhaar', 'adhaar', 'आधार', 'uidai'],
+    creditcard: ['card', 'credit card', 'debit card', 'creditcard', 'visa', 'mastercard', 'rupay'],
   });
 
   SR.CONTEXT_REQUIRED = Object.freeze([
@@ -443,8 +528,17 @@
   const CONTEXT_REQUIRED_SET = {};
   for (const c of SR.CONTEXT_REQUIRED) CONTEXT_REQUIRED_SET[c] = true;
 
-  const KEYWORD_BOUNDARY = 'A-Za-z0-9_\\u0900-\\u097F';
+  const KEYWORD_BOUNDARY = 'A-Za-z0-9_\\u0900-\\u0D7F';
   const escapeRegex = (part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const compileAnyKeywords = (words) => {
+    const bodies = words.map((word) =>
+      word.trim().replace(/\s+/g, ' ').split(/\s+/).map(escapeRegex).join('\\s+')
+    );
+    return new RegExp(
+      `(?<![${KEYWORD_BOUNDARY}])(?:${bodies.join('|')})(?![${KEYWORD_BOUNDARY}])`,
+      'i'
+    );
+  };
   const KEYWORD_RES = {};
   for (const [klass, words] of Object.entries(SR.CONTEXT_KEYWORDS)) {
     KEYWORD_RES[klass] = words.map((word) => {
@@ -452,13 +546,90 @@
       return new RegExp(`(?<![${KEYWORD_BOUNDARY}])${body}(?![${KEYWORD_BOUNDARY}])`, 'i');
     });
   }
+  const NEGATIVE_RES = {};
+  for (const [klass, words] of Object.entries(SR.NEGATIVE_CONTEXT)) {
+    NEGATIVE_RES[klass] = compileAnyKeywords(words);
+  }
+  const DOCUMENTATION_RES = {};
+  for (const [klass, words] of Object.entries(SR.DOCUMENTATION_CONTEXT)) {
+    DOCUMENTATION_RES[klass] = compileAnyKeywords(words);
+  }
+  const FALLBACK_RES = {};
+  for (const [klass, words] of Object.entries(SR.INVALID_FALLBACK_CONTEXT)) {
+    FALLBACK_RES[klass] = compileAnyKeywords(words);
+  }
+
+  const matchesAny = (re, window) =>
+    Boolean(re && window && /[A-Za-z\u0900-\u0D7F]/.test(window) && re.test(window));
 
   SR.hasContext = function (className, window) {
     const res = KEYWORD_RES[className];
     if (!res) return false;
-    if (!/[A-Za-z\u0900-\u097F]/.test(window)) return false;
+    if (!/[A-Za-z\u0900-\u0D7F]/.test(window)) return false;
     for (let i = 0; i < res.length; i++) {
       if (res[i].test(window)) return true;
+    }
+    return false;
+  };
+
+  SR.hasNegativeContext = function (className, window) {
+    return matchesAny(NEGATIVE_RES[className], window);
+  };
+
+  SR.hasDocumentationContext = function (className, window) {
+    return matchesAny(DOCUMENTATION_RES[className], window);
+  };
+
+  const fullMatch = (className, raw) => {
+    const re = INTERNAL_REGEX[className];
+    return new RegExp(`^(?:${re.source})$`).test(raw);
+  };
+
+  const blockedBankFallback = (raw, window) => {
+    if (
+      fullMatch('aadhaar', raw) &&
+      !SR.verhoeffValid(raw) &&
+      matchesAny(FALLBACK_RES.aadhaar, window)
+    ) {
+      return true;
+    }
+    if (
+      fullMatch('creditcard', raw) &&
+      !SR.luhnValid(raw) &&
+      matchesAny(FALLBACK_RES.creditcard, window)
+    ) {
+      return true;
+    }
+    return false;
+  };
+
+  // A negative label is a preceding field/key/header ("Order ID <value>",
+  // `"ts": <value>`, a CSV header). Looking only to the left avoids
+  // suppressing a real identifier merely because an unrelated "reference"
+  // or "order" follows it in the sentence.
+  const NEGATIVE_CONTEXT_LOOKBEHIND = 64;
+
+  SR.isDisqualified = function (className, raw, window, preceding) {
+    if (SR.NEGATIVE_CONTEXT[className]) {
+      if (SR.hasContext(className, window)) return false;
+      if (className === 'ifsc' && raw.slice(0, 4) === raw.slice(0, 4).toUpperCase()) {
+        return false;
+      }
+      const negativeWindow = preceding === undefined ? window : preceding;
+      if (SR.hasNegativeContext(className, negativeWindow)) return true;
+    }
+    if (className === 'pan') {
+      if (
+        raw.length >= 4 &&
+        !SR.PAN_HOLDERS.includes(raw[3].toUpperCase()) &&
+        SR.hasDocumentationContext('pan', window)
+      ) {
+        return true;
+      }
+    }
+    if (className === 'bank') {
+      if (SR.hasContext('bank', window)) return false;
+      if (blockedBankFallback(raw, window)) return true;
     }
     return false;
   };
@@ -608,6 +779,10 @@
             Math.min(text.length, end + SR.CONTEXT_WINDOW)
           );
           if (contextRequired && !SR.hasContext(className, window)) continue;
+          const preceding = SR.NEGATIVE_CONTEXT[className]
+            ? text.slice(Math.max(0, start - NEGATIVE_CONTEXT_LOOKBEHIND), start)
+            : undefined;
+          if (SR.isDisqualified(className, raw, window, preceding)) continue;
           pass.starts.push(start);
           pass.ends.push(end);
           const strength = SR.matchStrength(className, raw, window);

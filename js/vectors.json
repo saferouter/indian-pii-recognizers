@@ -1305,5 +1305,426 @@
       }
     ],
     "redacted": "🙂🚀 PAN <PAN>"
+  },
+  {
+    "text": "Order ID 123456789012 was shipped yesterday.",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "Order ID 123456789012 was shipped yesterday."
+  },
+  {
+    "text": "{\"ts\": 1700000000123, \"level\": \"info\", \"msg\": \"cache warm\"}",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "{\"ts\": 1700000000123, \"level\": \"info\", \"msg\": \"cache warm\"}"
+  },
+  {
+    "text": "Parcel tracking reference 8642751309 is in transit.",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "Parcel tracking reference 8642751309 is in transit."
+  },
+  {
+    "text": "Reference 9876501234 appears in the log.",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "Reference 9876501234 appears in the log."
+  },
+  {
+    "text": "The SKU item0000001 shipped from the warehouse yesterday.",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "The SKU item0000001 shipped from the warehouse yesterday."
+  },
+  {
+    "text": "Batch identifier 12-3456-7890-1234-56 appears on the label.",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "Batch identifier 12-3456-7890-1234-56 appears on the label."
+  },
+  {
+    "text": "Training slide: PAN format is ABCDE1234F.",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "Training slide: PAN format is ABCDE1234F."
+  },
+  {
+    "text": "The form field asked for Aadhaar 2345 6789 0125 but it was blank.",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "The form field asked for Aadhaar 2345 6789 0125 but it was blank."
+  },
+  {
+    "text": "Draft invoice carried 27AAACR5055K1Z8 and card 4111 1111 1111 1112.",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "Draft invoice carried 27AAACR5055K1Z8 and card 4111 1111 1111 1112."
+  },
+  {
+    "text": "Send payment to 123456789012. My reference is INV-9.",
+    "classes": [
+      "bank"
+    ],
+    "strong": [],
+    "matches": [
+      {
+        "class": "bank",
+        "text": "123456789012",
+        "start": 16,
+        "end": 28,
+        "strength": "weak",
+        "validated": false,
+        "entity_type": "IN_BANK",
+        "category": "financial",
+        "canonical": "123456789012",
+        "placeholder": "<BANK_ACCOUNT>"
+      }
+    ],
+    "redacted": "Send payment to <BANK_ACCOUNT>. My reference is INV-9."
+  },
+  {
+    "text": "Customer name is Priya Verma.",
+    "classes": [
+      "name"
+    ],
+    "strong": [
+      "name"
+    ],
+    "matches": [
+      {
+        "class": "name",
+        "text": "Priya Verma",
+        "start": 17,
+        "end": 28,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_NAME",
+        "category": "personal",
+        "canonical": "priya verma",
+        "placeholder": "<PERSON_NAME>"
+      }
+    ],
+    "redacted": "Customer name is <PERSON_NAME>."
+  },
+  {
+    "text": "Address: 221B Baker Street, Mumbai.",
+    "classes": [
+      "address"
+    ],
+    "strong": [
+      "address"
+    ],
+    "matches": [
+      {
+        "class": "address",
+        "text": "221B Baker Street, Mumbai",
+        "start": 9,
+        "end": 34,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_ADDRESS",
+        "category": "personal",
+        "canonical": "221b baker street, mumbai",
+        "placeholder": "<ADDRESS>"
+      }
+    ],
+    "redacted": "Address: <ADDRESS>."
+  },
+  {
+    "text": "Name: Dr. Rajesh Kumar.",
+    "classes": [
+      "name"
+    ],
+    "strong": [
+      "name"
+    ],
+    "matches": [
+      {
+        "class": "name",
+        "text": "Dr. Rajesh Kumar",
+        "start": 6,
+        "end": 22,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_NAME",
+        "category": "personal",
+        "canonical": "dr. rajesh kumar",
+        "placeholder": "<PERSON_NAME>"
+      }
+    ],
+    "redacted": "Name: <PERSON_NAME>."
+  },
+  {
+    "text": "नाम: राहुल शर्मा।",
+    "classes": [
+      "name"
+    ],
+    "strong": [
+      "name"
+    ],
+    "matches": [
+      {
+        "class": "name",
+        "text": "राहुल शर्मा",
+        "start": 5,
+        "end": 16,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_NAME",
+        "category": "personal",
+        "canonical": "राहुल शर्मा",
+        "placeholder": "<PERSON_NAME>"
+      }
+    ],
+    "redacted": "नाम: <PERSON_NAME>।"
+  },
+  {
+    "text": "பெயர்: ராகுல் சர்மா",
+    "classes": [
+      "name"
+    ],
+    "strong": [
+      "name"
+    ],
+    "matches": [
+      {
+        "class": "name",
+        "text": "ராகுல் சர்மா",
+        "start": 7,
+        "end": 19,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_NAME",
+        "category": "personal",
+        "canonical": "ராகுல் சர்மா",
+        "placeholder": "<PERSON_NAME>"
+      }
+    ],
+    "redacted": "பெயர்: <PERSON_NAME>"
+  },
+  {
+    "text": "പേര്: രാഹുൽ ശർമ",
+    "classes": [
+      "name"
+    ],
+    "strong": [
+      "name"
+    ],
+    "matches": [
+      {
+        "class": "name",
+        "text": "രാഹുൽ ശർമ",
+        "start": 6,
+        "end": 15,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_NAME",
+        "category": "personal",
+        "canonical": "രാഹുൽ ശർമ",
+        "placeholder": "<PERSON_NAME>"
+      }
+    ],
+    "redacted": "പേര്: <PERSON_NAME>"
+  },
+  {
+    "text": "പേര്‍: രാഹുൽ ശർമ",
+    "classes": [
+      "name"
+    ],
+    "strong": [
+      "name"
+    ],
+    "matches": [
+      {
+        "class": "name",
+        "text": "രാഹുൽ ശർമ",
+        "start": 7,
+        "end": 16,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_NAME",
+        "category": "personal",
+        "canonical": "രാഹുൽ ശർമ",
+        "placeholder": "<PERSON_NAME>"
+      }
+    ],
+    "redacted": "പേര്‍: <PERSON_NAME>"
+  },
+  {
+    "text": "নাম: রাহুল শর্মা",
+    "classes": [
+      "name"
+    ],
+    "strong": [
+      "name"
+    ],
+    "matches": [
+      {
+        "class": "name",
+        "text": "রাহুল শর্মা",
+        "start": 5,
+        "end": 16,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_NAME",
+        "category": "personal",
+        "canonical": "রাহুল শর্মা",
+        "placeholder": "<PERSON_NAME>"
+      }
+    ],
+    "redacted": "নাম: <PERSON_NAME>"
+  },
+  {
+    "text": "ਨਾਮ: ਸਰਦਾਰ ਗੁਰਪ੍ਰੀਤ ਸਿੰਘ",
+    "classes": [
+      "name"
+    ],
+    "strong": [
+      "name"
+    ],
+    "matches": [
+      {
+        "class": "name",
+        "text": "ਸਰਦਾਰ ਗੁਰਪ੍ਰੀਤ ਸਿੰਘ",
+        "start": 5,
+        "end": 24,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_NAME",
+        "category": "personal",
+        "canonical": "ਸਰਦਾਰ ਗੁਰਪ੍ਰੀਤ ਸਿੰਘ",
+        "placeholder": "<PERSON_NAME>"
+      }
+    ],
+    "redacted": "ਨਾਮ: <PERSON_NAME>"
+  },
+  {
+    "text": "નામ: રાહુલ શર્મા",
+    "classes": [
+      "name"
+    ],
+    "strong": [
+      "name"
+    ],
+    "matches": [
+      {
+        "class": "name",
+        "text": "રાહુલ શર્મા",
+        "start": 5,
+        "end": 16,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_NAME",
+        "category": "personal",
+        "canonical": "રાહુલ શર્મા",
+        "placeholder": "<PERSON_NAME>"
+      }
+    ],
+    "redacted": "નામ: <PERSON_NAME>"
+  },
+  {
+    "text": "ନାମ: ରାହୁଲ ଶର୍ମା",
+    "classes": [
+      "name"
+    ],
+    "strong": [
+      "name"
+    ],
+    "matches": [
+      {
+        "class": "name",
+        "text": "ରାହୁଲ ଶର୍ମା",
+        "start": 5,
+        "end": 16,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_NAME",
+        "category": "personal",
+        "canonical": "ରାହୁଲ ଶର୍ମା",
+        "placeholder": "<PERSON_NAME>"
+      }
+    ],
+    "redacted": "ନାମ: <PERSON_NAME>"
+  },
+  {
+    "text": "పేరు: రాహుల్ శర్మ",
+    "classes": [
+      "name"
+    ],
+    "strong": [
+      "name"
+    ],
+    "matches": [
+      {
+        "class": "name",
+        "text": "రాహుల్ శర్మ",
+        "start": 6,
+        "end": 17,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_NAME",
+        "category": "personal",
+        "canonical": "రాహుల్ శర్మ",
+        "placeholder": "<PERSON_NAME>"
+      }
+    ],
+    "redacted": "పేరు: <PERSON_NAME>"
+  },
+  {
+    "text": "ಹೆಸರು: ರಾಹುಲ್ ಶರ್ಮಾ",
+    "classes": [
+      "name"
+    ],
+    "strong": [
+      "name"
+    ],
+    "matches": [
+      {
+        "class": "name",
+        "text": "ರಾಹುಲ್ ಶರ್ಮಾ",
+        "start": 7,
+        "end": 19,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_NAME",
+        "category": "personal",
+        "canonical": "ರಾಹುಲ್ ಶರ್ಮಾ",
+        "placeholder": "<PERSON_NAME>"
+      }
+    ],
+    "redacted": "ಹೆಸರು: <PERSON_NAME>"
+  },
+  {
+    "text": "Address: 12 M.G. Road, Pune.",
+    "classes": [
+      "address"
+    ],
+    "strong": [
+      "address"
+    ],
+    "matches": [
+      {
+        "class": "address",
+        "text": "12 M.G. Road, Pune",
+        "start": 9,
+        "end": 27,
+        "strength": "strong",
+        "validated": false,
+        "entity_type": "IN_ADDRESS",
+        "category": "personal",
+        "canonical": "12 m.g. road, pune",
+        "placeholder": "<ADDRESS>"
+      }
+    ],
+    "redacted": "Address: <ADDRESS>."
   }
 ]

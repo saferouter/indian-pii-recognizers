@@ -76,9 +76,27 @@ strength rules, placeholders and entity taxonomy are kept in lockstep.
   a nearby keyword to be strong; classes without context keywords are always
   strong.
 - Context is searched in a window of 40 characters either side of a match.
-  The context boundary class is `[A-Za-z0-9_\u0900-\u097F]`; `name`, `dob`,
-  `pincode`, `address`, `din`, `iec`, `utr` and `landline` are
-  context-required and are not emitted without context.
+  The context boundary class is `[A-Za-z0-9_\u0900-\u0D7F]` (covering the
+  supported Indic script blocks); `name`, `dob`, `pincode`, `address`, `din`,
+  `iec`, `utr` and `landline` are context-required and are not emitted
+  without context.
+- Explicit non-PII labels (`order`, `order_id`, `tracking`, `reference`,
+  `timestamp`, `ts`, `sku`, `batch`, `utr`, etc.) disqualify shape-only
+  candidates for `bank`, bare `mobile`, lowercase `ifsc` and `abha` when no
+  positive context keyword is present. Negative labels are matched only in
+  the 64 characters preceding the candidate, because they describe a
+  following value; an uppercase IFSC prefix is strong on its own and is not
+  disqualified. Checksum-failing Aadhaar/card shapes under nearby
+  `aadhaar`/`card` wording are not reinterpreted as `bank`. A PAN with an
+  invalid holder character (for example `ABCDE1234F`) under explicit
+  documentation/example wording is rejected; a valid holder character is
+  still detected. Positive context for the class wins over these guards.
+- The `name` heuristic accepts two to four capitalised Latin tokens
+  (including known titles such as `Dr.` and single-letter initials) or Indic
+  script tokens for Devanagari, Bengali, Gurmukhi, Gujarati, Oriya, Tamil,
+  Telugu, Kannada and Malayalam, with matching local context keywords.
+  Trailing sentence punctuation is excluded from `name` and `address` spans
+  and rejected by their validators.
 - The `@`-shaped classes (`email`, `upi`, `abha_address`) are skipped when
   the input contains no `@`.
 
@@ -157,8 +175,12 @@ These are interface or runtime differences, not detection-rule differences.
   (individual camelCase validator functions are available directly, and each
   recognizer's `validator` field exposes the same callable or `null`).
 - **JavaScript-only helpers:** `SR.validMatch(className, raw)`,
-  `SR.hasContext(className, window)`, `SR.matchStrength(className, raw,
-  window)` and `SR.normalizeDigits(text)`. Python's equivalents live in
+  `SR.hasContext(className, window)`, `SR.hasNegativeContext(className,
+  window)`, `SR.hasDocumentationContext(className, window)`,
+  `SR.isDisqualified(className, raw, window, preceding)`,
+  `SR.matchStrength(className, raw, window)` and `SR.normalizeDigits(text)`,
+  plus the `SR.NEGATIVE_CONTEXT`, `SR.DOCUMENTATION_CONTEXT` and
+  `SR.INVALID_FALLBACK_CONTEXT` tables. Python's equivalents live in
   `indian_pii.recognizers` / `indian_pii.validators` /
   `indian_pii.normalization` (with `normalize_digits` also re-exported from
   `indian_pii.detect`). `SR.validMatch` is fail-closed: an unknown class
@@ -167,8 +189,10 @@ These are interface or runtime differences, not detection-rule differences.
   classes with a validator return its boolean result.
 - **Python-only helpers and features:** in `indian_pii.recognizers`,
   `compile_context_keywords()`, `has_context(..., keywords=...)`,
-  `context_keywords()` and `classify_strength()` support keyword overrides
-  and integration callers; the optional Presidio integration
+  `has_negative_context()`, `has_documentation_context()`,
+  `is_disqualified(..., keywords=..., preceding=...)`, `context_keywords()`
+  and `classify_strength()` support keyword overrides and integration
+  callers; the optional Presidio integration
   (`indian_pii.presidio.build_recognizers` / `register_recognizers` /
   `get_match_metadata`) is also Python-only. There is no JavaScript Presidio
   adapter or per-call context keyword override.

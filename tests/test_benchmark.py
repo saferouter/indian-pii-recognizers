@@ -33,20 +33,18 @@ class BenchmarkPins(unittest.TestCase):
 
     def test_weak_false_positives_are_exactly_the_known_ones(self):
         per_cat = self.report["categories"]
-        # 3 epoch-ms timestamps in logs; 3 order ids + 2 UTRs in CSV;
-        # 5 confusables (bad-Luhn card, bad-checksum aadhaar, bare example
-        # PAN, lowercase IFSC junk, 10-digit tracking number).
-        self.assertEqual(per_cat["clean-code"]["fp_weak"], 3)
-        self.assertEqual(per_cat["clean-csv"]["fp_weak"], 5)
-        self.assertEqual(per_cat["confusable"]["fp_weak"], 5)
-        # The null result must actually be zero.
-        for cat in ("clean-prose", "clean-hindi"):
+        # Phase 5 pinned 13 weak FPs here (3 epoch-ms timestamps, 5 CSV
+        # order/UTR cells, 5 confusables). Phase 5.1 rejected every one via
+        # explicit negative labels, invalid-card/Aadhaar fallback guards
+        # and documentation-example PAN rejection; re-pin at zero.
+        for cat in ("clean-prose", "clean-hindi", "clean-code", "clean-csv", "confusable"):
             self.assertEqual(per_cat[cat]["fp_weak"], 0, cat)
             self.assertEqual(per_cat[cat]["fp_strong"], 0, cat)
         self.assertEqual(per_cat["clean-prose"]["fp_per_10k"], 0.0)
         # The pinned headline total.
-        self.assertEqual(self.report["summary"]["negative_corpus"]["fp_weak"], 13)
+        self.assertEqual(self.report["summary"]["negative_corpus"]["fp_weak"], 0)
         self.assertEqual(self.report["summary"]["negative_corpus"]["fp_strong"], 0)
+        self.assertEqual(self.report["summary"]["negative_corpus"]["fp_per_10k"], 0.0)
 
     def test_recall_is_complete_and_precision_is_one(self):
         s = self.report["summary"]

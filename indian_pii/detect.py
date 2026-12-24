@@ -7,6 +7,8 @@ from .patterns import (
     CLASSES,
     CONTEXT_REQUIRED,
     CONTEXT_WINDOW,
+    NEGATIVE_CONTEXT,
+    NEGATIVE_CONTEXT_LOOKBEHIND,
     PLACEHOLDERS,
     REGEX,
 )
@@ -14,6 +16,7 @@ from .recognizers import (
     RECOGNIZER_BY_CLASS,
     classify_strength,
     has_context,
+    is_disqualified,
 )
 from .taxonomy import ENTITY_TAXONOMY
 from .validators import canonicalize  # re-exported public helper
@@ -163,6 +166,13 @@ def _detect(text, classes=None, context_keywords=None):
                 continue
             window = text[max(0, start - CONTEXT_WINDOW) : min(len(text), end + CONTEXT_WINDOW)]
             if context_required and not has_context(data_class, window, keywords):
+                continue
+            preceding = (
+                text[max(0, start - NEGATIVE_CONTEXT_LOOKBEHIND) : start]
+                if data_class in NEGATIVE_CONTEXT
+                else None
+            )
+            if is_disqualified(data_class, raw, window, keywords, preceding):
                 continue
             pass_s.append(start)
             pass_e.append(end)

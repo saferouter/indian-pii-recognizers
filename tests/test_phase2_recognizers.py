@@ -244,10 +244,9 @@ class DetectionTest(unittest.TestCase):
                 self.assertNotIn(klass, classes(text))
 
     def test_documented_name_heuristic_limitation(self):
-        # Names are a capitalised Latin-script heuristic in this phase;
-        # lowercase Hinglish and regional-script names are deferred to the
-        # optional NER layer rather than guessed from arbitrary lowercase
-        # phrases.
+        # Names are a capitalised Latin or Indic-script heuristic; lowercase
+        # Hinglish forms are still deferred to the optional NER layer rather
+        # than guessed from arbitrary lowercase phrases.
         self.assertNotIn("name", classes("naam rahul sharma"))
         self.assertNotIn("name", classes("Name: rahul sharma"))
 

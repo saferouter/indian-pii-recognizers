@@ -70,9 +70,10 @@ DOCS = [
     {
         "name": "code-epoch-json-logs",
         "category": "clean-code",
-        # 13-digit epoch-ms timestamps are indistinguishable from an
-        # ungrouped 13-digit number: the detector reports them as weak
-        # bank-account candidates. That is the known cost, quantified here.
+        # 13-digit epoch-ms timestamps are shape-identical to an
+        # ungrouped 13-digit bank account. Since Phase 5.1 the preceding
+        # `"ts":` label disqualifies the shape-only candidates; keep this
+        # doc pinned so that regression is caught.
         "text": (
             '{"ts": 1700000000123, "level": "info", "msg": "cache warm", "duration_ms": 8452, "status": 200}\n'
             '{"ts": 1700000060451, "level": "warn", "msg": "retrying upstream", "attempt": 2}\n'
@@ -96,7 +97,9 @@ DOCS = [
     {
         "name": "csv-order-ids",
         "category": "clean-csv",
-        # 10-digit order ids: weak bank-account candidates, no keyword near.
+        # 10-digit order ids: the `order_id` header precedes every cell
+        # within the negative-context lookbehind and disqualifies the
+        # shape-only bank candidates.
         "text": (
             "order_id,qty,amount\n"
             "1000012345,2,499\n"
@@ -108,10 +111,9 @@ DOCS = [
     {
         "name": "csv-utr-ledger",
         "category": "clean-csv",
-        # 'utr' is deliberately NOT a context keyword (it is not a
-        # bank-account keyword in this library): a 9-digit UTR stays a weak
-        # candidate. If you want UTRs ignored, that is a keyword-list
-        # decision, not a detector bug.
+        # 'utr' is not a positive bank-account keyword, but it is a
+        # negative label: the preceding column header disqualifies the
+        # 9-digit shape-only bank candidates in the rows below it.
         "text": (
             "date,utr,amount\n"
             "2024-03-01,123456789,1500.00\n"
@@ -123,33 +125,36 @@ DOCS = [
     {
         "name": "conf-card-bad-luhn",
         "category": "confusable",
-        # A Luhn-failing 16-digit run is not a card; the shape falls
-        # through to the bank-account class (still weak, no keyword).
+        # A Luhn-failing 16-digit run is not a card. The nearby `card`
+        # wording marks it as an invalid card shape so it is not
+        # reinterpreted as a bank account.
         "text": "the saved card 4111 1111 1111 1112 was declined by the gateway.",
         "expected": [],
     },
     {
         "name": "conf-aadhaar-bad-checksum",
         "category": "confusable",
-        # Checksum-failing Aadhaar: the aadhaar class rejects it; the
-        # 12-digit shape falls through to bank (weak). The word 'aadhaar'
-        # is not a bank-account keyword.
+        # Checksum-failing Aadhaar: the aadhaar class rejects it, and the
+        # nearby `aadhaar` wording keeps the 12-digit shape from falling
+        # through as a bank account.
         "text": "the form asked for aadhaar 2345 6789 0125 but the field was left blank.",
         "expected": [],
     },
     {
         "name": "conf-pan-example-bare",
         "category": "confusable",
-        # The canonical example PAN, bare (no 'PAN' keyword nearby): shape
-        # matches, holder character 'D' is not a real holder code, so it
-        # stays weak — the README's example, quantified.
+        # The canonical example PAN has an invalid holder character 'D'.
+        # Under the documentation/example phrase after it, it is rejected;
+        # a real holder character would still be detected.
         "text": "quoting ABCDE1234F as the format example in the training deck.",
         "expected": [],
     },
     {
         "name": "conf-ifsc-lowercase-junk",
         "category": "confusable",
-        # Fits the IFSC shape case-insensitively; lowercase means weak.
+        # Fits the IFSC shape case-insensitively, but the preceding `sku`
+        # label disqualifies this lowercase junk token. Bare lowercase
+        # tokens remain weak candidates.
         "text": "the sku item0000001 shipped from the warehouse yesterday.",
         "expected": [],
     },
@@ -169,8 +174,8 @@ DOCS = [
     {
         "name": "conf-tracking-10-digit",
         "category": "confusable",
-        # A bare 10-digit tracking number: weak mobile candidate. 'tracking'
-        # is not a mobile keyword.
+        # A bare 10-digit tracking number: `tracking` is not a mobile
+        # keyword, and its negative label rejects the shape-only candidate.
         "text": "tracking 8642751309 shows the parcel in transit since Monday.",
         "expected": [],
     },

@@ -43,6 +43,43 @@ CLASSES = (
     "bank",
 )
 
+# Indic script word characters used by the name heuristic.  Digits and
+# sentence punctuation (such as the Devanagari danda) are excluded so a
+# name span never absorbs them; digits are normalised before matching.
+INDIC_WORD_CLASS = (
+    r"\u0900-\u0963\u0970-\u097f"  # Devanagari
+    r"\u0980-\u09e3\u09f0-\u09ff"  # Bengali
+    r"\u0a01-\u0a65\u0a70-\u0a7f"  # Gurmukhi
+    r"\u0a81-\u0ae5\u0af0-\u0aff"  # Gujarati
+    r"\u0b01-\u0b65\u0b70-\u0b7f"  # Oriya
+    r"\u0b82-\u0be5\u0bf0-\u0bff"  # Tamil
+    r"\u0c00-\u0c65\u0c70-\u0c7f"  # Telugu
+    r"\u0c80-\u0ce5\u0cf0-\u0cff"  # Kannada
+    r"\u0d00-\u0d65\u0d70-\u0d7f"  # Malayalam
+)
+NAME_BOUNDARY_CLASS = "A-Za-z" + INDIC_WORD_CLASS
+# A Latin name token ends in a letter.  A dot is allowed only for a known
+# title abbreviation or a single-letter initial, so sentence-final periods
+# are never swallowed into a name span.
+LATIN_NAME_TOKEN = (
+    r"(?:(?:Dr|Mr|Mrs|Ms|Miss|Prof|Shri|Smt|Sri|Kumari)\.|[A-Z]\.|[A-Z][A-Za-z'-]*)"
+)
+INDIC_NAME_TOKEN = r"[" + INDIC_WORD_CLASS + r"]{1,32}"
+NAME_TOKEN = r"(?:" + LATIN_NAME_TOKEN + r"|" + INDIC_NAME_TOKEN + r")"
+# Address words likewise end in a letter; an internal dot is allowed only
+# when it is followed by another letter.  Common dotted abbreviations and
+# initials (St., Rd., No., M.G.) remain valid word tokens, while a
+# sentence-final period is not swallowed into the address span.
+ADDRESS_ABBREVIATION = (
+    r"(?:(?:[A-Za-z]\.){1,4}|"
+    r"(?:St|Rd|No|Dr|Mr|Mrs|Ms|Prof|Apt|Ave|Blvd|Ln|Sq|Hwy|Dept|Dist|Dt|"
+    r"Jr|Sr|Mt|Ft|Co|Ltd|Inc|Govt)\.)"
+)
+ADDRESS_WORD = (
+    r"(?:" + ADDRESS_ABBREVIATION + r"|"
+    r"[A-Za-z](?:[A-Za-z'-]|\.(?=[A-Za-z])){0,23}[A-Za-z]?)"
+)
+
 REGEX = {
     # Standard email shape. The local part is bounded to the RFC's 64
     # characters: a failed start can then cost at most ~128 steps, so a
@@ -150,25 +187,27 @@ REGEX = {
         r"(?ai)(?<![A-Za-z0-9])"
         r"(?:(?:(?:Flat|House|Plot|Door|Shop|Unit|Apt|Apartment)[ \t]+)?"
         r"[0-9]{1,4}(?:st|nd|rd|th)?[A-Za-z]?(?:,|" + _WS + r")+)?"
-        r"(?:[A-Za-z][A-Za-z.'-]{0,24}(?:,|" + _WS + r")+){0,5}?"
+        r"(?:" + ADDRESS_WORD + r"(?:,|" + _WS + r")+){0,5}?"
         r"(?:Road|Rd|Street|St|Lane|Nagar|Colony|Sector|Phase|Block|Village|"
         r"Tehsil|District|Taluk|Apartment|Apartments|Flats?|Building|Marg|"
         r"Chowk|Park|Society|Layout|Extension|Cross|Residency|Heights|"
         r"Enclave|Vihar)"
         r"(?![A-Za-z])"
-        r"(?:(?:,|" + _WS + r")+(?:[A-Za-z][A-Za-z.'-]{0,24}|"
+        r"(?:(?:,|" + _WS + r")+(?:" + ADDRESS_WORD + r"|"
         r"[0-9]{1,4}(?:st|nd|rd|th)?[A-Za-z]?(?![0-9A-Za-z]))){0,4}"
     ),
     # PIN code: six digits, leading 1-8.  Context required.
     "pincode": re.compile(
         r"(?<![A-Za-z0-9])[1-8][0-9]{5}(?![A-Za-z0-9])(?![ -]?[0-9])"
     ),
-    # Name heuristic: two to four capitalised words.  Context required;
-    # single-word names and regional scripts are left to the optional NER
+    # Name heuristic: two to four capitalised Latin or Indic-script words.
+    # Context required; single-word names are left to the optional NER
     # adapter.
     "name": re.compile(
-        r"(?<![A-Za-z])[A-Z][A-Za-z.'-]{0,24}"
-        r"(?:[ \t]+[A-Z][A-Za-z.'-]{0,24}){1,3}(?![A-Za-z])"
+        r"(?<![" + NAME_BOUNDARY_CLASS + r"])"
+        + NAME_TOKEN
+        + r"(?:[ \t]+" + NAME_TOKEN + r"){1,3}"
+        + r"(?![" + NAME_BOUNDARY_CLASS + r"])"
     ),
     # UTR / transaction reference: 12-22 alphanumerics with at least one digit.
     "utr": re.compile(
@@ -269,13 +308,65 @@ CONTEXT_KEYWORDS = {
     ),
     "name": (
         "name", "full name", "customer name", "patient name", "employee name",
-        "naam", "नाम", "mr", "mrs", "ms", "miss", "dr", "shri", "smt", "sri",
+        "naam", "नाम", "नाव", "নাম", "નામ", "ਨਾਮ", "ନାମ", "பெயர்", "పేరు",
+        "ಹೆಸರು", "പേര്", "പേര്\u200d", "mr", "mrs", "ms", "miss", "dr", "shri", "smt", "sri",
         "kumari", "prof",
     ),
     "address": (
         "address", "addr", "residence", "residential", "mailing address",
         "home address", "permanent address", "correspondence address",
         "pata", "पता", "निवास",
+    ),
+}
+
+# Explicit non-PII labels that disqualify a shape-only candidate when no
+# positive context keyword for the class is present.  A number under an
+# "order id", "tracking reference", "timestamp" or "SKU" label is not a
+# bank account, mobile number or IFSC code merely because its shape fits.
+NEGATIVE_CONTEXT = {
+    "bank": (
+        "order", "order id", "order_id", "order number",
+        "tracking", "tracking number", "tracking reference",
+        "reference", "timestamp", "ts", "epoch",
+        "sku", "batch", "batch identifier", "lot", "shipment lot",
+        "utr", "ticket",
+    ),
+    "mobile": (
+        "order", "order id", "order_id", "order number",
+        "tracking", "tracking number", "tracking reference",
+        "reference", "timestamp", "ts", "epoch",
+        "sku", "batch", "lot", "ticket", "log",
+    ),
+    "ifsc": (
+        "sku", "item code", "product code", "part number", "catalog",
+        "order", "order id", "order_id", "batch",
+    ),
+    "abha": ("batch", "batch identifier", "lot", "reference", "tracking"),
+}
+
+# A negative label is a preceding field/key/header ("Order ID <value>",
+# `"ts": <value>`, a CSV header).  Looking only to the left avoids
+# suppressing a real identifier merely because an unrelated "reference" or
+# "order" follows it in the sentence.  The lookbehind spans a short CSV
+# header plus one or two rows; positive context still uses CONTEXT_WINDOW.
+NEGATIVE_CONTEXT_LOOKBEHIND = 64
+
+# Documentation/example phrases that do not vouch for a PAN whose holder
+# character is already invalid (for example the canonical ABCDE1234F).
+DOCUMENTATION_CONTEXT = {
+    "pan": (
+        "pan format", "pan example", "example pan", "sample pan",
+        "dummy pan", "format example", "training slide",
+    ),
+}
+
+# Context that says a checksum-failing card/Aadhaar-shaped run should be
+# rejected rather than reinterpreted as a bank account.
+INVALID_FALLBACK_CONTEXT = {
+    "aadhaar": ("aadhaar", "adhaar", "आधार", "uidai"),
+    "creditcard": (
+        "card", "credit card", "debit card", "creditcard",
+        "visa", "mastercard", "rupay",
     ),
 }
 

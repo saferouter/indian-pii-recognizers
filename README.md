@@ -38,10 +38,11 @@ addresses before data leaves their system.
 
 - It is not a surrogate or tokenisation scheme. It detects and redacts; it
   does not derive consistent stand-ins.
-- It is not an NER model. Names and residential addresses are bounded,
-  context-required heuristics for Latin-script text; regional-script names and
-  addresses, and organisations, still need a trained NER model. This package
-  is the rule-based tier that runs before it.
+- It is not an NER model. Names are bounded, context-required heuristics
+  covering Latin and major Indic scripts; residential addresses cover Latin
+  text. Lowercase Hinglish names, regional-script addresses, single-word
+  names and organisations still need a trained NER model. This package is
+  the rule-based tier that runs before it.
 
 ## What it detects
 
@@ -70,7 +71,7 @@ addresses before data leaves their system.
 | `dob`             | `15/08/1990`                    | Context required; valid calendar date, ~1900-today       |
 | `address`         | `12 MG Road, Pune`              | Context required; bounded Latin-script street-cue heuristic |
 | `pincode`         | `411001`                        | Context required; 6 digits, leading 1-8                   |
-| `name`            | `Rahul Sharma`                  | Context required; bounded capitalised Latin-script heuristic |
+| `name`            | `Rahul Sharma`, `राहुल शर्मा`   | Context required; bounded capitalised Latin/Indic-script heuristic |
 | `utr`             | `RATN00001234567890`            | Context required; 12-22 alphanumerics containing a digit  |
 | `bank`            | `1234 5678 9012`                | Broad numeric pattern (deliberately broad)                |
 
@@ -83,7 +84,13 @@ helps distinguish likely identifiers from ambiguous numeric candidates.
 Context-required classes (`din`, `iec`, `utr`, `landline`, `pincode`, `dob`,
 `name`, `address`) are not reported at all unless a relevant keyword appears
 within ±40 characters; this keeps arbitrary 8-digit runs, six-digit numbers,
-dates and names from becoming PII tokens.
+dates and names from becoming PII tokens. Shape-only `bank`, bare `mobile`,
+lowercase `ifsc` and `abha` candidates preceded by an explicit non-PII label
+(`Order ID`, `"ts":`, `tracking reference`, CSV `order_id`/`utr` headers,
+`SKU`, `batch identifier`) are rejected unless positive context for the class
+is present; checksum-failing card/Aadhaar shapes under their own cue are not
+reinterpreted as bank accounts, and invalid-holder example PANs under
+documentation wording are rejected.
 
 ## Install
 
@@ -189,11 +196,12 @@ string:
   context-required: no match is emitted without nearby context.
 - An IFSC is strong when its four-letter prefix is uppercase — how real codes
   are written — or nearby banking context is present. The shape is matched
-  case-insensitively, so lowercase junk like `item0000001` is detected but
-  counts as weak.
+  case-insensitively, so lowercase junk like `item0000001` is detected weak in
+  isolation and rejected when an explicit SKU/order label precedes it.
 - A PAN is strong when its fourth character is a valid holder-type code
   (P, C, H, F, A, T, B, L, J, G) or a PAN keyword is nearby; the widely used
-  example PAN `ABCDE1234F` is weak in isolation.
+  example PAN `ABCDE1234F` has an invalid holder character and is weak in
+  isolation (and rejected under explicit documentation/example wording).
 
 Inspect strong matches:
 
@@ -527,10 +535,13 @@ This is a rule-based identifier detector, not a general-purpose PII or
 identity-verification system.
 
 - **Names and addresses are heuristic.** The `name` and `address` classes are
-  bounded, context-required Latin-script heuristics. `name` currently matches
-  two to four capitalised words (for example `Rahul Sharma`); lowercase
-  Hinglish forms such as `naam rahul sharma`, regional scripts, single-word
-  names and organisations are not classified and need an NER model instead.
+  bounded, context-required heuristics. `name` matches two to four capitalised
+  Latin words (allowing title abbreviations and initials) or words in
+  Devanagari, Bengali, Gurmukhi, Gujarati, Oriya, Tamil, Telugu, Kannada and
+  Malayalam, with local keywords such as `नाम` and `பெயர்`; trailing sentence
+  punctuation is excluded from the span. Lowercase Hinglish forms such as
+  `naam rahul sharma`, regional-script addresses, single-word names and
+  organisations are not classified and need an NER model instead.
 - **No registry verification.** Checksum validation checks the structure of a
   value, not whether it exists in an official registry. ABHA, bank accounts,
   UPI IDs, mobile and landline numbers and the newer structural identifiers
@@ -650,21 +661,29 @@ python3 evaluation/run.py --json                 # machine-readable report
 python3 evaluation/run.py --engine python        # one engine only
 python3 evaluation/run.py --engine javascript    # delegates to Node
 node evaluation/run.mjs --json                   # standalone JS report
-python3 evaluation/run.py --output-dir evaluation/reports  # report.json + report.md
+python3 evaluation/run.py --output-dir /tmp/evaluation-report  # report.json + report.md
 python3 -m unittest evaluation.test_evaluation -v          # evaluation tests
 ```
 
 Evaluation tests live in `evaluation/` and are intentionally not part of the
 ordinary `tests/` suite. Reports are deterministic (no timestamps or machine
-paths; corpus SHA-256 is included) and the current baseline is checked in at
+paths; corpus SHA-256 is included). The original Phase 5 report is preserved
+unchanged for comparison at
 [`evaluation/reports/report.json`](evaluation/reports/report.json) and
-[`evaluation/reports/report.md`](evaluation/reports/report.md). The combined
+[`evaluation/reports/report.md`](evaluation/reports/report.md); the current
+Phase 5.1 report is
+[`evaluation/reports/phase-5.1-report.json`](evaluation/reports/phase-5.1-report.json)
+and
+[`evaluation/reports/phase-5.1-report.md`](evaluation/reports/phase-5.1-report.md).
+Writing `--output-dir evaluation/reports` directly would overwrite the
+preserved baseline; write to a temporary directory and save as
+`phase-5.1-report.json`/`.md` when refreshing the current report. The combined
 report also compares Python and JavaScript detections, redaction output and
 metrics; the current corpus reports zero differences.
 
-### Current baseline and reported shortcomings
+### Phase 5 baseline (preserved)
 
-On the checked-in corpus both implementations currently produce (strict
+On the checked-in corpus both implementations originally produced (strict
 exact match):
 
 - **75 TP, 12 FP, 3 FN**, precision **0.862**, recall **0.962**, F1 **0.909**;
@@ -675,19 +694,44 @@ exact match):
 - **Python/JavaScript parity**: 0 detection, redaction or metric diffs over 87
   documents and 87 predictions.
 
-The evaluation deliberately reports these known shortcomings rather than
-tuning detection rules to hide them:
+The baseline failures were sentence-final punctuation included in `name` and
+`address` spans (`Priya Verma.`, `221B Baker Street, Mumbai.`), a missed
+Devanagari name (`राहुल शर्मा`), weak false positives for shape-ambiguous
+non-PII tokens (tracking/order/batch/reference numbers, epoch-millisecond log
+timestamps, lowercase IFSC-like SKUs, Luhn/Verhoeff-invalid numbers falling
+through to `bank`), and a strong false positive for the invalid-holder example
+PAN under “PAN format” wording.
 
-- Sentence-final punctuation is included in `name` and `address` spans
-  (`Priya Verma.`, `221B Baker Street, Mumbai.`), producing partial-span
-  matches against ground-truth names/addresses without the punctuation.
-- Devanagari-script names are not matched by the Latin-script name heuristic
-  (`राहुल शर्मा` is a false negative).
-- Shape-ambiguous non-PII tokens produce expected weak false positives
-  (tracking/order/batch/reference numbers, documentation example PAN,
-  epoch-millisecond log timestamps, Luhn/Verhoeff-invalid numbers falling
-  through to `bank`, and lowercase IFSC-like SKUs); the example PAN in a
-  slide labelled “PAN format” is a strong false positive.
+### Phase 5.1 current results
+
+Both implementations now produce (strict exact match):
+
+- **78 TP, 0 FP, 0 FN**, precision **1.000**, recall **1.000**, F1 **1.000**;
+  **0 partial-span matches** and **0 class-mismatch overlaps**.
+- **Redaction**: 87/87 documents exactly match label-derived redaction; all
+  87 preserve surrounding text and offsets relative to emitted spans, with
+  zero offset errors.
+- **Python/JavaScript parity**: 0 detection, redaction or metric diffs over 87
+  documents and 78 predictions.
+
+The improvements preserve true positives and are covered by regression tests
+(`tests/test_phase5_1_accuracy.py`, `js/test.mjs` and shared vectors):
+
+- Negative labels preceding a value (`Order ID`, `"ts":`, `tracking
+  reference`, CSV `order_id`/`utr` headers, `SKU`, `batch identifier`)
+  disqualify shape-only `bank`/`mobile`/`ifsc`/`abha` candidates when no
+  positive context is present. Only text before the candidate is considered,
+  so a trailing word like “reference” cannot suppress a real identifier.
+- Checksum-failing card/Aadhaar shapes under explicit `card`/`aadhaar`
+  wording are not reinterpreted as `bank`; invalid-holder example PANs under
+  documentation wording are rejected.
+- Trailing sentence punctuation is excluded from `name` and `address` spans
+  while title abbreviations (`Dr.`) and initials (`A.`) remain part of names.
+- Indic-script names are detected with local context keywords and accurate
+  code-point offsets.
+
+These numbers remain corpus-specific and synthetic: clearing this evaluation
+is a regression signal, not a real-world precision/recall claim.
 
 ### Limitations
 

@@ -31,6 +31,10 @@ from evaluation.run import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
+BASELINE_REPORT_PATH = ROOT / "evaluation" / "reports" / "report.json"
+BASELINE_REPORT_MD_PATH = ROOT / "evaluation" / "reports" / "report.md"
+CURRENT_REPORT_PATH = ROOT / "evaluation" / "reports" / "phase-5.1-report.json"
+CURRENT_REPORT_MD_PATH = ROOT / "evaluation" / "reports" / "phase-5.1-report.md"
 REQUIRED_CATEGORIES = {
     "clear-positive",
     "context-dependent",
@@ -88,10 +92,14 @@ class CorpusIntegrityTest(unittest.TestCase):
                 self.assertEqual(text[label["start"] : label["end"]], label["surface"])
                 previous_end = label["end"]
 
-    def test_committed_report_is_reproducible(self):
-        report_path = ROOT / "evaluation" / "reports" / "report.json"
-        self.assertTrue(report_path.exists(), "run evaluation/run.py --output-dir evaluation/reports")
-        committed = json.loads(report_path.read_text(encoding="utf-8"))
+    def test_current_report_is_reproducible(self):
+        self.assertTrue(
+            CURRENT_REPORT_PATH.exists(),
+            "run evaluation/run.py --output-dir /tmp/evaluation-report and "
+            "save the result as phase-5.1-report.json/.md",
+        )
+        self.assertTrue(CURRENT_REPORT_MD_PATH.exists())
+        committed = json.loads(CURRENT_REPORT_PATH.read_text(encoding="utf-8"))
         if HAS_NODE:
             regenerated = evaluate_combined(CORPUS_PATH)
             self.assertEqual(committed, regenerated)
@@ -100,6 +108,54 @@ class CorpusIntegrityTest(unittest.TestCase):
             # the embedded Python section without requiring Node.js.
             self.assertIn("python", committed.get("engines", {}))
             self.assertIn("javascript", committed.get("engines", {}))
+
+    def test_phase5_baseline_report_is_preserved(self):
+        # The original Phase 5 report is immutable reference data; Phase 5.1
+        # improvements are reported separately so progress stays measurable.
+        self.assertTrue(BASELINE_REPORT_PATH.exists())
+        self.assertTrue(BASELINE_REPORT_MD_PATH.exists())
+        baseline = json.loads(BASELINE_REPORT_PATH.read_text(encoding="utf-8"))
+        expected_summary = {
+            "documents": 87,
+            "expected": 78,
+            "predicted": 87,
+            "tp": 75,
+            "fp": 12,
+            "fn": 3,
+            "precision": 0.862069,
+            "recall": 0.961538,
+            "f1": 0.909091,
+            "macro": {"precision": 0.89272, "recall": 0.966667, "f1": 0.914164},
+            "partial_spans": 2,
+            "class_mismatches": 0,
+        }
+        self.assertEqual(baseline["engines"]["python"]["summary"], expected_summary)
+        self.assertEqual(baseline["engines"]["javascript"]["summary"], expected_summary)
+        self.assertEqual(
+            baseline["engines"]["python"]["corpus"]["sha256"], self.digest
+        )
+        self.assertIn("Engine: python", BASELINE_REPORT_MD_PATH.read_text(encoding="utf-8"))
+
+    def test_phase5_1_does_not_regress_preserved_baseline(self):
+        baseline = json.loads(BASELINE_REPORT_PATH.read_text(encoding="utf-8"))
+        current = json.loads(CURRENT_REPORT_PATH.read_text(encoding="utf-8"))
+        for engine in ("python", "javascript"):
+            before = baseline["engines"][engine]["summary"]
+            after = current["engines"][engine]["summary"]
+            self.assertGreaterEqual(after["tp"], before["tp"])
+            self.assertLessEqual(after["fp"], before["fp"])
+            self.assertLessEqual(after["fn"], before["fn"])
+            self.assertLessEqual(after["partial_spans"], before["partial_spans"])
+            self.assertLessEqual(
+                after["class_mismatches"], before["class_mismatches"]
+            )
+            self.assertGreaterEqual(after["precision"], before["precision"])
+            self.assertGreaterEqual(after["recall"], before["recall"])
+            self.assertGreaterEqual(after["f1"], before["f1"])
+        self.assertEqual(current["engines"]["python"]["summary"]["tp"], 78)
+        self.assertEqual(current["engines"]["python"]["summary"]["fp"], 0)
+        self.assertEqual(current["engines"]["python"]["summary"]["fn"], 0)
+        self.assertTrue(current["parity"]["equivalent"])
 
 
 class MatchingMetricTest(unittest.TestCase):
