@@ -268,7 +268,8 @@ original input string (the map is 1:1 per character).
 ## Presidio integration
 
 The package can expose its recognizers through Microsoft Presidio. Install
-the optional integration:
+the optional integration (Presidio is never a dependency of the core
+package):
 
 ```bash
 pip install ".[presidio]"
@@ -293,6 +294,46 @@ results = engine.analyze(
 Each identifier class is exposed as an `IN_<CLASS>` entity — `IN_PAN`,
 `IN_AADHAAR`, `IN_GSTIN`, and so on. This makes the package usable as a
 specialised Indian identifier layer alongside other Presidio recognizers.
+
+`build_recognizers()` accepts per-call configuration:
+
+```python
+recognizers = build_recognizers(
+    language="en",
+    score=0.6,
+    # Enable only selected classes (priority order is preserved); use
+    # exclude=[...] instead/as well to turn individual classes off.
+    classes=["pan", "aadhaar", "gstin", "email", "mobile91"],
+    # Replace the shared context keywords for selected classes in this call.
+    context_keywords={"pincode": ["zip", "postal code"]},
+    # Rename entities when integrating with an existing taxonomy.
+    entity_map={"pan": "IN_PAN_NUMBER"},
+)
+```
+
+Registering into an existing registry is a one-call operation. By default
+the helper only adds recognizers; pass `suppress_builtin_overlaps=True` to
+remove Presidio's overlapping built-ins (`EMAIL_ADDRESS`, `CREDIT_CARD`,
+`PHONE_NUMBER`, `IBAN_CODE` and the built-in Indian Aadhaar/GSTIN/PAN/
+Passport/Voter recognizers) for the selected classes and language, so the
+same span is not reported twice:
+
+```python
+from indian_pii.presidio import register_recognizers
+
+added = register_recognizers(
+    registry,
+    classes=["pan", "aadhaar", "gstin", "email", "mobile91", "ifsc"],
+    suppress_builtin_overlaps=True,
+)
+```
+
+Custom context keywords control both the context-required gating (DIN, PIN
+code, DOB, name, address and so on) and the context list Presidio uses for
+scoring. Passing an empty list removes all context keywords for that class
+(so a context-required class will not match); omitted classes keep their
+shared defaults, and custom recognizers or non-overlapping built-ins are
+left untouched.
 
 ## JavaScript
 
