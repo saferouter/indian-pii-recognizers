@@ -14,7 +14,7 @@ js/
   registry/                declarative RecognizerSpec registry
   global/                  email, credit_card, phone, iban
   regions/
-    india/                 patterns, validators, 24 recognizers
+    india/                 patterns, validators, 23 recognizers
     us/                    recognizers
     singapore/             recognizers
     eu/                    dates + one directory per country

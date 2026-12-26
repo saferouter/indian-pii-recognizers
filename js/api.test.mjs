@@ -39,7 +39,7 @@ test('registry shape and metadata match the shared taxonomy', () => {
   assert.deepEqual(TAXONOMY.regions, REGIONS);
   const counts = {};
   for (const item of live) counts[item.region] = (counts[item.region] || 0) + 1;
-  assert.deepEqual(counts, { GLOBAL: 4, IN: 24, US: 8, SG: 6, EU: 11 });
+  assert.deepEqual(counts, { GLOBAL: 5, IN: 23, US: 8, SG: 6, EU: 11 });
   assert.deepEqual(
     live.map((item) => item.priority),
     live.map((item) => item.priority).slice().sort((a, b) => a - b),
@@ -71,21 +71,21 @@ test('registry shape and metadata match the shared taxonomy', () => {
 test('region, country and class filters compose', () => {
   const n = (options) => getRecognizers(options).length;
   assert.equal(n(), 53);
-  assert.equal(n({ regions: ['IN'] }), 24 + 4);
-  assert.equal(n({ regions: ['IN'], includeGlobal: false }), 24);
-  assert.equal(n({ regions: ['US'] }), 8 + 4);
-  assert.equal(n({ countries: ['US'] }), 8 + 4);
-  assert.equal(n({ regions: ['SG'] }), 6 + 4);
-  assert.equal(n({ countries: ['SG'] }), 6 + 4);
-  assert.equal(n({ regions: ['EU'] }), 11 + 4);
+  assert.equal(n({ regions: ['IN'] }), 23 + 5);
+  assert.equal(n({ regions: ['IN'], includeGlobal: false }), 23);
+  assert.equal(n({ regions: ['US'] }), 8 + 5);
+  assert.equal(n({ countries: ['US'] }), 8 + 5);
+  assert.equal(n({ regions: ['SG'] }), 6 + 5);
+  assert.equal(n({ countries: ['SG'] }), 6 + 5);
+  assert.equal(n({ regions: ['EU'] }), 11 + 5);
   assert.equal(n({ regions: ['EU'], includeGlobal: false }), 11);
-  assert.equal(n({ countries: ['DE'] }), 1 + 4);
+  assert.equal(n({ countries: ['DE'] }), 1 + 5);
   assert.equal(n({ countries: ['DE'], includeGlobal: false }), 1);
-  assert.equal(n({ countries: ['DE', 'FR'] }), 2 + 4);
-  assert.equal(n({ countries: ['IN', 'US'] }), 24 + 8 + 4);
+  assert.equal(n({ countries: ['DE', 'FR'] }), 2 + 5);
+  assert.equal(n({ countries: ['IN', 'US'] }), 23 + 8 + 5);
   // Region and country filters are a union, not an intersection.
-  assert.equal(n({ regions: ['IN'], countries: ['DE'] }), 24 + 1 + 4);
-  assert.equal(n({ regions: ['IN'], countries: ['DE'], includeGlobal: false }), 25);
+  assert.equal(n({ regions: ['IN'], countries: ['DE'] }), 23 + 1 + 5);
+  assert.equal(n({ regions: ['IN'], countries: ['DE'], includeGlobal: false }), 24);
   // Class filters intersect the selected scope and resolve aliases.
   assert.deepEqual(ids(getRecognizers({ classes: ['pan'] })), ['pan']);
   assert.deepEqual(ids(getRecognizers({ classes: ['creditcard'] })), ['credit_card']);
@@ -111,9 +111,9 @@ test('region, country and class filters compose', () => {
 test('empty selections select nothing from their dimension', () => {
   assert.deepEqual(getRecognizers({ classes: [] }), []);
   assert.deepEqual(detect('mail a@example.com PAN ABCDE1234F', { classes: [] }), []);
-  assert.deepEqual(ids(getRecognizers({ regions: [] })), ['email', 'credit_card', 'iban', 'phone']);
+  assert.deepEqual(ids(getRecognizers({ regions: [] })), ['email', 'credit_card', 'iban', 'dob', 'phone']);
   assert.deepEqual(getRecognizers({ regions: [], includeGlobal: false }), []);
-  assert.deepEqual(ids(getRecognizers({ countries: [] })), ['email', 'credit_card', 'iban', 'phone']);
+  assert.deepEqual(ids(getRecognizers({ countries: [] })), ['email', 'credit_card', 'iban', 'dob', 'phone']);
   assert.deepEqual(getRecognizers({ countries: [], includeGlobal: false }), []);
   assert.deepEqual(getRecognizers({ regions: [], countries: [], includeGlobal: false }), []);
   assert.deepEqual(classes(detect('mail a@example.com', { regions: [] })), ['email']);
@@ -122,11 +122,11 @@ test('empty selections select nothing from their dimension', () => {
 
 test('string filters, camelCase option and legacy second argument', () => {
   assert.equal(getRecognizers({ regions: 'IN' }).length, 28);
-  assert.equal(getRecognizers({ countries: 'DE' }).length, 5);
+  assert.equal(getRecognizers({ countries: 'DE' }).length, 6);
   assert.deepEqual(ids(getRecognizers({ classes: 'pan' })), ['pan']);
   assert.deepEqual(ids(getRecognizers({ classes: 'creditcard' })), ['credit_card']);
   assert.equal(getRecognizers({ countries: ['DE'], includeGlobal: false }).length, 1);
-  assert.equal(getRecognizers({ regions: 'IN', includeGlobal: false }).length, 24);
+  assert.equal(getRecognizers({ regions: 'IN', includeGlobal: false }).length, 23);
   assert.deepEqual(
     classes(detect('mail a@example.com', { regions: 'IN', includeGlobal: false })),
     []

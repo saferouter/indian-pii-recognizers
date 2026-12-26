@@ -64,6 +64,13 @@ import {
   VALIDATORS,
 } from './regions/india/validators.js';
 import { luhnValid } from './global/credit_card.js';
+import {
+  configureDob,
+  dobConfig,
+  dobDateValid,
+  parseDateOfBirth,
+  resetDobConfig,
+} from './global/dob.js';
 import { IBAN_LENGTHS, IBAN_COUNTRIES, ibanValid } from './global/iban.js';
 import { nricValid, uenValid } from './regions/singapore/recognizers.js';
 
@@ -79,8 +86,11 @@ export {
   asciiDigits,
   canonicalize,
   collapseWhitespace,
+  configureDob,
   countMatches,
   detect,
+  dobConfig,
+  dobDateValid,
   getRecognizer,
   getRecognizers,
   gstinCheckChar,
@@ -110,9 +120,11 @@ export {
   addressValid,
   nricValid,
   normalizeDigits,
+  parseDateOfBirth,
   redact,
   recognizerById,
   registerRecognizer,
+  resetDobConfig,
   selectRecognizers,
   stripWhitespace,
   uenValid,
@@ -185,6 +197,11 @@ const PUBLIC = {
   asciiDigits,
   stripWhitespace,
   collapseWhitespace,
+  configureDob,
+  dobConfig,
+  dobDateValid,
+  parseDateOfBirth,
+  resetDobConfig,
   knownRegions,
   knownCountries,
   hasKeywordMatch,

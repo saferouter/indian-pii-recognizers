@@ -192,7 +192,7 @@ export function detect(text, options) {
       pass.starts.push(start);
       pass.ends.push(end);
       const strength = spec.strengthFn ? spec.strengthFn(raw, window) : defaultStrength(spec, window);
-      const canonical = spec.canonicalizer ? String(spec.canonicalizer(raw)) : String(raw);
+      const canonicalValue = spec.canonicalizer ? spec.canonicalizer(raw) : raw;
       const result = {
         class: spec.id,
         entity_type: spec.entityType,
@@ -203,10 +203,13 @@ export function detect(text, options) {
         end,
         text: raw,
         strength,
-        validated: Boolean(spec.checksumValidated),
-        canonical,
+        validated: Boolean(spec.checksumValidated || spec.reportsValidated),
+        canonical: canonicalValue === null || canonicalValue === undefined
+          ? null
+          : String(canonicalValue),
         placeholder: spec.placeholder,
       };
+      if (spec.resultExtras) Object.assign(result, spec.resultExtras(raw));
       // Non-enumerable camelCase aliases for consumers written against the
       // pre-refactor API (Shadow AI Monitor). Object.keys / JSON show only
       // the documented contract fields.
@@ -312,5 +315,6 @@ export function canonicalize(classId, raw) {
   const spec = all.find((item) => item.id === classId)
     || all.find((item) => item.aliases.includes(classId));
   if (!spec) throw new Error(`unknown identifier class: ${classId}`);
-  return spec.canonicalizer ? String(spec.canonicalizer(raw)) : String(raw);
+  const value = spec.canonicalizer ? spec.canonicalizer(raw) : raw;
+  return value === null || value === undefined ? null : String(value);
 }

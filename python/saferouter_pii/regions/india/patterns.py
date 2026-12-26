@@ -35,7 +35,6 @@ CLASSES = (
     "llpin",
     "tan",
     "din",
-    "dob",
     "address",
     "pincode",
     "name",
@@ -170,15 +169,6 @@ REGEX = {
         r"[0-9]{3,4}(?:-|" + _WS + r")?[0-9]{3,4}"
         r"(?![A-Za-z0-9])(?![ -]?[0-9])"
     ),
-    # Date of birth: numeric DD/MM/YYYY, ISO YYYY-MM-DD, or named month.
-    "dob": re.compile(
-        r"(?<![0-9A-Za-z])(?:"
-        r"[0-3]?[0-9][/.-][0-1]?[0-9][/.-](?:19|20)[0-9]{2}"
-        r"|(?:19|20)[0-9]{2}[/.-][0-1]?[0-9][/.-][0-3]?[0-9]"
-        r"|[0-3]?[0-9]" + _WS + r"+[A-Za-z]{3,9},?" + _WS + r"+(?:19|20)[0-9]{2}"
-        r"|[A-Za-z]{3,9}" + _WS + r"+[0-3]?[0-9],?" + _WS + r"+(?:19|20)[0-9]{2}"
-        r")(?![0-9A-Za-z])"
-    ),
     # Residential address heuristic: bounded house/locality + street cue
     # + optional locality and 6-digit PIN.  Context required.
     # `(?ai)` makes case-folding ASCII-only, matching JS /i for ASCII cues;
@@ -302,10 +292,6 @@ CONTEXT_KEYWORDS = {
         "chowk", "park", "society", "layout", "extension", "cross",
         "residency", "heights", "enclave", "vihar",
     ),
-    "dob": (
-        "dob", "d.o.b", "date of birth", "birth date", "birthdate", "born",
-        "जन्म", "जन्म तिथि", "janm tithi",
-    ),
     "name": (
         "name", "full name", "customer name", "patient name", "employee name",
         "naam", "नाम", "नाव", "নাম", "નામ", "ਨਾਮ", "ନାମ", "பெயர்", "పేరు",
@@ -374,7 +360,7 @@ INVALID_FALLBACK_CONTEXT = {
 # match window. This keeps ambiguous shapes (8-digit DIN, 6-digit PIN,
 # dates, short references, names) from matching arbitrary text.
 CONTEXT_REQUIRED = frozenset(
-    ("din", "iec", "utr", "landline", "pincode", "dob", "name", "address")
+    ("din", "iec", "utr", "landline", "pincode", "name", "address")
 )
 
 PLACEHOLDERS = {
@@ -398,7 +384,6 @@ PLACEHOLDERS = {
     "tan": "<TAN>",
     "din": "<DIN>",
     "landline": "<LANDLINE>",
-    "dob": "<DATE_OF_BIRTH>",
     "address": "<ADDRESS>",
     "pincode": "<PINCODE>",
     "name": "<PERSON_NAME>",

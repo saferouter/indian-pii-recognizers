@@ -319,22 +319,24 @@ def detect(
                 strength = spec.strength_fn(raw, window)
             else:
                 strength = _default_strength(spec, raw, window)
-            found.append(
-                {
-                    "class": spec.id,
-                    "entity_type": spec.entity_type,
-                    "category": spec.category,
-                    "region": spec.region,
-                    "countries": list(spec.countries),
-                    "start": start,
-                    "end": end,
-                    "text": raw,
-                    "strength": strength,
-                    "validated": bool(spec.checksum_validated),
-                    "canonical": spec.canonical(raw),
-                    "placeholder": spec.placeholder,
-                }
-            )
+            canonical = spec.canonical(raw)
+            item = {
+                "class": spec.id,
+                "entity_type": spec.entity_type,
+                "category": spec.category,
+                "region": spec.region,
+                "countries": list(spec.countries),
+                "start": start,
+                "end": end,
+                "text": raw,
+                "strength": strength,
+                "validated": bool(spec.checksum_validated or spec.reports_validated),
+                "canonical": canonical,
+                "placeholder": spec.placeholder,
+            }
+            if spec.result_extras is not None:
+                item.update(spec.result_extras(raw))
+            found.append(item)
         if pass_starts:
             merged_starts, merged_ends = _merge_spans(
                 merged_starts, merged_ends, pass_starts, pass_ends

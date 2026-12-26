@@ -34,7 +34,7 @@ class RegistryAndFiltersTest(unittest.TestCase):
         counts = {}
         for item in live:
             counts[item["region"]] = counts.get(item["region"], 0) + 1
-        self.assertEqual(counts, {"GLOBAL": 4, "IN": 24, "US": 8, "SG": 6, "EU": 11})
+        self.assertEqual(counts, {"GLOBAL": 5, "IN": 23, "US": 8, "SG": 6, "EU": 11})
         self.assertEqual([item["priority"] for item in live], sorted(item["priority"] for item in live))
         fields = {
             "id", "entity_type", "category", "region", "countries", "sensitivity",
@@ -63,21 +63,21 @@ class RegistryAndFiltersTest(unittest.TestCase):
             return len(sp.get_recognizers(**kwargs))
 
         self.assertEqual(n(), 53)
-        self.assertEqual(n(regions=["IN"]), 24 + 4)
-        self.assertEqual(n(regions=["IN"], include_global=False), 24)
-        self.assertEqual(n(regions=["US"]), 8 + 4)
-        self.assertEqual(n(countries=["US"]), 8 + 4)
-        self.assertEqual(n(regions=["SG"]), 6 + 4)
-        self.assertEqual(n(countries=["SG"]), 6 + 4)
-        self.assertEqual(n(regions=["EU"]), 11 + 4)
+        self.assertEqual(n(regions=["IN"]), 23 + 5)
+        self.assertEqual(n(regions=["IN"], include_global=False), 23)
+        self.assertEqual(n(regions=["US"]), 8 + 5)
+        self.assertEqual(n(countries=["US"]), 8 + 5)
+        self.assertEqual(n(regions=["SG"]), 6 + 5)
+        self.assertEqual(n(countries=["SG"]), 6 + 5)
+        self.assertEqual(n(regions=["EU"]), 11 + 5)
         self.assertEqual(n(regions=["EU"], include_global=False), 11)
-        self.assertEqual(n(countries=["DE"]), 1 + 4)
+        self.assertEqual(n(countries=["DE"]), 1 + 5)
         self.assertEqual(n(countries=["DE"], include_global=False), 1)
-        self.assertEqual(n(countries=["DE", "FR"]), 2 + 4)
-        self.assertEqual(n(countries=["IN", "US"]), 24 + 8 + 4)
+        self.assertEqual(n(countries=["DE", "FR"]), 2 + 5)
+        self.assertEqual(n(countries=["IN", "US"]), 23 + 8 + 5)
         # A region and a country filter are unioned, not intersected.
-        self.assertEqual(n(regions=["IN"], countries=["DE"]), 24 + 1 + 4)
-        self.assertEqual(n(regions=["IN"], countries=["DE"], include_global=False), 25)
+        self.assertEqual(n(regions=["IN"], countries=["DE"]), 23 + 1 + 5)
+        self.assertEqual(n(regions=["IN"], countries=["DE"], include_global=False), 24)
         # Class filters intersect the scope and canonicalise aliases.
         self.assertEqual(ids(sp.get_recognizers(classes=["pan"])), ["pan"])
         self.assertEqual(ids(sp.get_recognizers(classes=["creditcard"])), ["credit_card"])
@@ -99,9 +99,9 @@ class RegistryAndFiltersTest(unittest.TestCase):
     def test_empty_filters_select_nothing_from_that_dimension(self):
         self.assertEqual(sp.get_recognizers(classes=[]), [])
         self.assertEqual(sp.detect("mail a@example.com PAN ABCDE1234F", classes=[]), [])
-        self.assertEqual(ids(sp.get_recognizers(regions=[])), ["email", "credit_card", "iban", "phone"])
+        self.assertEqual(ids(sp.get_recognizers(regions=[])), ["email", "credit_card", "iban", "dob", "phone"])
         self.assertEqual(sp.get_recognizers(regions=[], include_global=False), [])
-        self.assertEqual(ids(sp.get_recognizers(countries=[])), ["email", "credit_card", "iban", "phone"])
+        self.assertEqual(ids(sp.get_recognizers(countries=[])), ["email", "credit_card", "iban", "dob", "phone"])
         self.assertEqual(sp.get_recognizers(countries=[], include_global=False), [])
         self.assertEqual(sp.get_recognizers(regions=[], countries=[], include_global=False), [])
         self.assertEqual(
@@ -113,11 +113,11 @@ class RegistryAndFiltersTest(unittest.TestCase):
 
     def test_string_filters_and_camel_case_global_option(self):
         self.assertEqual(len(sp.get_recognizers(regions="IN")), 28)
-        self.assertEqual(len(sp.get_recognizers(countries="DE")), 5)
+        self.assertEqual(len(sp.get_recognizers(countries="DE")), 6)
         self.assertEqual(ids(sp.get_recognizers(classes="pan")), ["pan"])
         self.assertEqual(ids(sp.get_recognizers(classes="creditcard")), ["credit_card"])
         self.assertEqual(len(sp.get_recognizers(countries=["DE"], include_global=False)), 1)
-        self.assertEqual(len(sp.get_recognizers({"regions": "IN", "includeGlobal": False})), 24)
+        self.assertEqual(len(sp.get_recognizers({"regions": "IN", "includeGlobal": False})), 23)
         self.assertEqual(
             classes(sp.detect("mail a@example.com", {"regions": "IN", "includeGlobal": False})),
             [],

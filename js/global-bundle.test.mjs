@@ -24,6 +24,7 @@ test('classic global build loads offline and exposes SR', () => {
   assert.ok(classic, 'globalThis.SR was not attached');
   assert.equal(classic.CLASSES.length, 53);
   assert.ok(classic.CLASSES.includes('credit_card'));
+  assert.ok(classic.CLASSES.includes('dob'));
   assert.equal(classic.CLASSES.includes('creditcard'), false);
   assert.equal(typeof classic.detect, 'function');
   assert.equal(typeof classic.redact, 'function');

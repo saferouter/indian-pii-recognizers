@@ -394,8 +394,6 @@ def canonicalize(data_class, raw):
         return _digits(re.sub(r"^\+91", "", s))
     if data_class == "landline":
         return _landline_digits(s)
-    if data_class == "dob":
-        return collapse_whitespace(s)
     if data_class in ("name", "address"):
         return collapse_whitespace(s).lower()
     return s

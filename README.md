@@ -3,9 +3,9 @@
 `@saferouter/pii-recognizers` (JavaScript) and `saferouter-pii-recognizers`
 (Python) are a dependency-free, browser-native PII detection, validation and
 redaction library built on a country-independent core. Global recognizers
-(email, payment cards, international phone, IBAN) sit alongside modular
-country recognizers for India, the United States, Singapore and individual
-European countries.
+(email, payment cards, dates of birth, international phone, IBAN) sit
+alongside modular country recognizers for India, the United States, Singapore
+and individual European countries.
 
 The JavaScript package is the primary artifact: it is an ESM module with no
 runtime dependencies that runs in a browser page, extension, service worker
@@ -64,9 +64,9 @@ js/
   index.js                  ESM entry, named exports and globalThis.SR
   core/                     normalization, context, engine, generated taxonomy data
   registry/                 RecognizerSpec-style registry and metadata
-  global/                   email, credit_card, phone, iban
+  global/                   email, credit_card, dob, phone, iban
   regions/
-    india/                  all 24 Indian classes
+    india/                  all 23 Indian classes
     us/                     US recognizers
     singapore/              Singapore recognizers
     eu/
@@ -77,7 +77,7 @@ python/
   saferouter_pii/
     core/                   normalization, context, engine
     registry/               RecognizerSpec registry and metadata
-    global/                 email, credit_card, phone, iban
+    global/                 email, credit_card, dob, phone, iban
     regions/                india, us, singapore, eu/<country>
 shared/
   taxonomy.json             generated metadata for every recognizer
@@ -252,7 +252,7 @@ Both languages implement the same rules:
 | `countries` | List of ISO country codes that have modules (`IN`, `US`, `SG`, `BE`, `DE`, `ES`, `FI`, `FR`, `IT`, `NL`, `PL`, `PT`, `SE`). `EU` is not a country and raises an error. |
 | `regions` and `countries` together | **Union** of the selected regional/country modules (not intersection). Example: `{regions: ['IN'], countries: ['DE']}` selects India + Germany. |
 | `classes` | Intersects the selected scope; accepts canonical IDs and aliases such as `creditcard`. Unknown class names raise `ValueError` (Python) / `Error` (JavaScript). |
-| `include_global` / `includeGlobal` | Defaults to `true`. Set to `false` to exclude global recognizers (`email`, `credit_card`, `iban`, `phone`) independently of regional selection. Passing both spellings is an error. |
+| `include_global` / `includeGlobal` | Defaults to `true`. Set to `false` to exclude global recognizers (`email`, `credit_card`, `iban`, `dob`, `phone`) independently of regional selection. Passing both spellings is an error. |
 | explicitly empty `regions: []` or `countries: []` | Selects nothing from that dimension (it does **not** mean "all"). Global recognizers still remain eligible unless `include_global: false`. |
 | `classes: []` | Selects no classes at all, regardless of region/country filters. |
 
@@ -317,29 +317,85 @@ fields.
 
 ## Recognizers by region
 
-There are **53** recognizers: 4 global, 24 India, 8 US, 6 Singapore and 11
+There are **53** recognizers: 5 global, 23 India, 8 US, 6 Singapore and 11
 European (spread across 10 country modules). Metadata for every item,
 including priority, description, placeholder, aliases and flags, is in
 `shared/taxonomy.json` and returned by `getRecognizers`/`get_recognizers`.
 
-### Global (4)
+### Global (5)
 
 | Class | Example / shape | Validation |
 | --- | --- | --- |
 | `email` | `priya@example.com` | Pattern; skipped if input has no `@` |
 | `credit_card` (alias `creditcard`) | `4111 1111 1111 1111` | Luhn checksum |
 | `iban` | `DE89 3704 0044 0532 0130 00` | Mod-97 + country length for 85 listed countries; global with country applicability |
+| `dob` (alias `date_of_birth`) | `DOB 25/12/1990` | Context required; calendar-validated (leap years, month lengths); ambiguous day/month order preserved — see [Dates of birth](#dates-of-birth) |
 | `phone` | `+44 20 7946 0958` | E.164-style `+` international shape; 7–15 digits |
 
-### India (24)
+### Dates of birth
+
+`dob` is a global recognizer: date formats, ordering conventions and labels
+vary by country and language, so detection is context-gated rather than
+country-specific. It supports `DD/MM/YYYY`, `MM/DD/YYYY`, `YYYY/MM/DD`,
+`DD-MM-YYYY`, `MM-DD-YYYY`, `YYYY-MM-DD`, `DD.MM.YYYY`, `YYYY.MM.DD`,
+`DD Month YYYY`, `Month DD, YYYY`, `Month DD YYYY`, `DD-MMM-YYYY`,
+`MMM DD, YYYY`, common abbreviated month forms and month names in English,
+Hindi, German, French, Spanish, Italian, Portuguese, Dutch and Polish.
+Two-digit years and dates without a year are not matched.
+
+Detection rules:
+
+- **Context required.** A valid-looking date is never reported as a DOB by
+  itself; an explicit label must be within the shared context window: `DOB`,
+  `D.O.B.`, `Date of Birth`, `Birth Date`, `Born`, `जन्म तिथि`, `जन्म तारीख`
+  and further European equivalents. Explicit labels yield
+  `strength: "strong"`; generic ones (`born`, `जन्म`, ...) yield `"weak"`.
+- **Ambiguity is preserved.** Dates such as `04/05/1990` where both
+  `DD/MM` and `MM/DD` readings are valid get `date_ambiguous: true`,
+  `date_format: "DD/MM/YYYY|MM/DD/YYYY"` and **no canonical value**
+  (`canonical: null`); the original text and offsets are always kept.
+  Values over 12 resolve the ordering (`13/05/1990` is day-first,
+  `05/13/1990` month-first); equal day/month is unambiguous.
+- **Transaction labels are excluded.** The nearest *preceding* label names
+  the date, so dates after `Invoice date`, `Transaction date`, `Booking`,
+  `Expiry`, `Valid until`, `Issued on`, `Appointment`, `Employment`, ...
+  are never classified as DOB even when a DOB label appears elsewhere in the
+  window.
+- **Calendar validation.** Month lengths and leap years are checked
+  (`29/02/1992` passes, `29/02/1991` and `31/04/1990` do not); matches are
+  reported with `validated: true`.
+- **Future dates.** A DOB cannot be in the future; historical dates are
+  valid. Both defaults are configurable.
+- **Configurable locale and plausibility.** `configureDob({...})` (JS) /
+  `configure_dob({...})` (Python) accepts:
+  - `dayFirst` / `day_first`: `null` (default, ambiguity-preserving), `true`
+    (prefer day-first) or `false` (prefer month-first) — for callers who
+    know the document locale;
+  - `minAge`/`maxAge` or `min_age`/`max_age`: optional age plausibility
+    bounds in years (default: none — no global age range is imposed);
+  - `allowFuture` / `allow_future`: accept future dates (default `false`);
+  - `now`: reference "today" (`{ year, month, day }` object in JS,
+    `datetime.date` in Python) for deterministic behaviour.
+  `dobConfig()`/`dob_config()` reads the configuration,
+  `resetDobConfig()`/`reset_dob_config()` restores defaults, and
+  `parseDateOfBirth`/`parse_date_of_birth` exposes the structured
+  interpretation.
+
+DOB matches additionally carry `original` (the digit-normalised source
+text), `date_format` and `date_ambiguous`. Unicode decimal digits are
+normalised as everywhere else, so `जन्म तिथि १५/०८/१९९०` matches with the
+same offsets as its ASCII form.
+
+### India (23)
 
 `aadhaar` (Verhoeff), `gstin` (mod-36), `iec` (context), `pan`, `abha_address`,
 `upi`, `landline` (context), `mobile91`, `mobile`, `abha`, `ifsc`, `passport`,
-`voter_id`, `driving_licence`, `cin`, `llpin`, `tan`, `din` (context), `dob`
-(context, valid calendar date), `address` (context, heuristic), `pincode`
-(context), `name` (context, heuristic), `utr` (context), `bank`. Priorities
-are preserved from the legacy implementation; `bank` is the lowest Indian
-layer so narrower accepted shapes win overlap claiming.
+`voter_id`, `driving_licence`, `cin`, `llpin`, `tan`, `din` (context),
+`address` (context, heuristic), `pincode` (context), `name` (context,
+heuristic), `utr` (context), `bank`. Priorities are preserved from the legacy
+implementation; `bank` is the lowest Indian layer so narrower accepted shapes
+win overlap claiming. Dates of birth moved to the global layer (`dob`
+above), which also covers Hindi labels.
 
 ### United States (8)
 

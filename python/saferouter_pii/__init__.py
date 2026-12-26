@@ -37,6 +37,13 @@ from .core.normalization import (  # noqa: E402
     normalize_digits as _normalize_digits,
     strip_whitespace,
 )
+# ``global`` is a Python keyword, so the DOB helpers are imported dynamically.
+_dob_module = _importlib.import_module(__name__ + ".global.dob")
+configure_dob = _dob_module.configure_dob
+dob_config = _dob_module.dob_config
+dob_date_valid = _dob_module.dob_date_valid
+parse_date_of_birth = _dob_module.parse_date_of_birth
+reset_dob_config = _dob_module.reset_dob_config
 
 
 def all_recognizers():
@@ -82,15 +89,20 @@ __all__ = [
     "ascii_digits",
     "canonicalize",
     "collapse_whitespace",
+    "configure_dob",
     "count_matches",
     "detect",
+    "dob_config",
+    "dob_date_valid",
     "get_recognizer",
     "get_recognizers",
     "known_countries",
     "known_regions",
     "normalize_digits",
+    "parse_date_of_birth",
     "redact",
     "register_recognizer",
+    "reset_dob_config",
     "select_recognizers",
     "strip_whitespace",
 ]

@@ -51,6 +51,12 @@ export function registerRecognizer(spec) {
     disqualifiedIf: spec.disqualifiedIf || null,
     validator: spec.validator || null,
     canonicalizer: spec.canonicalizer || null,
+    // Optional hook returning extra date-specific (or similar) metadata for
+    // each match; merged into the result contract by the engine.
+    resultExtras: spec.resultExtras || null,
+    // Non-checksum validators may still vouch for the match (e.g. calendar
+    // validation for dates); such classes report validated: true.
+    reportsValidated: Boolean(spec.reportsValidated),
     strengthFn: spec.strengthFn || null,
     requiresAt: Boolean(spec.requiresAt),
     isBusinessIdentifier: Boolean(spec.isBusinessIdentifier),

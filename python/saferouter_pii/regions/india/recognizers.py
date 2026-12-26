@@ -40,7 +40,6 @@ _INDIA_SPECS = (
     ("llpin", "IN_LLPIN", "tax_business", "medium", 250, "LLP Identification Number (MCA)"),
     ("tan", "IN_TAN", "tax_business", "medium", 260, "Tax Deduction and Collection Account Number"),
     ("din", "IN_DIN", "tax_business", "medium", 270, "Director Identification Number (context required)"),
-    ("dob", "IN_DOB", "personal", "high", 280, "Date of birth (context required)"),
     ("address", "IN_ADDRESS", "personal", "high", 290, "Indian residential address (heuristic, context required)"),
     ("pincode", "IN_PINCODE", "personal", "low", 300, "Indian postal PIN code (context required)"),
     ("name", "IN_NAME", "personal", "medium", 310, "Indian person name (heuristic, context required)"),
@@ -66,7 +65,6 @@ _VALIDATORS = {
     "utr": _v.utr_valid,
     "landline": _v.landline_valid,
     "pincode": _v.pincode_valid,
-    "dob": _v.dob_valid,
     "name": _v.name_valid,
     "address": _v.address_valid,
 }

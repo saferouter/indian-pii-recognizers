@@ -4,7 +4,7 @@
 export const CLASSES = Object.freeze([
   'aadhaar', 'gstin', 'iec', 'pan', 'abha_address', 'upi', 'landline',
   'mobile91', 'mobile', 'abha', 'ifsc', 'passport', 'voter_id',
-  'driving_licence', 'cin', 'llpin', 'tan', 'din', 'dob', 'address',
+  'driving_licence', 'cin', 'llpin', 'tan', 'din', 'address',
   'pincode', 'name', 'utr', 'bank',
 ]);
 
@@ -50,7 +50,6 @@ export const REGEX_SOURCE = Object.freeze({
   llpin: '(?<![A-Za-z0-9])[A-Za-z]{3}-[0-9]{4}(?![A-Za-z0-9])',
   tan: '(?<![A-Za-z0-9])[A-Za-z]{4}[0-9]{5}[A-Za-z](?![A-Za-z0-9])',
   din: '(?<![A-Za-z0-9])[0-9]{8}(?![A-Za-z0-9])(?![ -]?[0-9])',
-  dob: '(?<![0-9A-Za-z])(?:[0-3]?[0-9][/.-][0-1]?[0-9][/.-](?:19|20)[0-9]{2}|(?:19|20)[0-9]{2}[/.-][0-1]?[0-9][/.-][0-3]?[0-9]|[0-3]?[0-9]\\s+[A-Za-z]{3,9},?\\s+(?:19|20)[0-9]{2}|[A-Za-z]{3,9}\\s+[0-3]?[0-9],?\\s+(?:19|20)[0-9]{2})(?![0-9A-Za-z])',
   address:
     '(?<![A-Za-z0-9])' +
     '(?:(?:(?:Flat|House|Plot|Door|Shop|Unit|Apt|Apartment)[ \\t]+)?' +
@@ -96,7 +95,6 @@ export const CONTEXT_KEYWORDS = Object.freeze({
   utr: ['utr', 'unique transaction reference', 'transaction reference', 'transaction ref', 'neft reference', 'rtgs reference', 'rrn', 'bank reference'],
   landline: ['landline', 'tel', 'telephone', 'phone', 'std', 'landline number', 'office number'],
   pincode: ['pin', 'pincode', 'pin code', 'postal code', 'post code', 'zip', 'zip code', 'address', 'pata', 'पता', 'road', 'rd', 'street', 'st', 'lane', 'nagar', 'colony', 'sector', 'phase', 'block', 'village', 'tehsil', 'district', 'taluk', 'apartment', 'apartments', 'flat', 'flats', 'building', 'marg', 'chowk', 'park', 'society', 'layout', 'extension', 'cross', 'residency', 'heights', 'enclave', 'vihar'],
-  dob: ['dob', 'd.o.b', 'date of birth', 'birth date', 'birthdate', 'born', 'जन्म', 'जन्म तिथि', 'janm tithi'],
   name: ['name', 'full name', 'customer name', 'patient name', 'employee name', 'naam', 'नाम', 'नाव', 'নাম', 'નામ', 'ਨਾਮ', 'ନାମ', 'பெயர்', 'పేరు', 'ಹೆಸರು', 'പേര്', 'പേര്\u200d', 'mr', 'mrs', 'ms', 'miss', 'dr', 'shri', 'smt', 'sri', 'kumari', 'prof'],
   address: ['address', 'addr', 'residence', 'residential', 'mailing address', 'home address', 'permanent address', 'correspondence address', 'pata', 'पता', 'निवास'],
 });
@@ -109,7 +107,7 @@ export const NEGATIVE_CONTEXT = Object.freeze({
 });
 
 export const CONTEXT_REQUIRED = Object.freeze([
-  'din', 'iec', 'utr', 'landline', 'pincode', 'dob', 'name', 'address',
+  'din', 'iec', 'utr', 'landline', 'pincode', 'name', 'address',
 ]);
 
 export const DOCUMENTATION_CONTEXT = Object.freeze({
@@ -142,7 +140,6 @@ export const PLACEHOLDERS = Object.freeze({
   tan: '<TAN>',
   din: '<DIN>',
   landline: '<LANDLINE>',
-  dob: '<DATE_OF_BIRTH>',
   address: '<ADDRESS>',
   pincode: '<PINCODE>',
   name: '<PERSON_NAME>',

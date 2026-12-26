@@ -194,7 +194,6 @@ export const canonicalize = (classId, raw) => {
   }
   if (classId === 'mobile91') return asciiDigits(s.replace(/^\+91/, ''));
   if (classId === 'landline') return landlineDigits(s);
-  if (classId === 'dob') return collapseWhitespace(s);
   if (['name', 'address'].includes(classId)) return collapseWhitespace(s).toLowerCase();
   return s;
 };
@@ -217,7 +216,6 @@ export const VALIDATORS = Object.freeze({
   utr: utrValid,
   landline: landlineValid,
   pincode: pincodeValid,
-  dob: dobValid,
   name: nameValid,
   address: addressValid,
 });

@@ -187,8 +187,8 @@ collector or read the packaged taxonomy; update when recognizers change):
 
 | Dashboard bucket | Canonical classes |
 | --- | --- |
-| Global | `email`, `credit_card`, `iban`, `phone` |
-| India (`IN`) | `aadhaar`, `gstin`, `iec`, `pan`, `abha_address`, `upi`, `landline`, `mobile91`, `mobile`, `abha`, `ifsc`, `passport`, `voter_id`, `driving_licence`, `cin`, `llpin`, `tan`, `din`, `dob`, `address`, `pincode`, `name`, `utr`, `bank` |
+| Global | `email`, `credit_card`, `dob`, `iban`, `phone` |
+| India (`IN`) | `aadhaar`, `gstin`, `iec`, `pan`, `abha_address`, `upi`, `landline`, `mobile91`, `mobile`, `abha`, `ifsc`, `passport`, `voter_id`, `driving_licence`, `cin`, `llpin`, `tan`, `din`, `address`, `pincode`, `name`, `utr`, `bank` |
 | United States (`US`) | `ssn`, `itin`, `ein`, `us_passport`, `us_drivers_license`, `us_routing_number`, `us_bank_account`, `us_phone` |
 | Singapore (`SG`) | `nric`, `fin`, `uen`, `sg_phone`, `sg_passport`, `sg_bank_account` |
 | EU — Germany | `steuer_id` |

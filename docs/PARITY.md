@@ -32,8 +32,8 @@ The combined registry has 53 recognizers:
 
 | Region | Count | Scope |
 | --- | ---: | --- |
-| `GLOBAL` | 4 | `email`, `credit_card`, `iban`, `phone` |
-| `IN` | 24 | preserved Indian recognizers |
+| `GLOBAL` | 5 | `email`, `credit_card`, `iban`, `dob`, `phone` |
+| `IN` | 23 | preserved Indian recognizers (dates of birth are global now) |
 | `US` | 8 | SSN, ITIN, EIN, passport, driver's licence, routing number, bank account, phone |
 | `SG` | 6 | NRIC, FIN, UEN, phone, passport, bank account |
 | `EU` | 11 | per-country modules for DE, FR, IT, ES (DNI + NIE), NL, PL, FI, PT, BE, SE |
@@ -55,7 +55,7 @@ Both languages resolve filters identically:
   (such as `creditcard` → `credit_card`) resolve to canonical IDs. Unknown
   class names raise `ValueError` (Python) / `Error` (JavaScript); non-iterable
   values raise `TypeError`.
-- `includeGlobal: false` / `include_global=False` excludes the four global
+- `includeGlobal: false` / `include_global=False` excludes the five global
   recognizers independently of regional selection. Supplying both camelCase
   and snake_case spellings together is an error.
 - Explicitly empty `regions: []`, `countries: []`, or `classes: []` selects
@@ -200,6 +200,7 @@ These are interface/runtime differences, not detection-rule differences.
 | Redaction | `redact(text, placeholder=None, *, options=None, regions=None, ...)` | `redact(text, placeholder, options)` with options-aware second argument |
 | Result object | `Match(dict)` with mapping keys and attribute aliases (`data_class`, `entity_type`, `type`, and any key through `__getattr__`) | Plain mutable object with contract fields plus non-enumerable `dataClass`/`entityType` getters |
 | Counts object | snake_case keys only (`counts`, `total`, `strong_counts`, `strong_total`) | camelCase keys plus snake_case count aliases |
+| DOB configuration | `configure_dob`, `dob_config`, `reset_dob_config`, `parse_date_of_birth`, `dob_date_valid` | `configureDob`, `dobConfig`, `resetDobConfig`, `parseDateOfBirth`, `dobDateValid` (named exports and on `SR`) |
 | Registry metadata | `get_recognizers()` returns list of metadata dicts; `get_recognizer(id)` returns one dict or raises `KeyError`; `RecognizerSpec` dataclasses are exposed in `saferouter_pii.registry` | `getRecognizers()`/`getRecognizer(id)` return metadata objects (throw `Error`); `RECOGNIZERS`, `recognizerById`, `registerRecognizer` are exported |
 | Metadata aliases | `id`, `entity_type`, `category`, `context_required`, `checksum_validated`, `requires_at`, `is_business_identifier`, `aliases`, ... | Same taxonomy via `taxonomy.json`; legacy `SR.RECOGNIZERS` entries include camelCase and snake_case aliases and fresh regex clones per access |
 | Browser/global namespace | None; import the package | Importing `js/index.js` also attaches the compatibility namespace to `globalThis.SR`; `js/pii-recognizers.global.js` is the committed classic IIFE build for `<script>`/`require` consumers |

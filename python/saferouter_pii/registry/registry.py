@@ -6,7 +6,7 @@ registering more recognizers, never changing the core engine.
 """
 
 from dataclasses import dataclass, field
-from typing import Any, Callable, Optional, Tuple
+from typing import Any, Callable, Dict, Optional, Tuple
 
 
 @dataclass(frozen=True)
@@ -37,6 +37,12 @@ class RecognizerSpec:
     requires_at: bool = False
     is_business_identifier: bool = False
     aliases: Tuple[str, ...] = ()
+    # Optional hook returning extra date-specific (or similar) metadata for
+    # each match; merged into the result contract by the engine.
+    result_extras: Optional[Callable[[str], Dict[str, Any]]] = None
+    # Non-checksum validators may still vouch for the match (e.g. calendar
+    # validation for dates); such classes report validated=True.
+    reports_validated: bool = False
 
     def validate(self, raw):
         if self.validator is None:
@@ -46,7 +52,8 @@ class RecognizerSpec:
     def canonical(self, raw):
         if self.canonicalizer is None:
             return str(raw)
-        return str(self.canonicalizer(raw))
+        value = self.canonicalizer(raw)
+        return None if value is None else str(value)
 
     def metadata(self):
         """Public, JSON-serialisable taxonomy metadata."""

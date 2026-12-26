@@ -152,9 +152,9 @@ class TaxonomyTest(unittest.TestCase):
             self.assertEqual(recorded, current)
         self.assertEqual(
             [item["id"] for item in live if item["region"] == "GLOBAL"],
-            ["email", "credit_card", "iban", "phone"],
+            ["email", "credit_card", "iban", "dob", "phone"],
         )
-        self.assertEqual(len([i for i in live if i["region"] == "IN"]), 24)
+        self.assertEqual(len([i for i in live if i["region"] == "IN"]), 23)
         self.assertEqual(len([i for i in live if i["region"] == "US"]), 8)
         self.assertEqual(len([i for i in live if i["region"] == "SG"]), 6)
         self.assertEqual(len([i for i in live if i["region"] == "EU"]), 11)

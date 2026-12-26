@@ -31,6 +31,47 @@ NEW_CASES = [
     ("+44 20 7946 0958", None),
     ("phone +44 20 7946 0958", None),
     ("+44 20", {"classes": ["phone"]}),
+    # Global date of birth: formats, ambiguity, context and negatives
+    ("DOB 25/12/1990", None),
+    ("Date of birth: 12/25/1990", None),
+    ("born 1990-12-25", None),
+    ("DOB 1990/12/25", None),
+    ("DOB 25-12-1990", None),
+    ("DOB 12-25-1990", None),
+    ("DOB 25.12.1990", None),
+    ("DOB 1990.12.25", None),
+    ("DOB 25 December 1990", None),
+    ("DOB December 25, 1990", None),
+    ("DOB December 25 1990", None),
+    ("DOB 25-Dec-1990", None),
+    ("DOB Dec 25, 1990", None),
+    ("DOB 25 Dec 1990", None),
+    ("DOB Dec 25 1990", None),
+    ("DOB 25 décembre 1990", None),
+    ("DOB 25. Dezember 1990", None),
+    ("DOB 25 gennaio 1990", None),
+    ("DOB 25 दिसंबर 1990", None),
+    ("DOB 15 agosto 1990", None),
+    ("DOB 25 grudnia 1990", None),
+    ("DOB 04/05/1990", None),
+    ("DOB 05/05/1990", None),
+    ("DOB 13/05/1990", None),
+    ("DOB 05/13/1990", None),
+    ("DOB 29/02/1992", None),
+    ("DOB 29/02/1991", None),
+    ("DOB 31/02/1990", None),
+    ("DOB 25/12/90", None),
+    ("DOB 25/12", None),
+    ("DOB 25 December", None),
+    ("25/12/1990", {"classes": ["dob"]}),
+    ("Invoice date: 25/12/1990", None),
+    ("Transaction date: 25/12/1990", None),
+    ("Expiry 25/12/1990", None),
+    ("Issued on 25/12/1990", None),
+    ("DOB: 25/12/1990. Expiry date: 04/05/1990", None),
+    ("जन्म तिथि 15/08/1990", None),
+    ("जन्म २५/१२/१९९०", None),
+    ("janm tithi 15 August 1990", None),
     # Additional second positives for classes with a narrow shape.
     ("GSTIN 29AABCU9603R1ZJ", {"regions": ["IN"], "include_global": False}),
     ("ABHA address 12345678901234@sbx", {"regions": ["IN"], "include_global": False}),
@@ -151,8 +192,9 @@ NEW_CASES = [
 
 def describe(text, options=None):
     found = sp.detect(text, options)
-    matches = [
-        {
+    matches = []
+    for item in found:
+        match = {
             "class": item["class"],
             "entity_type": item["entity_type"],
             "category": item["category"],
@@ -166,8 +208,9 @@ def describe(text, options=None):
             "canonical": item["canonical"],
             "placeholder": item["placeholder"],
         }
-        for item in found
-    ]
+        # Recognizer-specific extras (e.g. the DOB date metadata) are covered
+        # by dedicated class suites; vectors keep the shared field contract.
+        matches.append(match)
     vector = {
         "text": text,
         "classes": sorted({m["class"] for m in matches}),

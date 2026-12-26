@@ -55,6 +55,12 @@
       disqualifiedIf: spec.disqualifiedIf || null,
       validator: spec.validator || null,
       canonicalizer: spec.canonicalizer || null,
+      // Optional hook returning extra date-specific (or similar) metadata for
+      // each match; merged into the result contract by the engine.
+      resultExtras: spec.resultExtras || null,
+      // Non-checksum validators may still vouch for the match (e.g. calendar
+      // validation for dates); such classes report validated: true.
+      reportsValidated: Boolean(spec.reportsValidated),
       strengthFn: spec.strengthFn || null,
       requiresAt: Boolean(spec.requiresAt),
       isBusinessIdentifier: Boolean(spec.isBusinessIdentifier),
@@ -185,6 +191,605 @@
     validator: luhnValid,
     canonicalizer: asciiDigits
   });
+
+  // js/core/context.js
+  var CONTEXT_WINDOW = 40;
+  var NEGATIVE_CONTEXT_LOOKBEHIND = 64;
+  var BOUNDARY = "A-Za-z0-9_\\u0900-\\u0D7F";
+  var HAS_LETTER = /[A-Za-z\u0900-\u0D7F]/;
+  var escapeRegex = (part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  function compileContextKeywords(words) {
+    if (typeof words === "string" || typeof words[Symbol.iterator] !== "function") {
+      throw new TypeError("context keywords must be an iterable of strings, not a string");
+    }
+    const normalized = Array.from(words, (word) => {
+      if (typeof word !== "string") throw new TypeError("context keywords must be strings");
+      const value = collapseWhitespace(word);
+      if (!value) throw new RangeError("context keywords must be non-empty strings");
+      return value;
+    });
+    return normalized.map((word) => {
+      const body = word.split(" ").map(escapeRegex).join("\\s+");
+      return new RegExp(`(?<![${BOUNDARY}])${body}(?![${BOUNDARY}])`, "i");
+    });
+  }
+  var CACHE = /* @__PURE__ */ new Map();
+  function compiled(words) {
+    const key = JSON.stringify(words);
+    if (!CACHE.has(key)) CACHE.set(key, compileContextKeywords(words));
+    return CACHE.get(key);
+  }
+  function hasKeywordMatch(words, window) {
+    if (!window || !HAS_LETTER.test(window)) return false;
+    if (!words || words.length === 0) return false;
+    for (const re of compiled(Array.from(words))) {
+      if (re.test(window)) return true;
+    }
+    return false;
+  }
+
+  // js/global/dob.js
+  var WS_INNER = " \\t\\n\\r\\f\\v\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff";
+  var WS = `[${WS_INNER}]`;
+  var DATE_SEP = `[${WS_INNER}.\\-]`;
+  var BOUNDARY2 = "0-9A-Za-z\\u00c0-\\u024f\\u1e00-\\u1eff\\u0900-\\u097f";
+  var MONTHS = {
+    // English full and abbreviated names.
+    january: 1,
+    february: 2,
+    march: 3,
+    april: 4,
+    may: 5,
+    june: 6,
+    july: 7,
+    august: 8,
+    september: 9,
+    october: 10,
+    november: 11,
+    december: 12,
+    jan: 1,
+    feb: 2,
+    mar: 3,
+    apr: 4,
+    jun: 6,
+    jul: 7,
+    aug: 8,
+    sep: 9,
+    sept: 9,
+    oct: 10,
+    nov: 11,
+    dec: 12,
+    // Hindi (Devanagari) month names.
+    "\u091C\u0928\u0935\u0930\u0940": 1,
+    "\u092B\u0930\u0935\u0930\u0940": 2,
+    "\u092B\u093C\u0930\u0935\u0930\u0940": 2,
+    "\u092E\u093E\u0930\u094D\u091A": 3,
+    "\u0905\u092A\u094D\u0930\u0948\u0932": 4,
+    "\u092E\u0908": 5,
+    "\u091C\u0942\u0928": 6,
+    "\u091C\u0941\u0932\u093E\u0908": 7,
+    "\u0905\u0917\u0938\u094D\u0924": 8,
+    "\u0938\u093F\u0924\u0902\u092C\u0930": 9,
+    "\u0938\u093F\u0924\u092E\u094D\u092C\u0930": 9,
+    "\u0905\u0915\u094D\u091F\u0942\u092C\u0930": 10,
+    "\u0905\u0915\u094D\u0924\u0942\u092C\u0930": 10,
+    "\u0928\u0935\u0902\u092C\u0930": 11,
+    "\u0928\u0935\u092E\u094D\u092C\u0930": 11,
+    "\u0926\u093F\u0938\u0902\u092C\u0930": 12,
+    "\u0926\u093F\u0938\u092E\u094D\u092C\u0930": 12,
+    // German.
+    januar: 1,
+    februar: 2,
+    "m\xE4rz": 3,
+    mai: 5,
+    juni: 6,
+    juli: 7,
+    oktober: 10,
+    dezember: 12,
+    "m\xE4r": 3,
+    okt: 10,
+    dez: 12,
+    // French.
+    janvier: 1,
+    "f\xE9vrier": 2,
+    avril: 4,
+    juin: 6,
+    juillet: 7,
+    mars: 3,
+    "ao\xFBt": 8,
+    septembre: 9,
+    octobre: 10,
+    "d\xE9cembre": 12,
+    janv: 1,
+    "f\xE9vr": 2,
+    avr: 4,
+    juil: 7,
+    "d\xE9c": 12,
+    // Spanish.
+    enero: 1,
+    febrero: 2,
+    marzo: 3,
+    abril: 4,
+    mayo: 5,
+    junio: 6,
+    julio: 7,
+    agosto: 8,
+    septiembre: 9,
+    octubre: 10,
+    noviembre: 11,
+    diciembre: 12,
+    ene: 1,
+    abr: 4,
+    // Italian.
+    gennaio: 1,
+    febbraio: 2,
+    marzo: 3,
+    aprile: 4,
+    maggio: 5,
+    giugno: 6,
+    luglio: 7,
+    agosto: 8,
+    settembre: 9,
+    ottobre: 10,
+    novembre: 11,
+    dicembre: 12,
+    gen: 1,
+    // Portuguese.
+    janeiro: 1,
+    fevereiro: 2,
+    "mar\xE7o": 3,
+    abril: 4,
+    maio: 5,
+    junho: 6,
+    julho: 7,
+    agosto: 8,
+    setembro: 9,
+    outubro: 10,
+    novembro: 11,
+    dezembro: 12,
+    // Dutch.
+    januari: 1,
+    februari: 2,
+    maart: 3,
+    mei: 5,
+    augustus: 8,
+    mrt: 3,
+    // Polish (genitive forms used in dates, plus common abbreviations).
+    stycznia: 1,
+    lutego: 2,
+    marca: 3,
+    kwietnia: 4,
+    maja: 5,
+    czerwca: 6,
+    lipca: 7,
+    sierpnia: 8,
+    "wrze\u015Bnia": 9,
+    "pa\u017Adziernika": 10,
+    listopada: 11,
+    grudnia: 12,
+    sty: 1,
+    lut: 2,
+    kwi: 4,
+    cze: 6,
+    sie: 8,
+    wrz: 9,
+    "pa\u017A": 10,
+    lis: 11,
+    gru: 12
+  };
+  var EXTRA_ABBREVIATIONS = /* @__PURE__ */ new Set([
+    "sept",
+    "janv",
+    "f\xE9vr",
+    "avr",
+    "juil",
+    "d\xE9c"
+  ]);
+  var MONTH_NAMES = Object.keys(MONTHS).sort(
+    (a, b) => b.length - a.length || a.localeCompare(b)
+  );
+  var MONTH_ALT = MONTH_NAMES.map(escapeRe).join("|");
+  var NUMERIC_SOURCE = `[0-9]{4}([./\\-])[0-9]{1,2}\\1[0-9]{1,2}|[0-9]{1,2}([./\\-])[0-9]{1,2}\\2[0-9]{4}`;
+  var DAY_FIRST_SOURCE = `[0-9]{1,2}${DATE_SEP}+(${MONTH_ALT})(?:${DATE_SEP}+|,${WS}?)[0-9]{4}`;
+  var MONTH_FIRST_SOURCE = `(${MONTH_ALT})\\.?${WS}[0-9]{1,2},?${WS}[0-9]{4}`;
+  var DOB_RE = new RegExp(
+    `(?<![${BOUNDARY2}])(?:${NUMERIC_SOURCE}|${DAY_FIRST_SOURCE}|${MONTH_FIRST_SOURCE})(?![${BOUNDARY2}])`,
+    "i"
+  );
+  var NUMERIC_YEAR_FIRST_RE = new RegExp(`^([0-9]{4})([./\\-])([0-9]{1,2})\\2([0-9]{1,2})$`);
+  var NUMERIC_DAY_MONTH_RE = new RegExp(`^([0-9]{1,2})([./\\-])([0-9]{1,2})\\2([0-9]{4})$`);
+  var DEFAULT_CONFIG = Object.freeze({
+    // null = resolve day/month ordering by context and ambiguity rules only;
+    // true = prefer day-first (DD/MM), false = prefer month-first (MM/DD).
+    dayFirst: null,
+    // A date of birth cannot lie in the future; set true to allow one.
+    allowFuture: false,
+    // Optional age plausibility bounds in years (null = disabled). Historical
+    // dates stay valid by default; pass bounds matching the use case.
+    minAge: null,
+    maxAge: null,
+    // Optional reference "today" as { year, month, day } (deterministic tests).
+    now: null
+  });
+  var CONFIG_KEYS = new Set(Object.keys(DEFAULT_CONFIG));
+  var config = DEFAULT_CONFIG;
+  function sanitizeConfig(options) {
+    const clean = {};
+    if (options === void 0 || options === null) return clean;
+    if (typeof options !== "object" || Array.isArray(options)) {
+      throw new TypeError("DOB configuration must be an object");
+    }
+    for (const key of Object.keys(options)) {
+      if (!CONFIG_KEYS.has(key)) {
+        throw new TypeError(`unknown DOB configuration key: ${key}`);
+      }
+      const value = options[key];
+      if (key === "dayFirst") {
+        if (value !== null && typeof value !== "boolean" && value !== void 0) {
+          throw new TypeError("DOB dayFirst must be null, true or false");
+        }
+      } else if (key === "allowFuture") {
+        if (typeof value !== "boolean") {
+          throw new TypeError("DOB allowFuture must be a boolean");
+        }
+      } else if (key === "minAge" || key === "maxAge") {
+        if (value !== null && (typeof value !== "number" || value < 0 || !Number.isInteger(value))) {
+          throw new TypeError(`DOB ${key} must be null or a non-negative integer`);
+        }
+      } else if (key === "now") {
+        if (value !== null && !isCalendarDate(value)) {
+          throw new TypeError("DOB now must be null or { year, month, day }");
+        }
+      }
+      clean[key] = value;
+    }
+    return clean;
+  }
+  function configureDob(options = {}) {
+    config = Object.freeze({ ...DEFAULT_CONFIG, ...sanitizeConfig(options) });
+    return config;
+  }
+  function resetDobConfig() {
+    config = DEFAULT_CONFIG;
+    return config;
+  }
+  function dobConfig() {
+    return config;
+  }
+  function resolveConfig(options) {
+    if (options === void 0 || options === null) return config;
+    return { ...config, ...sanitizeConfig(options) };
+  }
+  function isLeapYear(year) {
+    return year % 4 === 0 && year % 100 !== 0 || year % 400 === 0;
+  }
+  function daysInMonth(year, month) {
+    if (month === 2) return isLeapYear(year) ? 29 : 28;
+    return [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
+  }
+  function isCalendarDate(value) {
+    return value !== null && typeof value === "object" && !Array.isArray(value) && Number.isInteger(value.year) && value.year >= 1 && value.year <= 9999 && Number.isInteger(value.month) && value.month >= 1 && value.month <= 12 && Number.isInteger(value.day) && value.day >= 1 && value.day <= daysInMonth(value.year, value.month);
+  }
+  function calendarValid(year, month, day) {
+    if (!Number.isInteger(year) || year < 1 || year > 9999) return false;
+    if (!Number.isInteger(month) || month < 1 || month > 12) return false;
+    if (!Number.isInteger(day) || day < 1) return false;
+    return day <= daysInMonth(year, month);
+  }
+  function defaultNow() {
+    const t = /* @__PURE__ */ new Date();
+    return { year: t.getUTCFullYear(), month: t.getUTCMonth() + 1, day: t.getUTCDate() };
+  }
+  function resolveNow(cfg) {
+    return cfg.now || defaultNow();
+  }
+  function fullYearsAt(date, now) {
+    let age = now.year - date.year;
+    if (now.month < date.month || now.month === date.month && now.day < date.day) {
+      age -= 1;
+    }
+    return age;
+  }
+  function isFuture(date, now) {
+    return date.year > now.year || date.year === now.year && (date.month > now.month || date.month === now.month && date.day > now.day);
+  }
+  function monthFromToken(token) {
+    if (!token) return null;
+    return MONTHS[token.toLowerCase()] ?? null;
+  }
+  function isAbbrevToken(token) {
+    return token.length <= 3 || EXTRA_ABBREVIATIONS.has(token);
+  }
+  function resolveNumeric(year, first, second, sep, yearFirst, cfg) {
+    let candidates;
+    if (yearFirst) {
+      candidates = [
+        { day: second, month: first, format: `YYYY${sep}MM${sep}DD` },
+        { day: first, month: second, format: `YYYY${sep}DD${sep}MM` }
+      ];
+    } else if (cfg.dayFirst === false) {
+      candidates = [
+        { day: second, month: first, format: `MM${sep}DD${sep}YYYY` },
+        { day: first, month: second, format: `DD${sep}MM${sep}YYYY` }
+      ];
+    } else {
+      candidates = [
+        { day: first, month: second, format: `DD${sep}MM${sep}YYYY` },
+        { day: second, month: first, format: `MM${sep}DD${sep}YYYY` }
+      ];
+    }
+    if (cfg.dayFirst === null && !yearFirst && first >= 1 && first <= 12 && second >= 1 && second <= 12 && first !== second) {
+      return {
+        year,
+        first,
+        second,
+        day: null,
+        month: null,
+        ambiguous: true,
+        format: `DD${sep}MM${sep}YYYY|MM${sep}DD${sep}YYYY`
+      };
+    }
+    for (const candidate of candidates) {
+      if (calendarValid(year, candidate.month, candidate.day)) {
+        return { year, first, second, ...candidate, ambiguous: false };
+      }
+    }
+    return null;
+  }
+  function parseDateOfBirth(raw, options) {
+    const cfg = resolveConfig(options);
+    const s = collapseWhitespace(String(raw ?? ""));
+    if (!s) return null;
+    let m = NUMERIC_YEAR_FIRST_RE.exec(s);
+    if (m) {
+      const resolved = resolveNumeric(+m[1], +m[3], +m[4], m[2], true, cfg);
+      return resolved ? { ...resolved, yearFirst: true } : null;
+    }
+    m = NUMERIC_DAY_MONTH_RE.exec(s);
+    if (m) {
+      const resolved = resolveNumeric(+m[4], +m[1], +m[3], m[2], false, cfg);
+      return resolved ? { ...resolved, yearFirst: false } : null;
+    }
+    const spaced = collapseWhitespace(s.replace(/[.,\-]+/g, " "));
+    const parts = spaced.split(" ");
+    if (parts.length !== 3) return null;
+    if (/^[0-9]{1,2}$/.test(parts[0]) && /^[0-9]{4}$/.test(parts[2])) {
+      const month = monthFromToken(parts[1]);
+      if (month === null) return null;
+      return {
+        year: +parts[2],
+        day: +parts[0],
+        month,
+        ambiguous: false,
+        yearFirst: false,
+        format: dayMonthNameFormat(s.toLowerCase(), parts[1].toLowerCase())
+      };
+    }
+    if (/^[0-9]{1,2}$/.test(parts[1]) && /^[0-9]{4}$/.test(parts[2])) {
+      const month = monthFromToken(parts[0]);
+      if (month === null) return null;
+      return {
+        year: +parts[2],
+        day: +parts[1],
+        month,
+        ambiguous: false,
+        yearFirst: false,
+        format: monthDayNameFormat(s.toLowerCase(), parts[0].toLowerCase())
+      };
+    }
+    return null;
+  }
+  function dayMonthNameFormat(lowerRaw, token) {
+    const abbrev = isAbbrevToken(token);
+    if (lowerRaw.includes(`-${token}`) || lowerRaw.includes(`${token}-`)) {
+      return abbrev ? "DD-MMM-YYYY" : "DD-Month-YYYY";
+    }
+    return abbrev ? "DD MMM YYYY" : "DD Month YYYY";
+  }
+  function monthDayNameFormat(lowerRaw, token) {
+    const abbrev = isAbbrevToken(token);
+    if (/[0-9]{1,2}\s*,/.test(lowerRaw)) return abbrev ? "MMM DD, YYYY" : "Month DD, YYYY";
+    return abbrev ? "MMM DD YYYY" : "Month DD YYYY";
+  }
+  function dobDateValid(raw) {
+    const interp = parseDateOfBirth(raw);
+    if (!interp) return false;
+    const cfg = config;
+    const now = resolveNow(cfg);
+    const candidates = interp.ambiguous ? [[interp.first, interp.second], [interp.second, interp.first]] : [[interp.day, interp.month]];
+    for (const [day, month] of candidates) {
+      if (!calendarValid(interp.year, month, day)) continue;
+      const date = { year: interp.year, month, day };
+      if (!cfg.allowFuture && isFuture(date, now)) continue;
+      if (cfg.minAge !== null || cfg.maxAge !== null) {
+        const age = fullYearsAt(date, now);
+        if (cfg.minAge !== null && age < cfg.minAge) continue;
+        if (cfg.maxAge !== null && age > cfg.maxAge) continue;
+      }
+      return true;
+    }
+    return false;
+  }
+  function canonicalDateOfBirth(raw) {
+    const interp = parseDateOfBirth(raw);
+    if (!interp || interp.ambiguous || interp.day === null || interp.month === null) {
+      return null;
+    }
+    return `${String(interp.year).padStart(4, "0")}-${String(interp.month).padStart(2, "0")}-${String(interp.day).padStart(2, "0")}`;
+  }
+  function dobExtras(raw) {
+    const interp = parseDateOfBirth(raw);
+    return {
+      original: String(raw),
+      date_format: interp ? interp.format : null,
+      date_ambiguous: interp ? interp.ambiguous : false
+    };
+  }
+  var STRONG_LABELS = [
+    "dob",
+    "d.o.b",
+    "date of birth",
+    "birth date",
+    "birthdate",
+    "\u091C\u0928\u094D\u092E \u0924\u093F\u0925\u093F",
+    "\u091C\u0928\u094D\u092E \u0924\u093E\u0930\u0940\u0916",
+    "\u091C\u0928\u094D\u092E \u0926\u093F\u0928\u093E\u0902\u0915",
+    "janm tithi",
+    "janm tarikh",
+    "janm dinank",
+    "geburtsdatum",
+    "date de naissance",
+    "fecha de nacimiento",
+    "data di nascita",
+    "geboortedatum",
+    "data de nascimento",
+    "data urodzenia",
+    "syntym\xE4aika",
+    "f\xF6delsedatum",
+    "f\xF8dselsdato"
+  ];
+  var GENERIC_LABELS = [
+    "born",
+    "birth",
+    "geboren",
+    "nacimiento",
+    "nascita",
+    "nascimento",
+    "janm",
+    "\u091C\u0928\u094D\u092E"
+  ];
+  var CONTEXT_KEYWORDS = [...STRONG_LABELS, ...GENERIC_LABELS];
+  var NEGATIVE_LABELS = [
+    "invoice",
+    "invoice date",
+    "bill date",
+    "statement date",
+    "transaction",
+    "transaction date",
+    "txn",
+    "booking",
+    "booking date",
+    "reservation",
+    "reservation date",
+    "expiry",
+    "expiry date",
+    "expires",
+    "expires on",
+    "expiration",
+    "expiration date",
+    "valid until",
+    "valid thru",
+    "valid through",
+    "valid till",
+    "valid upto",
+    "valid up to",
+    "valid from",
+    "issue date",
+    "date of issue",
+    "issued on",
+    "issued",
+    "appointment",
+    "appointment date",
+    "employment",
+    "joining",
+    "joining date",
+    "date of joining",
+    "start date",
+    "end date",
+    "order date",
+    "purchase date",
+    "purchased on",
+    "delivery date",
+    "dispatch date",
+    "shipment date",
+    "due date",
+    "payment due"
+  ];
+  var LABEL_BOUNDARY = "A-Za-z0-9_\\u0900-\\u0D7F";
+  var CONTEXT_RES = CONTEXT_KEYWORDS.map(compileLabel);
+  var NEGATIVE_RES = NEGATIVE_LABELS.map(compileLabel);
+  function compileLabel(word) {
+    const body = word.split(" ").map(escapeRe).join(WS + "+");
+    return new RegExp(
+      `(?<![${LABEL_BOUNDARY}])${body}(?![${LABEL_BOUNDARY}])`,
+      "gi"
+    );
+  }
+  function nearestLabel(window, matchStart, matchEnd, preceding) {
+    let best = null;
+    const scan = (patterns, negative) => {
+      for (const pattern of patterns) {
+        pattern.lastIndex = 0;
+        let match;
+        while ((match = pattern.exec(window)) !== null) {
+          const keywordStart = match.index;
+          const keywordEnd = keywordStart + match[0].length;
+          let gap;
+          if (preceding) {
+            if (keywordEnd > matchStart) {
+              if (match[0].length === 0) break;
+              continue;
+            }
+            gap = matchStart - keywordEnd;
+          } else {
+            if (keywordStart < matchEnd) {
+              if (match[0].length === 0) break;
+              continue;
+            }
+            gap = keywordStart - matchEnd;
+          }
+          if (best === null || gap < best.gap) best = { gap, negative };
+          if (match[0].length === 0) break;
+        }
+      }
+    };
+    scan(CONTEXT_RES, false);
+    scan(NEGATIVE_RES, true);
+    return best;
+  }
+  function dobDisqualified(raw, window) {
+    if (!window) return false;
+    if (!hasKeywordMatch(CONTEXT_KEYWORDS, window)) return false;
+    const target = String(raw);
+    let pos = -1;
+    let index = window.indexOf(target);
+    while (index !== -1) {
+      if (index <= CONTEXT_WINDOW) pos = index;
+      index = window.indexOf(target, index + 1);
+    }
+    if (pos === -1) return false;
+    const preceding = nearestLabel(window, pos, pos + target.length, true);
+    if (preceding) return preceding.negative;
+    const following = nearestLabel(window, pos, pos + target.length, false);
+    return following ? following.negative : false;
+  }
+  function dobStrength(raw, window) {
+    return hasKeywordMatch(STRONG_LABELS, window) ? "strong" : "weak";
+  }
+  registerRecognizer({
+    id: "dob",
+    entityType: "DATE_OF_BIRTH",
+    category: "personal",
+    region: "GLOBAL",
+    countries: [],
+    sensitivity: "high",
+    description: "Date of birth (context required; calendar-validated; ambiguous day/month ordering preserved)",
+    regex: DOB_RE,
+    placeholder: "<DATE_OF_BIRTH>",
+    priority: 40,
+    contextRequired: true,
+    contextKeywords: CONTEXT_KEYWORDS,
+    validator: dobDateValid,
+    canonicalizer: canonicalDateOfBirth,
+    resultExtras: dobExtras,
+    reportsValidated: true,
+    disqualifiedIf: dobDisqualified,
+    strengthFn: dobStrength,
+    aliases: ["date_of_birth"]
+  });
+  function escapeRe(part) {
+    return String(part).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
 
   // js/global/phone.js
   registerRecognizer({
@@ -344,42 +949,6 @@
     canonicalizer: compactIban
   });
 
-  // js/core/context.js
-  var CONTEXT_WINDOW = 40;
-  var NEGATIVE_CONTEXT_LOOKBEHIND = 64;
-  var BOUNDARY = "A-Za-z0-9_\\u0900-\\u0D7F";
-  var HAS_LETTER = /[A-Za-z\u0900-\u0D7F]/;
-  var escapeRegex = (part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  function compileContextKeywords(words) {
-    if (typeof words === "string" || typeof words[Symbol.iterator] !== "function") {
-      throw new TypeError("context keywords must be an iterable of strings, not a string");
-    }
-    const normalized = Array.from(words, (word) => {
-      if (typeof word !== "string") throw new TypeError("context keywords must be strings");
-      const value = collapseWhitespace(word);
-      if (!value) throw new RangeError("context keywords must be non-empty strings");
-      return value;
-    });
-    return normalized.map((word) => {
-      const body = word.split(" ").map(escapeRegex).join("\\s+");
-      return new RegExp(`(?<![${BOUNDARY}])${body}(?![${BOUNDARY}])`, "i");
-    });
-  }
-  var CACHE = /* @__PURE__ */ new Map();
-  function compiled(words) {
-    const key = JSON.stringify(words);
-    if (!CACHE.has(key)) CACHE.set(key, compileContextKeywords(words));
-    return CACHE.get(key);
-  }
-  function hasKeywordMatch(words, window) {
-    if (!window || !HAS_LETTER.test(window)) return false;
-    if (!words || words.length === 0) return false;
-    for (const re of compiled(Array.from(words))) {
-      if (re.test(window)) return true;
-    }
-    return false;
-  }
-
   // js/regions/india/patterns.js
   var CLASSES = Object.freeze([
     "aadhaar",
@@ -400,7 +969,6 @@
     "llpin",
     "tan",
     "din",
-    "dob",
     "address",
     "pincode",
     "name",
@@ -433,7 +1001,6 @@
     llpin: "(?<![A-Za-z0-9])[A-Za-z]{3}-[0-9]{4}(?![A-Za-z0-9])",
     tan: "(?<![A-Za-z0-9])[A-Za-z]{4}[0-9]{5}[A-Za-z](?![A-Za-z0-9])",
     din: "(?<![A-Za-z0-9])[0-9]{8}(?![A-Za-z0-9])(?![ -]?[0-9])",
-    dob: "(?<![0-9A-Za-z])(?:[0-3]?[0-9][/.-][0-1]?[0-9][/.-](?:19|20)[0-9]{2}|(?:19|20)[0-9]{2}[/.-][0-1]?[0-9][/.-][0-3]?[0-9]|[0-3]?[0-9]\\s+[A-Za-z]{3,9},?\\s+(?:19|20)[0-9]{2}|[A-Za-z]{3,9}\\s+[0-3]?[0-9],?\\s+(?:19|20)[0-9]{2})(?![0-9A-Za-z])",
     address: "(?<![A-Za-z0-9])(?:(?:(?:Flat|House|Plot|Door|Shop|Unit|Apt|Apartment)[ \\t]+)?[0-9]{1,4}(?:st|nd|rd|th)?[A-Za-z]?(?:,|\\s)+)?(?:" + ADDRESS_WORD + "(?:,|\\s)+){0,5}?(?:Road|Rd|Street|St|Lane|Nagar|Colony|Sector|Phase|Block|Village|Tehsil|District|Taluk|Apartment|Apartments|Flats?|Building|Marg|Chowk|Park|Society|Layout|Extension|Cross|Residency|Heights|Enclave|Vihar)(?![A-Za-z])(?:(?:,|\\s)+(?:" + ADDRESS_WORD + "|[0-9]{1,4}(?:st|nd|rd|th)?[A-Za-z]?(?![0-9A-Za-z]))){0,4}",
     pincode: "(?<![A-Za-z0-9])[1-8][0-9]{5}(?![A-Za-z0-9])(?![ -]?[0-9])",
     name: "(?<![" + NAME_BOUNDARY_CLASS + "])" + NAME_TOKEN + "(?:[ \\t]+" + NAME_TOKEN + "){1,3}(?![" + NAME_BOUNDARY_CLASS + "])",
@@ -444,7 +1011,7 @@
   var REGEX = Object.freeze(Object.fromEntries(
     Object.entries(REGEX_SOURCE).map(([id, source]) => [id, new RegExp(source, REGEX_FLAGS[id] || "")])
   ));
-  var CONTEXT_KEYWORDS = Object.freeze({
+  var CONTEXT_KEYWORDS2 = Object.freeze({
     bank: ["account", "a/c", "acct", "savings", "neft", "imps", "rtgs", "ifsc", "micr", "bank", "branch", "beneficiary", "deposit"],
     ifsc: ["account", "a/c", "acct", "savings", "neft", "imps", "rtgs", "ifsc", "micr", "bank", "branch", "beneficiary", "deposit"],
     mobile: ["mobile", "phone", "contact", "call", "whatsapp", "cell", "tel"],
@@ -461,7 +1028,6 @@
     utr: ["utr", "unique transaction reference", "transaction reference", "transaction ref", "neft reference", "rtgs reference", "rrn", "bank reference"],
     landline: ["landline", "tel", "telephone", "phone", "std", "landline number", "office number"],
     pincode: ["pin", "pincode", "pin code", "postal code", "post code", "zip", "zip code", "address", "pata", "\u092A\u0924\u093E", "road", "rd", "street", "st", "lane", "nagar", "colony", "sector", "phase", "block", "village", "tehsil", "district", "taluk", "apartment", "apartments", "flat", "flats", "building", "marg", "chowk", "park", "society", "layout", "extension", "cross", "residency", "heights", "enclave", "vihar"],
-    dob: ["dob", "d.o.b", "date of birth", "birth date", "birthdate", "born", "\u091C\u0928\u094D\u092E", "\u091C\u0928\u094D\u092E \u0924\u093F\u0925\u093F", "janm tithi"],
     name: ["name", "full name", "customer name", "patient name", "employee name", "naam", "\u0928\u093E\u092E", "\u0928\u093E\u0935", "\u09A8\u09BE\u09AE", "\u0AA8\u0ABE\u0AAE", "\u0A28\u0A3E\u0A2E", "\u0B28\u0B3E\u0B2E", "\u0BAA\u0BC6\u0BAF\u0BB0\u0BCD", "\u0C2A\u0C47\u0C30\u0C41", "\u0CB9\u0CC6\u0CB8\u0CB0\u0CC1", "\u0D2A\u0D47\u0D30\u0D4D", "\u0D2A\u0D47\u0D30\u0D4D\u200D", "mr", "mrs", "ms", "miss", "dr", "shri", "smt", "sri", "kumari", "prof"],
     address: ["address", "addr", "residence", "residential", "mailing address", "home address", "permanent address", "correspondence address", "pata", "\u092A\u0924\u093E", "\u0928\u093F\u0935\u093E\u0938"]
   });
@@ -477,7 +1043,6 @@
     "utr",
     "landline",
     "pincode",
-    "dob",
     "name",
     "address"
   ]);
@@ -508,7 +1073,6 @@
     tan: "<TAN>",
     din: "<DIN>",
     landline: "<LANDLINE>",
-    dob: "<DATE_OF_BIRTH>",
     address: "<ADDRESS>",
     pincode: "<PINCODE>",
     name: "<PERSON_NAME>",
@@ -649,7 +1213,7 @@
   var pincodeValid = (v) => /^[1-8][0-9]{5}$/.test(String(v).trim());
   var abhaValid = (v) => /^(?:[0-9]{2}-[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{2}|[0-9]{2}-[0-9]{4}-[0-9]{4}-[0-9]{4})$/.test(String(v).trim());
   var abhaAddressValid = (v) => /^[a-z0-9._-]{2,64}@(?:abdm|sbx|ndhm)$/.test(String(v).trim().toLowerCase());
-  var MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+  var MONTHS2 = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
   var dobValid = (v) => {
     const s = collapseWhitespace(v);
     if (!s) return false;
@@ -675,14 +1239,14 @@
       m = s.match(/^([0-9]{1,2})[ \t]+([A-Za-z]{3,9}),?[ \t]+([0-9]{4})$/);
       if (m) {
         day = +m[1];
-        month = MONTHS[m[2].toLowerCase().slice(0, 3)] || null;
+        month = MONTHS2[m[2].toLowerCase().slice(0, 3)] || null;
         year = +m[3];
       }
     }
     if (!m) {
       m = s.match(/^([A-Za-z]{3,9})[ \t]+([0-9]{1,2}),?[ \t]+([0-9]{4})$/);
       if (m) {
-        month = MONTHS[m[1].toLowerCase().slice(0, 3)] || null;
+        month = MONTHS2[m[1].toLowerCase().slice(0, 3)] || null;
         day = +m[2];
         year = +m[3];
       }
@@ -720,7 +1284,6 @@
     }
     if (classId === "mobile91") return asciiDigits(s.replace(/^\+91/, ""));
     if (classId === "landline") return landlineDigits(s);
-    if (classId === "dob") return collapseWhitespace(s);
     if (["name", "address"].includes(classId)) return collapseWhitespace(s).toLowerCase();
     return s;
   };
@@ -742,7 +1305,6 @@
     utr: utrValid,
     landline: landlineValid,
     pincode: pincodeValid,
-    dob: dobValid,
     name: nameValid,
     address: addressValid
   });
@@ -767,7 +1329,6 @@
     ["llpin", "IN_LLPIN", "tax_business", "medium", 250, "LLP Identification Number (MCA)"],
     ["tan", "IN_TAN", "tax_business", "medium", 260, "Tax Deduction and Collection Account Number"],
     ["din", "IN_DIN", "tax_business", "medium", 270, "Director Identification Number (context required)"],
-    ["dob", "IN_DOB", "personal", "high", 280, "Date of birth (context required)"],
     ["address", "IN_ADDRESS", "personal", "high", 290, "Indian residential address (heuristic, context required)"],
     ["pincode", "IN_PINCODE", "personal", "low", 300, "Indian postal PIN code (context required)"],
     ["name", "IN_NAME", "personal", "medium", 310, "Indian person name (heuristic, context required)"],
@@ -781,16 +1342,16 @@
   var CARD_FULL = /^(?:(?<![A-Za-z0-9])(?<![0-9][ -])[0-9](?:[ -]?[0-9]){12,18}(?![A-Za-z0-9])(?![ -]?[0-9]))$/;
   function panStrength(raw, window) {
     if (raw.length >= 4 && PAN_HOLDERS.includes(raw[3].toUpperCase())) return "strong";
-    if (hasKeywordMatch(CONTEXT_KEYWORDS.pan, window)) return "strong";
+    if (hasKeywordMatch(CONTEXT_KEYWORDS2.pan, window)) return "strong";
     return "weak";
   }
   function ifscStrength(raw, window) {
     if (raw.slice(0, 4) === raw.slice(0, 4).toUpperCase()) return "strong";
-    if (hasKeywordMatch(CONTEXT_KEYWORDS.ifsc, window)) return "strong";
+    if (hasKeywordMatch(CONTEXT_KEYWORDS2.ifsc, window)) return "strong";
     return "weak";
   }
   function bankDisqualified(raw, window) {
-    if (hasKeywordMatch(CONTEXT_KEYWORDS.bank, window)) return false;
+    if (hasKeywordMatch(CONTEXT_KEYWORDS2.bank, window)) return false;
     if (AADHAAR_FULL.test(raw) && !VALIDATORS.aadhaar(raw) && hasKeywordMatch(INVALID_FALLBACK_CONTEXT.aadhaar, window)) return true;
     if (CARD_FULL.test(raw) && !luhnValidDigits(raw) && hasKeywordMatch(INVALID_FALLBACK_CONTEXT.creditcard, window)) return true;
     return false;
@@ -809,7 +1370,7 @@
       priority,
       checksumValidated: CHECKSUM.has(id),
       contextRequired: CONTEXT_REQUIRED.includes(id),
-      contextKeywords: CONTEXT_KEYWORDS[id] || [],
+      contextKeywords: CONTEXT_KEYWORDS2[id] || [],
       negativeContext: NEGATIVE_CONTEXT[id] || [],
       validator: VALIDATORS[id] || null,
       canonicalizer: (raw) => canonicalize(id, raw),
@@ -1924,7 +2485,7 @@
         pass.starts.push(start);
         pass.ends.push(end);
         const strength = spec.strengthFn ? spec.strengthFn(raw, window) : defaultStrength(spec, window);
-        const canonical = spec.canonicalizer ? String(spec.canonicalizer(raw)) : String(raw);
+        const canonicalValue = spec.canonicalizer ? spec.canonicalizer(raw) : raw;
         const result = {
           class: spec.id,
           entity_type: spec.entityType,
@@ -1935,10 +2496,11 @@
           end,
           text: raw,
           strength,
-          validated: Boolean(spec.checksumValidated),
-          canonical,
+          validated: Boolean(spec.checksumValidated || spec.reportsValidated),
+          canonical: canonicalValue === null || canonicalValue === void 0 ? null : String(canonicalValue),
           placeholder: spec.placeholder
         };
+        if (spec.resultExtras) Object.assign(result, spec.resultExtras(raw));
         Object.defineProperties(result, {
           dataClass: { get() {
             return this.class;
@@ -2036,7 +2598,8 @@
     const all = allRecognizers();
     const spec = all.find((item) => item.id === classId) || all.find((item) => item.aliases.includes(classId));
     if (!spec) throw new Error(`unknown identifier class: ${classId}`);
-    return spec.canonicalizer ? String(spec.canonicalizer(raw)) : String(raw);
+    const value = spec.canonicalizer ? spec.canonicalizer(raw) : raw;
+    return value === null || value === void 0 ? null : String(value);
   }
 
   // js/core/taxonomy-data.js
@@ -2211,6 +2774,24 @@
         "placeholder": "<IBAN>",
         "description": "International Bank Account Number (mod-97 and country length checked)",
         "priority": 30
+      },
+      {
+        "id": "dob",
+        "entity_type": "DATE_OF_BIRTH",
+        "category": "personal",
+        "region": "GLOBAL",
+        "countries": [],
+        "sensitivity": "high",
+        "context_required": true,
+        "checksum_validated": false,
+        "requires_at": false,
+        "is_business_identifier": false,
+        "aliases": [
+          "date_of_birth"
+        ],
+        "placeholder": "<DATE_OF_BIRTH>",
+        "description": "Date of birth (context required; calendar-validated; ambiguous day/month ordering preserved)",
+        "priority": 40
       },
       {
         "id": "personnummer",
@@ -2571,24 +3152,6 @@
         "placeholder": "<DIN>",
         "description": "Director Identification Number (context required)",
         "priority": 270
-      },
-      {
-        "id": "dob",
-        "entity_type": "IN_DOB",
-        "category": "personal",
-        "region": "IN",
-        "countries": [
-          "IN"
-        ],
-        "sensitivity": "high",
-        "context_required": true,
-        "checksum_validated": false,
-        "requires_at": false,
-        "is_business_identifier": false,
-        "aliases": [],
-        "placeholder": "<DATE_OF_BIRTH>",
-        "description": "Date of birth (context required)",
-        "priority": 280
       },
       {
         "id": "address",
@@ -3165,6 +3728,11 @@
     asciiDigits,
     stripWhitespace,
     collapseWhitespace,
+    configureDob,
+    dobConfig,
+    dobDateValid,
+    parseDateOfBirth,
+    resetDobConfig,
     knownRegions,
     knownCountries,
     hasKeywordMatch,

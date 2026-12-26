@@ -172,6 +172,24 @@ export const TAXONOMY = {
       "priority": 30
     },
     {
+      "id": "dob",
+      "entity_type": "DATE_OF_BIRTH",
+      "category": "personal",
+      "region": "GLOBAL",
+      "countries": [],
+      "sensitivity": "high",
+      "context_required": true,
+      "checksum_validated": false,
+      "requires_at": false,
+      "is_business_identifier": false,
+      "aliases": [
+        "date_of_birth"
+      ],
+      "placeholder": "<DATE_OF_BIRTH>",
+      "description": "Date of birth (context required; calendar-validated; ambiguous day/month ordering preserved)",
+      "priority": 40
+    },
+    {
       "id": "personnummer",
       "entity_type": "SE_PERSONNUMMER",
       "category": "identity",
@@ -530,24 +548,6 @@ export const TAXONOMY = {
       "placeholder": "<DIN>",
       "description": "Director Identification Number (context required)",
       "priority": 270
-    },
-    {
-      "id": "dob",
-      "entity_type": "IN_DOB",
-      "category": "personal",
-      "region": "IN",
-      "countries": [
-        "IN"
-      ],
-      "sensitivity": "high",
-      "context_required": true,
-      "checksum_validated": false,
-      "requires_at": false,
-      "is_business_identifier": false,
-      "aliases": [],
-      "placeholder": "<DATE_OF_BIRTH>",
-      "description": "Date of birth (context required)",
-      "priority": 280
     },
     {
       "id": "address",

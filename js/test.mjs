@@ -461,7 +461,7 @@ test('canonicalize handles the expanded classes', () => {
   assert.equal(SR.canonicalize('cin', 'u74999dl2015ptc123456'), 'U74999DL2015PTC123456');
   assert.equal(SR.canonicalize('abha_address', 'Priya@ABDM'), 'priya@abdm');
   assert.equal(SR.canonicalize('landline', '+91 022-1234-5678'), '2212345678');
-  assert.equal(SR.canonicalize('dob', ' 15  August   1990 '), '15 August 1990');
+  assert.equal(SR.canonicalize('dob', ' 15  August   1990 '), '1990-08-15');
   assert.equal(SR.canonicalize('name', ' Rahul   Sharma '), 'rahul sharma');
 });
 
@@ -486,7 +486,7 @@ test('shared contract: Unicode digits, boundaries and whitespace', () => {
     SR.detect('-FPXcY@CC', 'upi').map((i) => [i.dataClass, i.text, i.start]),
     [['upi', 'FPXcY@CC', 1]]
   );
-  assert.equal(SR.canonicalize('dob', '\ufeff15 August 1990\ufeff'), '15 August 1990');
+  assert.equal(SR.canonicalize('dob', '\ufeff15 August 1990\ufeff'), '1990-08-15');
   assert.equal(
     SR.canonicalize('name', '\x1c Rahul\x1f Sharma \ufeff'),
     '\x1c rahul\x1f sharma'

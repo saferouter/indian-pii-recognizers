@@ -16,10 +16,12 @@ evaluation.
   validation, strength classification, canonicalization, redaction,
   placeholders and counting.
 - Global recognizers: `email`, `credit_card` (Luhn, alias `creditcard`),
-  `iban` (mod-97 and country lengths for 85 countries) and `phone`
-  (E.164-style `+` shape, 7–15 digits).
-- Regional modules: all 24 preserved India recognizers; 8 US recognizers; 6
-  Singapore recognizers; 11 recognizers across 10 individual EU country
+  `iban` (mod-97 and country lengths for 85 countries), `dob` (calendar
+  validation, context-gated, ambiguity-preserving day/month ordering) and
+  `phone` (E.164-style `+` shape, 7–15 digits).
+- Regional modules: 23 preserved India recognizers (dates of birth moved to
+  the global layer); 8 US recognizers; 6 Singapore recognizers; 11
+  recognizers across 10 individual EU country
   modules (DE, FR, IT, ES, NL, PL, FI, PT, BE, SE).
 - Unified filters (`regions`, `countries`, `classes`, `includeGlobal` /
   `include_global`), result contract, counts and redaction in both languages.
@@ -32,16 +34,16 @@ evaluation.
 
 | Region / module | Classes | Deterministic checksum / validation |
 | --- | --- | --- |
-| Global | `email`, `credit_card`, `iban`, `phone` | `credit_card` Luhn; `iban` mod-97 + country length; email/phone structural |
-| India (24) | `aadhaar`, `gstin`, `iec`, `pan`, `abha_address`, `upi`, `landline`, `mobile91`, `mobile`, `abha`, `ifsc`, `passport`, `voter_id`, `driving_licence`, `cin`, `llpin`, `tan`, `din`, `dob`, `address`, `pincode`, `name`, `utr`, `bank` | `aadhaar` Verhoeff; `gstin` mod-36; `pan` holder-character structure; other format/context rules; `name`/`address` heuristic |
+| Global | `email`, `credit_card`, `iban`, `dob`, `phone` | `credit_card` Luhn; `iban` mod-97 + country length; `dob` calendar validation (leap years, month lengths) with DOB context; email/phone structural |
+| India (23) | `aadhaar`, `gstin`, `iec`, `pan`, `abha_address`, `upi`, `landline`, `mobile91`, `mobile`, `abha`, `ifsc`, `passport`, `voter_id`, `driving_licence`, `cin`, `llpin`, `tan`, `din`, `address`, `pincode`, `name`, `utr`, `bank` | `aadhaar` Verhoeff; `gstin` mod-36; `pan` holder-character structure; other format/context rules; `name`/`address` heuristic |
 | US (8) | `ssn`, `itin`, `ein`, `us_passport`, `us_drivers_license`, `us_routing_number`, `us_bank_account`, `us_phone` | `us_routing_number` ABA checksum/prefix; SSN/ITIN/EIN structural rules; phone NANP rules; passport/DL/bank structural/context |
 | Singapore (6) | `nric`, `fin`, `uen`, `sg_phone`, `sg_passport`, `sg_bank_account` | `nric`/`fin`/`uen` checksums; phone prefix/context; passport/bank structural/context |
 | EU per country (11) | DE `steuer_id`; FR `nir`; IT `codice_fiscale`; ES `dni`/`nie`; NL `bsn`; PL `pesel`; FI `hetu`; PT `nif`; BE `national_register_number`; SE `personnummer` | Checksums/date structure for each listed class (ISO 7064, mod-97, mod-23, 11-test, mod-31, mod-11, Luhn etc. as documented in README) |
 
-`validated` is true only for checksum-backed classes and only when the
-checksum passes. Structural matches remain `validated: false`. A format or
-checksum match does not prove issuance, ownership or that the value belongs to
-a real person.
+`validated` is true for checksum-backed classes when the checksum passes and
+for `dob` when calendar validation passes. Other structural matches remain
+`validated: false`. A format or checksum match does not prove issuance,
+ownership or that the value belongs to a real person.
 
 ## Deliberate non-goals and limitations
 
