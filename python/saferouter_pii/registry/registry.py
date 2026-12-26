@@ -84,6 +84,13 @@ class RecognizerSpec:
     # recognizer for the whole call, so hook-by-hook resolution can never
     # observe concurrent configuration changes.
     prepare_call: Optional[Callable[..., Any]] = None
+    # Optional hook that may narrow a regex match to the identifier actually
+    # inside it: ``narrow_fn(raw, {"start", "end", "text"}, options)``
+    # returns ``{"start", "end"}`` (absolute offsets into the same text) or a
+    # falsy value to reject the match. Used by digit-run recognizers whose
+    # greedy match would otherwise absorb a following number (expiry dates,
+    # CVVs).
+    narrow_fn: Optional[Callable[..., Any]] = None
     requires_at: bool = False
     is_business_identifier: bool = False
     aliases: Tuple[str, ...] = ()

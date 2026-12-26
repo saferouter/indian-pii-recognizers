@@ -1,11 +1,21 @@
 import re
 
+from ..core.digit_runs import candidate_spans
 from ..core.normalization import ascii_digits
 from ..registry import RecognizerSpec, register_recognizer
 
+# The regex consumes the whole digit run (13+ digits, separators allowed
+# between digits, run-maximal) instead of stopping before a following
+# number: ``4111 1111 1111 1111 12/27`` used to either absorb the expiry
+# into an 18-digit match (Luhn fails) or miss the card outright. The
+# ``narrow_fn`` hook re-finds the card inside the run: the shortest
+# card-length prefix that ends at a group boundary and passes Luhn wins.
+_CARD_MIN_DIGITS = 13
+_CARD_MAX_DIGITS = 19
+
 _CREDIT_CARD = re.compile(
-    r"(?<![A-Za-z0-9])(?<![0-9][ -])[0-9](?:[ -]?[0-9]){12,18}"
-    r"(?![A-Za-z0-9])(?![ -]?[0-9])"
+    r"(?<![A-Za-z0-9])(?<![0-9][ -])[0-9](?:[ -]?[0-9]){12,31}"
+    r"(?![ -]?[0-9])(?![A-Za-z0-9])"
 )
 
 
@@ -24,6 +34,16 @@ def luhn_valid(value):
     return total % 10 == 0
 
 
+def _narrow_card(raw, match, options=None):
+    for start, end, _count in candidate_spans(
+        raw, 0, _CARD_MIN_DIGITS, _CARD_MAX_DIGITS
+    ):
+        text = match["text"][match["start"] + start : match["start"] + end]
+        if luhn_valid(text):
+            return {"start": match["start"] + start, "end": match["start"] + end}
+    return None
+
+
 register_recognizer(
     RecognizerSpec(
         id="credit_card",
@@ -40,5 +60,6 @@ register_recognizer(
         aliases=("creditcard",),
         validator=luhn_valid,
         canonicalizer=ascii_digits,
+        narrow_fn=_narrow_card,
     )
 )

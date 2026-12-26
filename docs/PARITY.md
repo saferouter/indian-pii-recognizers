@@ -246,7 +246,7 @@ python3 -m unittest discover -s tests -v
 
 # JavaScript: shared vectors, API, region rules, noise hygiene, classic bundle
 node --test js/test.mjs js/noise.test.mjs js/api.test.mjs \
-  js/regions.test.mjs js/global-bundle.test.mjs
+  js/regions.test.mjs js/glue.test.mjs js/global-bundle.test.mjs
 
 # Regenerate shared taxonomy and vectors after changing registry/rules
 python3 scripts/build_taxonomy.py

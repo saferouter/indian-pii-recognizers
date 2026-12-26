@@ -20,20 +20,28 @@ export const IBAN_LENGTHS = Object.freeze({
 });
 export const IBAN_COUNTRIES = Object.freeze(Object.keys(IBAN_LENGTHS).sort());
 
-function groupedPattern(length) {
-  let body = '[A-Za-z]{2}[0-9]{2}';
+// One alternative per country: the country code pins the exact length, so
+// a following word (`BE68539007547034 from John`) can never be absorbed
+// into a longer, invalid candidate — previously the pattern tried the
+// longest country length first and validation never retried shorter ones.
+function countryPattern(code, length) {
+  let body = `${code}[0-9]{2}`;
   const remaining = length - 4;
   const full = Math.floor(remaining / 4);
   const rem = remaining % 4;
-  if (full) body += `(?:[ -]?[A-Za-z0-9]{4}){${full}}`;
-  if (rem) body += `(?:[ -]?[A-Za-z0-9]{${rem}})`;
+  if (full) body += `(?:[ -]?[A-Z0-9]{4}){${full}}`;
+  if (rem) body += `(?:[ -]?[A-Z0-9]{${rem}})`;
   return body;
 }
 
-const LENGTHS = Array.from(new Set(Object.values(IBAN_LENGTHS)))
-  .sort((a, b) => b - a);
-const IBAN_BODY = LENGTHS.map(groupedPattern).join('|');
-const IBAN_RE = new RegExp(`(?<![A-Za-z0-9])(?:${IBAN_BODY})(?![A-Za-z0-9])`, 'g');
+const IBAN_BODY = IBAN_COUNTRIES.map(
+  (code) => countryPattern(code, IBAN_LENGTHS[code]),
+).join('|');
+// Case-insensitive so lowercase IBANs keep matching, as before.
+const IBAN_RE = new RegExp(
+  `(?<![A-Za-z0-9])(?:${IBAN_BODY})(?![A-Za-z0-9])`,
+  'gi',
+);
 
 export function compactIban(value) {
   return String(value).replace(/[\s-]/g, '').toUpperCase();

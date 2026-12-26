@@ -189,10 +189,24 @@ export function detect(text, options) {
     re.lastIndex = 0;
     let match;
     while ((match = re.exec(normalizedText)) !== null) {
-      const start = match.index;
-      const raw = match[0];
+      let start = match.index;
+      let raw = match[0];
       if (raw.length === 0) { re.lastIndex += 1; continue; }
-      const end = start + raw.length;
+      let end = start + raw.length;
+      if (spec.narrow) {
+        // The recognizer may narrow the regex match to the identifier
+        // actually inside it (or reject it); the narrowed span participates
+        // in claiming, validation and the reported result.
+        const narrowed = spec.narrow(
+          raw,
+          { start, end, text: normalizedText },
+          callOptions,
+        );
+        if (!narrowed) continue;
+        start = narrowed.start;
+        end = narrowed.end;
+        raw = normalizedText.slice(start, end);
+      }
       if (overlaps(merged.starts, merged.ends, start, end) ||
           overlaps(pass.starts, pass.ends, start, end)) continue;
       if (spec.validator && !spec.validator(raw, callOptions)) continue;

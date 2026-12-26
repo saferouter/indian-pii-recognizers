@@ -335,11 +335,28 @@ def detect(
         pass_ends.clear()
         for match in spec.regex.finditer(text):
             start, end = match.span()
+            raw = match.group()
+            if not raw:
+                continue
+            if spec.narrow_fn is not None:
+                # The recognizer may narrow the regex match to the
+                # identifier actually inside it (or reject it); the narrowed
+                # span participates in claiming, validation and the result.
+                narrowed = call_hook(
+                    spec.narrow_fn,
+                    raw,
+                    {"start": start, "end": end, "text": text},
+                    call_options,
+                )
+                if not narrowed:
+                    continue
+                start = narrowed["start"]
+                end = narrowed["end"]
+                raw = text[start:end]
             if _overlaps(merged_starts, merged_ends, start, end) or _overlaps(
                 pass_starts, pass_ends, start, end
             ):
                 continue
-            raw = match.group()
             if not spec.validate(raw, call_options):
                 continue
             window_start = max(0, start - CONTEXT_WINDOW)

@@ -23,24 +23,29 @@ IBAN_LENGTHS = {
 IBAN_COUNTRIES = tuple(sorted(IBAN_LENGTHS))
 
 
-def _grouped_pattern(length):
-    body = "[A-Za-z]{2}[0-9]{2}"
+def _country_pattern(code, length):
+    body = code + "[0-9]{2}"
     remaining = length - 4
     full = remaining // 4
     rem = remaining % 4
     if full:
-        body += "(?:[ -]?[A-Za-z0-9]{4}){%d}" % full
+        body += "(?:[ -]?[A-Z0-9]{4}){%d}" % full
     if rem:
-        body += "(?:[ -]?[A-Za-z0-9]{%d})" % rem
+        body += "(?:[ -]?[A-Z0-9]{%d})" % rem
     return body
 
 
-_ALTERNATIVES = sorted(
-    (IBAN_LENGTHS[code] for code in IBAN_COUNTRIES), reverse=True
+# One alternative per country: the country code pins the exact length, so a
+# following word (``BE68539007547034 from John``) can never be absorbed into
+# a longer, invalid candidate — previously the pattern tried the longest
+# country length first and validation never retried shorter ones. IGNORECASE
+# keeps lowercase IBANs matching, as before.
+_IBAN_BODY = "|".join(
+    _country_pattern(code, IBAN_LENGTHS[code]) for code in IBAN_COUNTRIES
 )
-_IBAN_BODY = "|".join(_grouped_pattern(length) for length in sorted(set(_ALTERNATIVES), reverse=True))
 _IBAN = re.compile(
-    r"(?<![A-Za-z0-9])(?:" + _IBAN_BODY + r")(?![A-Za-z0-9])"
+    r"(?<![A-Za-z0-9])(?:" + _IBAN_BODY + r")(?![A-Za-z0-9])",
+    re.IGNORECASE,
 )
 
 

@@ -1,12 +1,28 @@
 // Singapore identifier recognizers.
 
 import { hasKeywordMatch } from '../../core/context.js';
+import { candidateSpans } from '../../core/digit-runs.js';
 import { asciiDigits } from '../../core/normalization.js';
 import { registerRecognizer } from '../../registry/registry.js';
 
 const NRIC_FIN_RE = /(?<![A-Za-z0-9])[STFGMstfgm][0-9]{7}[A-Za-z](?![A-Za-z0-9])/g;
 const UEN_RE = /(?<![A-Za-z0-9])(?:[0-9]{8}[A-Za-z]|[0-9]{9}[A-Za-z]|[RSTrst][0-9]{2}[A-Za-z]{2}[0-9]{4}[A-Za-z])(?![A-Za-z0-9])/g;
-const SG_PHONE_RE = /(?<![A-Za-z0-9])(?:\+65[ -]?)?(?:6[0-9]{3}|[89][0-9]{3})[ -]?[0-9]{4}(?![A-Za-z0-9])(?![ -]?[0-9])/g;
+// The regex consumes the whole digit run after the (+65) prefix so a
+// trailing glued number (a reference, another phone) cannot hide the
+// number; `narrow` re-finds the 8-digit phone inside the run.
+const SG_PHONE_RE = /(?<![A-Za-z0-9])(?:\+65[ -]?)?(?:6[0-9]{3}|[89][0-9]{3})[ -]?[0-9]{4}(?:(?:-| )?[0-9])*(?![ -]?[0-9])(?![A-Za-z0-9])/g;
+
+function narrowSgPhone(raw, match) {
+  const prefix = raw.match(/^\+65[ -]?/);
+  const prefixEnd = prefix ? prefix[0].length : 0;
+  for (const [from, to] of candidateSpans(raw, prefixEnd, 8, 8)) {
+    const text = match.text.slice(match.start, match.start + to);
+    if (sgPhoneValid(text)) {
+      return { start: match.start, end: match.start + to };
+    }
+  }
+  return null;
+}
 
 const NRIC_WEIGHTS = [2, 7, 6, 5, 4, 3, 2];
 const NRIC_TABLES = {
@@ -188,6 +204,7 @@ registerRecognizer({
   validator: sgPhoneValid,
   canonicalizer: sgPhoneDigits,
   strengthFn: sgPhoneStrength,
+  narrow: narrowSgPhone,
 });
 
 export function sgPassportValid(value) {

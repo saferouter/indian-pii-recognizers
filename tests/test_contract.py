@@ -61,15 +61,21 @@ class SharedContractTest(unittest.TestCase):
 
     def test_only_selected_classes_participate_in_overlap_resolution(self):
         expected_email = [("email", "alice@bank.co.in", 9, 25)]
-        expected_upi = [("upi", "alice@bank", 9, 19)]
         text = "write to alice@bank.co.in"
         self.assertEqual(
             [(i["class"], i["text"], i["start"], i["end"]) for i in sp.detect(text)],
             expected_email,
         )
+        # With email deselected, the UPI handle must not match the front of
+        # the email hostname (`alice@bank` inside `alice@bank.co.in` would
+        # leave `.co.in` behind when redacting).
+        self.assertEqual(sp.detect(text, classes=["upi"]), [])
         self.assertEqual(
-            [(i["class"], i["text"], i["start"], i["end"]) for i in sp.detect(text, classes=["upi"])],
-            expected_upi,
+            [
+                (i["class"], i["text"], i["start"], i["end"])
+                for i in sp.detect("pay priya@okhdfcbank", classes=["upi"])
+            ],
+            [("upi", "priya@okhdfcbank", 4, 20)],
         )
         self.assertEqual(
             [

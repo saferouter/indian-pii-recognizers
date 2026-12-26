@@ -321,6 +321,19 @@ including priority, description, placeholder, aliases and flags, is in
 | `dob` (alias `date_of_birth`) | `DOB 25/12/1990` | Context required; calendar-validated (leap years, month lengths); ambiguous day/month order preserved — see [Dates of birth](#dates-of-birth) |
 | `phone` | `+44 20 7946 0958` | E.164-style `+` international shape; 7–15 digits |
 
+For the fixed-length digit-run recognizers (`credit_card`, `aadhaar`,
+`mobile`, `mobile91`, `abha`, `sg_phone`), a trailing glued number (an
+expiry date `12/27`, a CVV, an issue year) no longer hides the identifier:
+the pattern consumes the whole digit run and the recognizer re-finds the
+identifier inside it, so `4111 1111 1111 1111 12/27` reports the card and
+redaction leaves `12/27` in place. Without separator boundaries (a fully
+ungrouped run) the split stays ambiguous and nothing is reported; variable
+length accounts (`bank`, `us_bank_account`, `sg_bank_account`) stay
+deliberately greedy. The `iban` pattern matches exactly the country's own
+length, so a following word (`BE68539007547034 from John`) cannot be
+absorbed into a longer invalid candidate, and `upi`/`abha_address` are not
+reported for the front of a dotted hostname (`john@gmail.com`).
+
 ### Dates of birth
 
 `dob` is a global recognizer: date formats, ordering conventions and labels
@@ -502,8 +515,10 @@ gap analysis and [`docs/PARITY.md`](docs/PARITY.md) for the language contract.
 python3 -m unittest discover -s tests -v
 PYTHONPATH=python python3 -m unittest tests.test_api tests.test_shared_vectors -v
 
-# JavaScript: shared vectors, API contract, region rules and classic bundle
-node --test js/test.mjs js/noise.test.mjs js/api.test.mjs js/regions.test.mjs js/global-bundle.test.mjs
+# JavaScript: shared vectors, API contract, region rules, glued numbers and
+# classic bundle
+node --test js/test.mjs js/noise.test.mjs js/api.test.mjs js/regions.test.mjs \
+  js/glue.test.mjs js/global-bundle.test.mjs
 npm test
 
 # Independent accuracy evaluation (Python + JavaScript, hand-labelled corpus)

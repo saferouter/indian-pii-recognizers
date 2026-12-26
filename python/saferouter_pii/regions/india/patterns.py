@@ -95,9 +95,12 @@ REGEX = {
         r"(?![A-Za-z0-9])(?![ -]?[0-9])"
     ),
     # Aadhaar: leading digit 2-9, optionally space-grouped; Verhoeff decides.
+    # The trailing digit tail is consumed so a glued number (e.g. an issue
+    # year) cannot hide the number; narrow_fn re-finds the 12-digit core.
     "aadhaar": re.compile(
         r"(?<![A-Za-z0-9])(?<![0-9][ -])[2-9][0-9]{3}(?:-|" + _WS + r")?"
         r"[0-9]{4}(?:-|" + _WS + r")?[0-9]{4}"
+        r"(?:(?:-| )?[0-9])*"
         r"(?![A-Za-z0-9])(?![ -]?[0-9])"
     ),
     # GSTIN: state + PAN + entity + reserved + check character.
@@ -111,32 +114,45 @@ REGEX = {
     "iec": re.compile(r"(?<![A-Za-z0-9])(?:[0-9]{10}|[A-Za-z]{5}[0-9]{4}[A-Za-z])(?![A-Za-z0-9])"),
     # PAN: five letters, four digits, one letter.
     "pan": re.compile(r"(?<![A-Za-z0-9_])[A-Za-z]{5}[0-9]{4}[A-Za-z](?![A-Za-z0-9_])"),
-    # ABHA address: local part @ abdm / sbx / ndhm.
+    # ABHA address: local part @ abdm / sbx / ndhm. The trailing lookahead
+    # rejects a following dot + letter (`x@abdm.com` is not an ABHA address).
     "abha_address": re.compile(
         r"(?a)\b[A-Za-z0-9._-]{2,64}"
-        r"@(?:[Aa][Bb][Dd][Mm]|[Ss][Bb][Xx]|[Nn][Dd][Hh][Mm])\b"
+        r"@(?:[Aa][Bb][Dd][Mm]|[Ss][Bb][Xx]|[Nn][Dd][Hh][Mm])\b(?![.][A-Za-z])"
     ),
     # UPI ID: local part @ alphabetic handle.
     # `(?a)` gives \b JS's ASCII word-boundary semantics (the local part may
-    # begin with a non-word character such as '.' or '-').
+    # begin with a non-word character such as '.' or '-'). The trailing
+    # lookahead rejects a following dot + letter so an email hostname
+    # (`john@gmail.com`) is never reported as a UPI handle.
     "upi": re.compile(
-        r"(?a)\b[A-Za-z0-9._-]{2,256}@[A-Za-z]{2,64}\b"
+        r"(?a)\b[A-Za-z0-9._-]{2,256}@[A-Za-z]{2,64}\b(?![.][A-Za-z])"
     ),
     # +91-prefixed mobile -- the prefix is part of the match; must precede bare.
+    # The trailing digit tail is consumed so a glued number cannot hide the
+    # number; narrow_fn re-finds the 10-digit mobile after the prefix.
     "mobile91": re.compile(
         r"(?<![A-Za-z0-9])\+91(?:-|" + _WS + r")?[6-9]"
         r"(?:(?:-|" + _WS + r")?[0-9]){9}"
+        r"(?:(?:-| )?[0-9])*"
         r"(?![A-Za-z0-9])(?![ -]?[0-9])"
     ),
     # Bare 10-digit mobile (also catches other grouped 10-digit numbers).
+    # The trailing digit tail is consumed so a glued number cannot hide the
+    # number; narrow_fn re-finds the 10-digit mobile.
     "mobile": re.compile(
         r"(?<![A-Za-z0-9])(?<![0-9][ -])[6-9](?:(?:-|" + _WS + r")?[0-9]){9}"
+        r"(?:(?:-| )?[0-9])*"
         r"(?![A-Za-z0-9])(?![ -]?[0-9])"
     ),
     # ABHA number: official 14-digit grouping and legacy 16-digit grouping.
+    # The trailing digit tail is consumed so a glued number cannot hide the
+    # number; narrow_fn re-finds the 14/16-digit form (longest wins).
     "abha": re.compile(
         r"(?<![A-Za-z0-9])(?:[0-9]{2}-[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{2}|"
-        r"[0-9]{2}-[0-9]{4}-[0-9]{4}-[0-9]{4})(?![A-Za-z0-9])(?![ -]?[0-9])"
+        r"[0-9]{2}-[0-9]{4}-[0-9]{4}-[0-9]{4})"
+        r"(?:(?:-| )?[0-9])*"
+        r"(?![A-Za-z0-9])(?![ -]?[0-9])"
     ),
     # IFSC: four letters, 0, six alphanumerics (case-insensitive, like PAN).
     "ifsc": re.compile(

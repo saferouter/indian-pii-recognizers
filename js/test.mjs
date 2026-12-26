@@ -511,7 +511,13 @@ test('only selected classes participate in overlap resolution', () => {
     SR.detect(text, { classes }).map((i) => [i.class, i.text, i.start, i.end]);
   const text = 'write to alice@bank.co.in';
   assert.deepEqual(project(text), [['email', 'alice@bank.co.in', 9, 25]]);
-  assert.deepEqual(project(text, ['upi']), [['upi', 'alice@bank', 9, 19]]);
+  // With email deselected, the UPI handle must not match the front of the
+  // email hostname (`alice@bank` inside `alice@bank.co.in` would leave
+  // `.co.in` behind when redacting).
+  assert.deepEqual(project(text, ['upi']), []);
+  assert.deepEqual(project('pay priya@okhdfcbank', ['upi']), [
+    ['upi', 'priya@okhdfcbank', 4, 20],
+  ]);
   assert.deepEqual(project(text, ['email']), [['email', 'alice@bank.co.in', 9, 25]]);
   assert.deepEqual(project('aadhaar 2345 6789 0124', ['bank']), [
     ['bank', '2345 6789 0124', 8, 22],

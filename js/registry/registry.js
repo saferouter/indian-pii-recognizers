@@ -58,12 +58,22 @@ export function registerRecognizer(spec) {
     // validation for dates); such classes report validated: true.
     reportsValidated: Boolean(spec.reportsValidated),
     strengthFn: spec.strengthFn || null,
+    // Non-checksum validators may still vouch for the match (e.g. calendar
+    // validation for dates); such classes report validated: true.
+    reportsValidated: Boolean(spec.reportsValidated),
+    strengthFn: spec.strengthFn || null,
     // Optional hook invoked exactly once per detect() call to resolve the
     // recognizer's effective per-call configuration; the returned (complete,
     // ideally frozen) snapshot is then passed to every hook of that
     // recognizer for the whole call, so hook-by-hook resolution can never
     // observe concurrent configuration changes.
     prepareCall: spec.prepareCall || null,
+    // Optional hook that may narrow a regex match to the identifier actually
+    // inside it: `narrow(raw, { start, end, text }, options)` returns
+    // `{ start, end }` (absolute offsets into the same text) or a falsy
+    // value to reject the match. Used by digit-run recognizers whose greedy
+    // match would otherwise absorb a following number (expiry dates, CVVs).
+    narrow: spec.narrow || null,
     requiresAt: Boolean(spec.requiresAt),
     isBusinessIdentifier: Boolean(spec.isBusinessIdentifier),
     aliases: Object.freeze(Array.from(spec.aliases || [])),

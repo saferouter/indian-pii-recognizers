@@ -43,7 +43,7 @@
     "node": ">=18"
   },
   "scripts": {
-    "test": "node --test js/test.mjs js/noise.test.mjs js/api.test.mjs js/regions.test.mjs js/global-bundle.test.mjs js/global-dob.test.mjs",
+    "test": "node --test js/test.mjs js/noise.test.mjs js/api.test.mjs js/regions.test.mjs js/glue.test.mjs js/global-bundle.test.mjs js/global-dob.test.mjs",
     "build:taxonomy": "python3 scripts/build_taxonomy.py",
     "build:vectors": "python3 scripts/build_vectors.py",
     "build:bundle": "npx --yes esbuild@0.28.2 js/index.js --bundle --format=iife --target=es2020 --banner:js=\"/* @saferouter/pii-recognizers — classic global build generated from js/index.js; do not edit. */\" --outfile=js/pii-recognizers.global.js",

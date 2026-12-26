@@ -4,6 +4,7 @@
 import { hasKeywordMatch } from '../../core/context.js';
 import { registerRecognizer } from '../../registry/registry.js';
 import { REGEX, REGEX_SOURCE, CONTEXT_KEYWORDS, NEGATIVE_CONTEXT, DOCUMENTATION_CONTEXT, INVALID_FALLBACK_CONTEXT, CONTEXT_REQUIRED, PLACEHOLDERS, PAN_HOLDERS } from './patterns.js';
+import { candidateSpans } from '../../core/digit-runs.js';
 import { VALIDATORS, canonicalize, luhnValidDigits } from './validators.js';
 
 const INDIA_SPECS = [
@@ -38,6 +39,42 @@ const REQUIRES_AT = new Set(['upi', 'abha_address']);
 
 const AADHAAR_FULL = new RegExp(`^(?:${REGEX_SOURCE.aadhaar})$`);
 const CARD_FULL = /^(?:(?<![A-Za-z0-9])(?<![0-9][ -])[0-9](?:[ -]?[0-9]){12,18}(?![A-Za-z0-9])(?![ -]?[0-9]))$/;
+
+// Digit-run identifiers whose regex deliberately over-matches the whole
+// run (see core/digit-runs.js): the narrow hook re-finds the identifier
+// inside the run so a trailing glued number (expiry, CVV, issue year)
+// neither hides the identifier nor becomes part of it.
+function narrowFixedLength(raw, match, digitLengths, longestFirst, validate) {
+  for (const [from, to] of candidateSpans(raw, 0, digitLengths[0], digitLengths[1], longestFirst)) {
+    const text = match.text.slice(match.start + from, match.start + to);
+    if (validate(text)) {
+      return { start: match.start + from, end: match.start + to };
+    }
+  }
+  return null;
+}
+
+const NARROW = {
+  aadhaar: (raw, match) =>
+    narrowFixedLength(raw, match, [12, 12], false, VALIDATORS.aadhaar),
+  // The 16-digit legacy ABHA form subsumes its 14-digit prefix, so the
+  // longest valid form wins.
+  abha: (raw, match) =>
+    narrowFixedLength(raw, match, [14, 16], true, VALIDATORS.abha),
+  // Bare mobiles have no validator hook; the shape (10 digits, [6-9]
+  // start) is pinned by the regex and the count by the narrow range.
+  mobile: (raw, match) => narrowFixedLength(raw, match, [10, 10], false, () => true),
+};
+
+function narrowMobile91(raw, match) {
+  // The +91 prefix is part of the match; the 10 mobile digits after it are
+  // found inside the run (exactly one candidate has that count).
+  const prefix = raw.match(/^\+91(?:-|\s)?/);
+  const prefixEnd = prefix ? prefix[0].length : 0;
+  const candidates = candidateSpans(raw, prefixEnd, 10, 10);
+  if (!candidates.length) return null;
+  return { start: match.start, end: match.start + candidates[0][1] };
+}
 
 function panStrength(raw, window) {
   if (raw.length >= 4 && PAN_HOLDERS.includes(raw[3].toUpperCase())) return 'strong';
@@ -91,5 +128,7 @@ for (const [id, entityType, category, sensitivity, priority, description] of IND
     spec.strengthFn = panStrength;
   }
   if (id === 'bank') spec.disqualifiedIf = bankDisqualified;
+  if (NARROW[id]) spec.narrow = NARROW[id];
+  if (id === 'mobile91') spec.narrow = narrowMobile91;
   registerRecognizer(spec);
 }

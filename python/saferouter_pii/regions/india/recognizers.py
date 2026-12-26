@@ -4,7 +4,10 @@ All pre-existing Indian recognizers are preserved with their shapes,
 validators, context rules, priority relative ordering and placeholders.
 """
 
+import re
+
 from ...core.context import has_keyword_match
+from ...core.digit_runs import candidate_spans
 from ...core.normalization import collapse_whitespace
 from ...registry import RecognizerSpec, register_recognizer
 from . import validators as _v
@@ -112,6 +115,48 @@ def _canonicalizer(class_id):
     return lambda raw: _v.canonicalize(class_id, raw)
 
 
+# Digit-run identifiers whose regex deliberately over-matches the whole run
+# (see core/digit_runs.py): the narrow_fn hook re-finds the identifier inside
+# the run so a trailing glued number (expiry, CVV, issue year) neither hides
+# the identifier nor becomes part of it.
+def _narrow_fixed_length(raw, match, min_length, max_length, validate, longest_first=False):
+    for start, end, _count in candidate_spans(
+        raw, 0, min_length, max_length, longest_first
+    ):
+        text = match["text"][match["start"] + start : match["start"] + end]
+        if validate(text):
+            return {"start": match["start"] + start, "end": match["start"] + end}
+    return None
+
+
+_NARROW = {
+    "aadhaar": lambda raw, match: _narrow_fixed_length(
+        raw, match, 12, 12, _v.verhoeff_valid
+    ),
+    # The 16-digit legacy ABHA form subsumes its 14-digit prefix, so the
+    # longest valid form wins.
+    "abha": lambda raw, match: _narrow_fixed_length(
+        raw, match, 14, 16, _v.abha_valid, longest_first=True
+    ),
+    # Bare mobiles have no validator hook; the shape (10 digits, [6-9]
+    # start) is pinned by the regex and the count by the narrow range.
+    "mobile": lambda raw, match: _narrow_fixed_length(
+        raw, match, 10, 10, lambda text: True
+    ),
+}
+
+
+def _narrow_mobile91(raw, match, options=None):
+    # The +91 prefix is part of the match; the 10 mobile digits after it are
+    # found inside the run (exactly one candidate has that count).
+    prefix = re.match(r"\+91(?:-|\s)?", raw)
+    prefix_end = prefix.end() if prefix else 0
+    candidates = candidate_spans(raw, prefix_end, 10, 10)
+    if not candidates:
+        return None
+    return {"start": match["start"], "end": match["start"] + candidates[0][1]}
+
+
 def _register():
     for class_id, entity_type, category, sensitivity, priority, description in _INDIA_SPECS:
         kwargs = dict(
@@ -148,6 +193,10 @@ def _register():
             kwargs["strength_fn"] = _ifsc_strength
         if class_id == "bank":
             kwargs["disqualified_if"] = _bank_disqualified
+        if class_id in _NARROW:
+            kwargs["narrow_fn"] = _NARROW[class_id]
+        if class_id == "mobile91":
+            kwargs["narrow_fn"] = _narrow_mobile91
         register_recognizer(RecognizerSpec(**kwargs))
 
 

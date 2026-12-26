@@ -1,4 +1,5 @@
 import { asciiDigits } from '../core/normalization.js';
+import { candidateSpans } from '../core/digit-runs.js';
 import { registerRecognizer } from '../registry/registry.js';
 
 export function luhnValid(value) {
@@ -16,6 +17,25 @@ export function luhnValid(value) {
   return total % 10 === 0;
 }
 
+// The regex consumes the whole digit run (13+ digits, separators allowed
+// between digits, run-maximal) instead of stopping before a following
+// number: `4111 1111 1111 1111 12/27` used to either absorb the expiry into
+// an 18-digit match (Luhn fails) or miss the card outright. The `narrow`
+// hook re-finds the card inside the run: the shortest card-length prefix
+// that ends at a group boundary and passes Luhn wins.
+const CARD_MIN_DIGITS = 13;
+const CARD_MAX_DIGITS = 19;
+
+function narrowCard(raw, match) {
+  for (const [from, to] of candidateSpans(raw, 0, CARD_MIN_DIGITS, CARD_MAX_DIGITS)) {
+    const text = match.text.slice(match.start + from, match.start + to);
+    if (luhnValid(text)) {
+      return { start: match.start + from, end: match.start + to };
+    }
+  }
+  return null;
+}
+
 registerRecognizer({
   id: 'credit_card',
   entityType: 'CREDIT_CARD',
@@ -24,11 +44,12 @@ registerRecognizer({
   countries: [],
   sensitivity: 'high',
   description: 'Payment card number (Luhn checked)',
-  regex: /(?<![A-Za-z0-9])(?<![0-9][ -])[0-9](?:[ -]?[0-9]){12,18}(?![A-Za-z0-9])(?![ -]?[0-9])/g,
+  regex: /(?<![A-Za-z0-9])(?<![0-9][ -])[0-9](?:[ -]?[0-9]){12,31}(?![ -]?[0-9])(?![A-Za-z0-9])/g,
   placeholder: '<CREDIT_CARD>',
   priority: 20,
   checksumValidated: true,
   aliases: ['creditcard'],
   validator: luhnValid,
   canonicalizer: asciiDigits,
+  narrow: narrowCard,
 });

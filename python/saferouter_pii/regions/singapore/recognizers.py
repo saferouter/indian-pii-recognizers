@@ -9,6 +9,7 @@ import datetime
 import re
 
 from ...core.context import has_keyword_match
+from ...core.digit_runs import candidate_spans
 from ...core.normalization import ascii_digits
 from ...registry import RecognizerSpec, register_recognizer
 
@@ -21,8 +22,21 @@ _UEN = re.compile(
 )
 _SG_PHONE = re.compile(
     r"(?<![A-Za-z0-9])(?:\+65[ -]?)?(?:6[0-9]{3}|[89][0-9]{3})[ -]?[0-9]{4}"
-    r"(?![A-Za-z0-9])(?![ -]?[0-9])"
+    r"(?:(?:-| )?[0-9])*(?![ -]?[0-9])(?![A-Za-z0-9])"
 )
+
+
+def _narrow_sg_phone(raw, match, options=None):
+    # The regex consumes the whole digit run after the (+65) prefix so a
+    # trailing glued number (a reference, another phone) cannot hide the
+    # number; narrow_fn re-finds the 8-digit phone inside the run.
+    prefix = re.match(r"\+65[ -]?", raw)
+    prefix_end = prefix.end() if prefix else 0
+    for _start, end, _count in candidate_spans(raw, prefix_end, 8, 8):
+        text = match["text"][match["start"] : match["start"] + end]
+        if sg_phone_valid(text):
+            return {"start": match["start"], "end": match["start"] + end}
+    return None
 _SG_PASSPORT = re.compile(
     r"(?<![A-Za-z0-9])[EKek][0-9]{7}[A-Za-z](?![A-Za-z0-9])"
 )
@@ -238,6 +252,7 @@ register_recognizer(RecognizerSpec(
     validator=sg_phone_valid,
     canonicalizer=_sg_phone_digits,
     strength_fn=sg_phone_strength,
+    narrow_fn=_narrow_sg_phone,
 ))
 
 register_recognizer(RecognizerSpec(
