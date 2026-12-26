@@ -62,6 +62,12 @@
       // validation for dates); such classes report validated: true.
       reportsValidated: Boolean(spec.reportsValidated),
       strengthFn: spec.strengthFn || null,
+      // Optional hook invoked exactly once per detect() call to resolve the
+      // recognizer's effective per-call configuration; the returned (complete,
+      // ideally frozen) snapshot is then passed to every hook of that
+      // recognizer for the whole call, so hook-by-hook resolution can never
+      // observe concurrent configuration changes.
+      prepareCall: spec.prepareCall || null,
       requiresAt: Boolean(spec.requiresAt),
       isBusinessIdentifier: Boolean(spec.isBusinessIdentifier),
       aliases: Object.freeze(Array.from(spec.aliases || []))
@@ -460,6 +466,9 @@
     if (options === void 0 || options === null) return config;
     return { ...config, ...sanitizeConfig(options) };
   }
+  function prepareDobCall(options) {
+    return resolveConfig(options);
+  }
   function isLeapYear(year) {
     return year % 4 === 0 && year % 100 !== 0 || year % 400 === 0;
   }
@@ -794,6 +803,7 @@
     reportsValidated: true,
     disqualifiedIf: dobDisqualified,
     strengthFn: dobStrength,
+    prepareCall: prepareDobCall,
     aliases: ["date_of_birth"]
   });
   function escapeRe(part) {
@@ -2470,6 +2480,7 @@
     const found = [];
     for (const spec of selected) {
       if (!hasAt && spec.requiresAt) continue;
+      const callOptions = spec.prepareCall ? spec.prepareCall(recognizerOptions ? recognizerOptions[spec.id] : void 0) : recognizerOptions ? recognizerOptions[spec.id] : void 0;
       pass.starts.length = 0;
       pass.ends.length = 0;
       const re = new RegExp(spec.regex.source, spec.regex.flags.includes("g") ? spec.regex.flags : `${spec.regex.flags}g`);
@@ -2484,7 +2495,6 @@
         }
         const end = start + raw.length;
         if (overlaps(merged.starts, merged.ends, start, end) || overlaps(pass.starts, pass.ends, start, end)) continue;
-        const callOptions = recognizerOptions ? recognizerOptions[spec.id] : void 0;
         if (spec.validator && !spec.validator(raw, callOptions)) continue;
         const windowStart = Math.max(0, start - CONTEXT_WINDOW);
         const windowEnd = Math.min(normalizedText.length, end + CONTEXT_WINDOW);

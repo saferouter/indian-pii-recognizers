@@ -347,6 +347,12 @@ def detect(
     for spec in selected:
         if not has_at and spec.requires_at:
             continue
+        # Resolve the recognizer's per-call configuration once, before any
+        # match is inspected, so every hook of this call sees the same
+        # snapshot even if module-wide configuration changes concurrently.
+        call_options = recognizer_options.get(spec.id) if recognizer_options else None
+        if spec.prepare_call is not None:
+            call_options = call_hook(spec.prepare_call, call_options)
         pass_starts.clear()
         pass_ends.clear()
         for match in spec.regex.finditer(text):
@@ -356,9 +362,6 @@ def detect(
             ):
                 continue
             raw = match.group()
-            call_options = (
-                recognizer_options.get(spec.id) if recognizer_options else None
-            )
             if not spec.validate(raw, call_options):
                 continue
             window_start = max(0, start - CONTEXT_WINDOW)

@@ -163,8 +163,9 @@ export function resetDobConfig() {
 }
 
 /**
- * Module-wide DOB configuration. This is only the shared default: any
- * `detect()` call can override it for itself via
+ * Module-wide DOB configuration. This is only the shared default — intended
+ * for application-wide defaults, not tenant- or request-specific
+ * configuration: any `detect()` call can override it for itself via
  * `detect(text, { recognizerOptions: { dob: { ... } } })`, which never
  * mutates this state.
  */
@@ -183,6 +184,20 @@ function resolveConfig(options) {
 // DEFAULT_CONFIG. Module state is therefore only a shared default; separate
 // detect() calls can use different date-order and plausibility rules without
 // affecting one another.
+
+/**
+ * Resolve the effective DOB configuration once per detection call.
+ *
+ * The engine invokes this before inspecting any candidate and passes the
+ * returned snapshot to every DOB hook of the call, so a concurrent
+ * configureDob() can never make hooks inherit different shared defaults
+ * mid-call. The snapshot is complete: it always contains every
+ * DEFAULT_CONFIG key, with per-call options applied over the module-wide
+ * configuration.
+ */
+export function prepareDobCall(options) {
+  return { ...resolveConfig(options) };
+}
 
 // --- calendar helpers ------------------------------------------------------
 
@@ -564,6 +579,7 @@ registerRecognizer({
   reportsValidated: true,
   disqualifiedIf: dobDisqualified,
   strengthFn: dobStrength,
+  prepareCall: prepareDobCall,
   aliases: ['date_of_birth'],
 });
 

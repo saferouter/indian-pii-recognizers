@@ -12,7 +12,7 @@ import SR, {
   redact,
   resetDobConfig,
 } from './index.js';
-import { dobDisqualified } from './global/dob.js';
+import { dobDisqualified, prepareDobCall } from './global/dob.js';
 
 test.afterEach(() => resetDobConfig());
 
@@ -329,6 +329,33 @@ test('recognizer options are validated', () => {
   assert.throws(() => detect('DOB 25/12/1990', { recognizerOptions: { dob: { nope: 1 } } }), TypeError);
   assert.throws(() => detect('DOB 25/12/1990', { recognizerOptions: { notARecognizer: {} } }), /unknown recognizer/);
   assert.throws(() => detect('DOB 25/12/1990', { recognizerOptions: { dob: 'nope' } }), TypeError);
+});
+
+test('boolean age bounds are rejected', () => {
+  for (const key of ['minAge', 'maxAge']) {
+    for (const value of [true, false]) {
+      assert.throws(() => configureDob({ [key]: value }), TypeError, `${key}=${value}`);
+    }
+  }
+  assert.throws(
+    () => detect('DOB 25/12/1990', { recognizerOptions: { dob: { minAge: true } } }),
+    TypeError,
+  );
+});
+
+test('the effective configuration is snapshotted once per call', () => {
+  configureDob({ dayFirst: true, minAge: 21 });
+  const snapshot = prepareDobCall({ maxAge: 80 });
+  assert.deepEqual(snapshot, {
+    dayFirst: true,
+    allowFuture: false,
+    minAge: 21,
+    maxAge: 80,
+    now: null,
+  });
+  // The snapshot is detached from later module-wide changes.
+  configureDob({ dayFirst: false });
+  assert.equal(snapshot.dayFirst, true);
 });
 
 test('disqualification needs the engine match context', () => {

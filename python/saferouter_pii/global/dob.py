@@ -163,7 +163,14 @@ def _sanitize_config(options):
             if not isinstance(value, bool):
                 raise TypeError("DOB allow_future must be a boolean")
         elif key in ("min_age", "max_age"):
-            if value is not None and (not isinstance(value, int) or value < 0):
+            if value is not None and (
+                isinstance(value, bool)
+                or not isinstance(value, int)
+                or value < 0
+            ):
+                # bool is a subclass of int in Python; reject it explicitly so
+                # min_age=True cannot slip through where JavaScript's typeof
+                # check rejects booleans (API parity).
                 raise TypeError(f"DOB {key} must be None or a non-negative integer")
         elif key == "now":
             if value is not None and not _is_calendar_date(value):
@@ -175,9 +182,11 @@ def _sanitize_config(options):
 def configure_dob(options=None):
     """Update the module-wide DOB configuration (see ``DEFAULT_CONFIG``).
 
-    This only sets the shared default: any ``detect()`` call can override it
-    for itself via ``{"recognizer_options": {"dob": {...}}}``, which never
-    mutates this state.
+    Intended for application-wide defaults only — not tenant-specific or
+    request-specific configuration. It sets the shared default that every
+    ``detect()`` call starts from; a call can override it for itself via
+    ``{"recognizer_options": {"dob": {...}}}``, which never mutates this
+    state.
     """
     clean = _sanitize_config(options)
     _CONFIG.clear()
@@ -212,6 +221,20 @@ def _resolve_config(options):
 # which overrides :data:`DEFAULT_CONFIG`. Module state is therefore only a
 # shared default; separate ``detect()`` calls can use different date-order and
 # plausibility rules without affecting one another.
+
+
+def _prepare_call_options(options=None):
+    """Resolve the effective DOB configuration once per detection call.
+
+    The engine invokes this before inspecting any candidate and passes the
+    returned snapshot to every DOB hook of the call, so a concurrent
+    :func:`configure_dob` can never make hooks inherit different shared
+    defaults mid-call. The snapshot is complete (it always contains every
+    ``DEFAULT_CONFIG`` key, with per-call options applied over the
+    module-wide configuration) and detached: it is a fresh mapping, never
+    the live module configuration object.
+    """
+    return dict(_resolve_config(options))
 
 
 # --- calendar helpers -------------------------------------------------------
@@ -634,6 +657,7 @@ register_recognizer(
         reports_validated=True,
         disqualified_if=dob_disqualified,
         strength_fn=_dob_strength,
+        prepare_call=_prepare_call_options,
         aliases=("date_of_birth",),
     )
 )

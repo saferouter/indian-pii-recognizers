@@ -6,12 +6,18 @@ registering more recognizers, never changing the core engine.
 """
 
 from dataclasses import dataclass, field
+from functools import lru_cache
 from typing import Any, Callable, Dict, Optional, Tuple
 import inspect
 
 
+@lru_cache(maxsize=None)
 def _max_positional(fn):
-    """Number of positional parameters a hook accepts, or None if unbounded."""
+    """Number of positional parameters a hook accepts, or None if unbounded.
+
+    Results are cached: hook signatures never change at runtime, and the
+    engine calls hooks for every candidate match.
+    """
     try:
         parameters = list(inspect.signature(fn).parameters.values())
     except (TypeError, ValueError):  # pragma: no cover - defensive
@@ -72,6 +78,12 @@ class RecognizerSpec:
     validator: Optional[Callable[..., bool]] = None
     canonicalizer: Optional[Callable[..., str]] = None
     strength_fn: Optional[Callable[..., str]] = None
+    # Optional hook invoked exactly once per detect() call to resolve the
+    # recognizer's effective per-call configuration; the returned (complete,
+    # ideally immutable) snapshot is then passed to every hook of that
+    # recognizer for the whole call, so hook-by-hook resolution can never
+    # observe concurrent configuration changes.
+    prepare_call: Optional[Callable[..., Any]] = None
     requires_at: bool = False
     is_business_identifier: bool = False
     aliases: Tuple[str, ...] = ()

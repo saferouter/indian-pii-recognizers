@@ -58,6 +58,12 @@ export function registerRecognizer(spec) {
     // validation for dates); such classes report validated: true.
     reportsValidated: Boolean(spec.reportsValidated),
     strengthFn: spec.strengthFn || null,
+    // Optional hook invoked exactly once per detect() call to resolve the
+    // recognizer's effective per-call configuration; the returned (complete,
+    // ideally frozen) snapshot is then passed to every hook of that
+    // recognizer for the whole call, so hook-by-hook resolution can never
+    // observe concurrent configuration changes.
+    prepareCall: spec.prepareCall || null,
     requiresAt: Boolean(spec.requiresAt),
     isBusinessIdentifier: Boolean(spec.isBusinessIdentifier),
     aliases: Object.freeze(Array.from(spec.aliases || [])),

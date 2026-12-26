@@ -174,6 +174,13 @@ export function detect(text, options) {
   const found = [];
   for (const spec of selected) {
     if (!hasAt && spec.requiresAt) continue;
+    // Resolve the recognizer's per-call configuration once, before any match
+    // is inspected, so every hook of this call sees the same snapshot.
+    const callOptions = spec.prepareCall
+      ? spec.prepareCall(recognizerOptions ? recognizerOptions[spec.id] : undefined)
+      : recognizerOptions
+        ? recognizerOptions[spec.id]
+        : undefined;
     pass.starts.length = 0;
     pass.ends.length = 0;
     const re = new RegExp(spec.regex.source, spec.regex.flags.includes('g')
@@ -188,7 +195,6 @@ export function detect(text, options) {
       const end = start + raw.length;
       if (overlaps(merged.starts, merged.ends, start, end) ||
           overlaps(pass.starts, pass.ends, start, end)) continue;
-      const callOptions = recognizerOptions ? recognizerOptions[spec.id] : undefined;
       if (spec.validator && !spec.validator(raw, callOptions)) continue;
       const windowStart = Math.max(0, start - CONTEXT_WINDOW);
       const windowEnd = Math.min(normalizedText.length, end + CONTEXT_WINDOW);

@@ -396,11 +396,16 @@ Detection rules:
   `detect(text, {"recognizer_options": {"dob": {"day_first": True}}})`
   (Python; a `recognizer_options=` keyword is also accepted, and
   `date_of_birth` works as the key) — so concurrent callers can use different
-  date-order preferences and age bounds without affecting one another, and
-  the configuration functions remain for callers who want to set shared
-  defaults. Only the `dob` (or `date_of_birth`) key is consumed; keys must
-  name a registered recognizer and values must be objects with the same keys
-  as `configureDob`.
+  date-order preferences and age bounds without affecting one another.
+  `configureDob`/`configure_dob` remain for callers who want to set
+  **application-wide defaults** — they are not intended for tenant-specific
+  or request-specific configuration; use per-call `recognizerOptions` /
+  `recognizer_options` for those. Per call, the effective configuration is
+  resolved once before any candidate is inspected, so every hook of the call
+  works from the same snapshot even if other threads change the shared
+  defaults mid-detection. Only the `dob` (or `date_of_birth`) key is
+  consumed; keys must name a registered recognizer and values must be
+  objects with the same keys as `configureDob`.
 
 DOB matches additionally carry `original` (the digit-normalised source
 text), `date_format` and `date_ambiguous`. Unicode decimal digits are

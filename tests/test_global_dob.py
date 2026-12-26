@@ -22,6 +22,7 @@ dob_config = _dob.dob_config
 dob_date_valid = _dob.dob_date_valid
 dob_disqualified = _dob.dob_disqualified
 parse_date_of_birth = _dob.parse_date_of_birth
+prepare_call_options = _dob._prepare_call_options
 reset_dob_config = _dob.reset_dob_config
 
 
@@ -360,6 +361,78 @@ class DobTest(unittest.TestCase):
             sp.detect("DOB 25/12/1990", {"recognizer_options": {"not_a_recognizer": {}}})
         with self.assertRaises(TypeError):
             sp.detect("DOB 25/12/1990", {"recognizer_options": {"dob": "nope"}})
+
+    def test_boolean_age_limits_are_rejected(self):
+        # Python's bool is an int subclass; reject it explicitly so
+        # min_age=True cannot slip through where JavaScript rejects it.
+        for key in ("min_age", "max_age"):
+            for value in (True, False):
+                with self.subTest(key=key, value=value):
+                    with self.assertRaises(TypeError):
+                        configure_dob({key: value})
+        with self.assertRaises(TypeError):
+            sp.detect(
+                "DOB 25/12/1990",
+                {"recognizer_options": {"dob": {"min_age": True}}},
+            )
+        with self.assertRaises(TypeError):
+            sp.detect("DOB 25/12/1990", recognizer_options={"dob": {"max_age": False}})
+
+    def test_effective_configuration_is_snapshotted_once_per_call(self):
+        configure_dob({"day_first": True, "min_age": 21})
+        snapshot = prepare_call_options({"max_age": 80})
+        self.assertEqual(
+            snapshot,
+            {
+                "day_first": True,
+                "allow_future": False,
+                "min_age": 21,
+                "max_age": 80,
+                "now": None,
+            },
+        )
+        # The snapshot is detached from later module-wide changes.
+        configure_dob({"day_first": False})
+        self.assertEqual(snapshot["day_first"], True)
+
+    def test_module_configuration_is_snapshotted_per_detection_call(self):
+        # A concurrent configure_dob() must not make hooks of one detect()
+        # call inherit different shared defaults; the engine resolves the
+        # effective configuration once per recognizer per call.
+        import threading
+        import time
+
+        text = "DOB 04/05/1990"
+        states = ((None, None), (True, "1990-05-04"), (False, "1990-04-05"))
+        stop = threading.Event()
+
+        def flipper():
+            index = 0
+            while not stop.is_set():
+                configure_dob({"day_first": states[index % 3][0]})
+                index += 1
+                time.sleep(0.0005)
+
+        thread = threading.Thread(target=flipper)
+        thread.start()
+        try:
+            for _ in range(150):
+                for match in dob_matches(text):
+                    if match["date_ambiguous"]:
+                        self.assertIsNone(match["canonical"])
+                        self.assertEqual(
+                            match["date_format"], "DD/MM/YYYY|MM/DD/YYYY"
+                        )
+                    else:
+                        self.assertIsNotNone(match["canonical"])
+                        self.assertIn(
+                            match["canonical"], ("1990-05-04", "1990-04-05")
+                        )
+                        self.assertNotIn("|", match["date_format"])
+        finally:
+            stop.set()
+            thread.join()
+            reset_dob_config()
 
     def test_disqualification_needs_the_engine_match_context(self):
         # Legacy/direct calls without position information cannot attribute
