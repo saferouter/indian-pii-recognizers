@@ -1,847 +1,474 @@
-# Indian PII Recognizers
+# SafeRouter PII Recognizers
 
-A standalone, dependency-free JavaScript library for detecting, validating and
-redacting Indian personal information locally in browser extensions and service
-workers. A matching Python implementation provides parity testing, server-side
-reuse and optional Presidio integration.
+`@saferouter/pii-recognizers` (JavaScript) and `saferouter-pii-recognizers`
+(Python) are a dependency-free, browser-native PII detection, validation and
+redaction library built on a country-independent core. Global recognizers
+(email, payment cards, international phone, IBAN) sit alongside modular
+country recognizers for India, the United States, Singapore and individual
+European countries.
+
+The JavaScript package is the primary artifact: it is an ESM module with no
+runtime dependencies that runs in a browser page, extension, service worker
+or Node.js. The Python package mirrors the same rules and observable result
+contract and is checked against the JavaScript implementation with shared
+vectors and a shared taxonomy.
+
+> **Status:** this refactor introduces new package names, a new import layout
+> and canonical class IDs (for example `credit_card` instead of `creditcard`).
+> The old `indian_pii/` Python package and `js/indian-pii.js` classic bundle are
+> still present in this repository for legacy tests, evaluation, benchmarks
+> and downstream compatibility, but are deprecated and are not part of the new
+> shared contract. The repository is now
+> [`saferouter/pii-recognizers`](https://github.com/saferouter/pii-recognizers)
+> (old URLs redirect). Publication of the new package names remains a
+> maintainer task (see [Publication](#publication)).
 
 ## Why this project exists
 
-This project was built first for client-side PII detection in browser
-extensions.
+Detection and redaction must run where sensitive content already lives. In a
+browser extension, prompts, pasted text, files and OCR output can be inspected
+locally without sending their contents to a detection service. That requires a
+small runtime with no server, no model download and no network dependency.
 
-In an extension such as SafeRouter Shadow AI Monitor, sensitive text can be
-inspected and redacted in the browser before it is sent to an AI service.
+SafeRouter PII Recognizers provide the rule-based tier for that job:
 
-Keeping detection in the browser avoids sending potentially sensitive text to a
-separate PII-detection service. The extension can inspect and redact content
-locally before it is submitted to an external AI provider.
+- **Browser-native JavaScript** — ESM modules, no runtime dependencies, works
+  offline. Importing the entry point also attaches the compatibility namespace
+  to `globalThis.SR` for bundled classic scripts.
+- **Python parity** — the Python package uses the standard library and shares
+  the taxonomy and test vectors with JavaScript.
+- **Checksum-aware** — Verhoeff (Aadhaar), Luhn (cards, Swedish personnummer),
+  mod-36 (GSTIN), mod-97 (IBAN, French NIR, Belgian register number), mod-11
+  and other country checks are implemented where the public algorithm is
+  deterministic. A shape match that fails validation is rejected or falls
+  through according to that recognizer's rules.
+- **Overlap-aware** — recognizers are scanned in deterministic priority order;
+  accepted spans claim text so one identifier is not reported multiple times.
+- **Context-aware** — ambiguous shapes can require nearby keywords, and
+  explicit non-PII labels (order IDs, timestamps, tracking numbers, etc.) can
+  disqualify shape-only candidates.
+- **Redaction and counting** — returns ordered matches with canonical values,
+  validation and strength metadata, or aggregate per-class counts only.
+- **Modular by country** — Europe is never treated as one country recognizer;
+  each supported European country has its own module.
 
-This is an important architectural benefit, not just a deployment convenience.
+This library does not transport, intercept or store data. It does not replace
+a trained NER model for unstructured names and addresses, and a format or
+checksum match does not prove that an identifier was issued or belongs to a
+real person.
 
-That requires a detector which can run in the page or extension runtime
-itself — without calling a detection server, starting a Python service, or
-shipping a large NLP runtime.
+## Package layout
 
-Microsoft Presidio is a capable, extensible PII framework and already supports
-a number of Indian identifiers. This project is not an attempt to replace
-Presidio or reproduce its full feature set.
+```
+js/
+  index.js                  ESM entry, named exports and globalThis.SR
+  core/                     normalization, context, engine, generated taxonomy data
+  registry/                 RecognizerSpec-style registry and metadata
+  global/                   email, credit_card, phone, iban
+  regions/
+    india/                  all 24 Indian classes
+    us/                     US recognizers
+    singapore/              Singapore recognizers
+    eu/
+      germany/ france/ italy/ spain/ netherlands/
+      poland/ finland/ portugal/ belgium/ sweden/
+  noise.mjs, noise-corpus.mjs, *.test.mjs
+python/
+  saferouter_pii/
+    core/                   normalization, context, engine
+    registry/               RecognizerSpec registry and metadata
+    global/                 email, credit_card, phone, iban
+    regions/                india, us, singapore, eu/<country>
+shared/
+  taxonomy.json             generated metadata for every recognizer
+  vectors.json              generated shared test vectors
+scripts/
+  build_taxonomy.py         regenerates shared/taxonomy.json + js/core/taxonomy-data.js
+  build_vectors.py          regenerates shared/vectors.json
+tests/                      Python tests (new API plus legacy regression suites)
+docs/                       parity, limitations/gaps, contribution and downstream integration
+```
 
-Its reason to exist is a different deployment target: a small, dependency-free
-JavaScript detector that can be bundled directly into a browser extension and
-run locally on text the extension is inspecting.
+The pre-refactor modules (`indian_pii/`, `js/indian-pii.js`, `js/vectors.json`)
+are retained only as legacy compatibility artifacts.
 
-The Python implementation mirrors the JavaScript recognition rules, enabling
-shared testing and reuse in server-side applications. The optional Presidio
-adapter exposes those rules through Presidio-based pipelines.
+## Installation
 
-Indian identifiers have formats and validation rules that generic PII libraries
-may not cover consistently. A GSTIN contains a PAN. A mobile number can look
-like a bank account. A 12-digit number is not necessarily a valid Aadhaar.
+The packages are not published yet under their new names:
 
-This library handles those shapes, check digits and over-matching traps
-explicitly.
+- npm `@saferouter/pii-recognizers` requires ownership of the `@saferouter`
+  scope on npm.
+- PyPI `saferouter-pii-recognizers` is not yet registered.
 
-- **Standalone JavaScript** — `js/indian-pii.js` is dependency-free and
-  browser-native: it runs in a page, extension or service worker without
-  Python, a detection server or an NLP runtime.
-- **Python parity mirror** — the Python package mirrors the same detection
-  rules using the standard library only and is tested against shared vectors so
-  the implementations cannot drift apart silently. The shared contract and the
-  intentional language/runtime differences are documented in
-  [`docs/PARITY.md`](docs/PARITY.md).
-- **Checksum-aware** — Verhoeff for Aadhaar, Luhn for cards, mod-36 for
-  GSTIN. A shape match that fails its check is rejected; depending on context,
-  it may fall through to a broader class or be disqualified entirely.
-- **Overlap-aware** — priority-ordered span claiming prevents the same text
-  from being reported as multiple identifier types.
-- **Redaction included** — replace detected values with standard or custom
-  placeholders.
-- **Optional Presidio integration** — expose the mirrored recognizers through
-  Presidio's analyzer and anonymizer pipeline, with core metadata preserved.
-
-## Intended use and scope
-
-The primary use case is a local detection/redaction layer inside a browser
-extension.
-
-The extension supplies the text to inspect, calls the JavaScript API, and
-decides what to do with the returned matches — for example, redact sensitive
-spans before allowing a prompt or other content to leave the browser.
-
-This library does not itself intercept browser traffic, modify web pages, or
-enforce a network boundary; those responsibilities belong to the extension
-that integrates it.
-
-The JavaScript implementation is the primary published artifact and key
-deployment feature. The Python mirror and Presidio support provide parity and
-reuse for server-side applications, but are not prerequisites for the browser
-use case.
-
-If an application already runs Presidio in a suitable server-side environment,
-using Presidio directly may be simpler. Choose this library when its
-dependency-free, browser-native execution or its shared Python/JavaScript rules
-are useful to your deployment.
-
-## What this is not
-
-- It is not a surrogate or tokenisation scheme. It detects and redacts; it
-  does not derive consistent stand-ins.
-- It is not an NER model. Names are bounded, context-required heuristics
-  covering Latin and major Indic scripts; residential addresses cover Latin
-  text. Lowercase Hinglish names, regional-script addresses, single-word
-  names and organisations still need a trained NER model. This library is
-  the rule-based tier that runs before it.
-
-## What it detects
-
-| Class             | Example                         | Validation / context                                      |
-| ----------------- | ------------------------------- | --------------------------------------------------------- |
-| `email`           | `rajesh@example.com`            | Pattern                                                   |
-| `creditcard`      | `4111 1111 1111 1111`           | Luhn checksum                                             |
-| `aadhaar`         | `2345 6789 0124`                | Verhoeff checksum                                         |
-| `gstin`           | `27AAACR5055K1Z7`               | Mod-36 check character                                    |
-| `iec`             | `0505001234`, `ABCDE1234F`      | Context required; 10 digits or PAN-shaped, structural     |
-| `pan`             | `ABCDE1234F`                    | Structural (the last character's algorithm is not public) |
-| `abha_address`    | `priya@abdm`, `12345678901234@sbx` | Pattern (`@abdm`, `@sbx`, legacy `@ndhm`)              |
-| `upi`             | `rajesh@okhdfcbank`             | Pattern                                                   |
-| `landline`        | `022-12345678`, `+91 80 2345 6789` | Context required; STD + subscriber shape               |
-| `mobile91`        | `+91 98765 43210`               | Pattern                                                   |
-| `mobile`          | `98765 43210`                   | Pattern                                                   |
-| `abha`            | `12-3456-7890-1234`             | Official 14-digit grouping; legacy 16-digit `2-4-4-4-2` also accepted |
-| `ifsc`            | `HDFC0001234`                   | Pattern (`0` at position 5)                               |
-| `passport`        | `A1234567`                      | Structural; context upgrades, weak in isolation           |
-| `voter_id`        | `ABC1234567`                    | Structural; context upgrades, weak in isolation           |
-| `driving_licence` | `MH1420110012345`               | Structural: valid state code, issue year, 15 chars; context upgrades, weak in isolation |
-| `cin`             | `U74999DL2015PTC123456`         | Structural: valid state code and year, 21 chars; context upgrades, weak in isolation |
-| `llpin`           | `AAB-1234`                      | Structural; context upgrades, weak in isolation           |
-| `tan`             | `ABCD12345E`                    | Structural; context upgrades, weak in isolation           |
-| `din`             | `01234567`                      | Context required; 8 digits                                |
-| `dob`             | `15/08/1990`                    | Context required; valid calendar date, ~1900-today       |
-| `address`         | `12 MG Road, Pune`              | Context required; bounded Latin-script street-cue heuristic |
-| `pincode`         | `411001`                        | Context required; 6 digits, leading 1-8                   |
-| `name`            | `Rahul Sharma`, `राहुल शर्मा`   | Context required; bounded capitalised Latin/Indic-script heuristic |
-| `utr`             | `RATN00001234567890`            | Context required; 12-22 alphanumerics containing a digit  |
-| `bank`            | `1234 5678 9012`                | Broad numeric pattern (deliberately broad)                |
-
-Only Aadhaar (Verhoeff), cards (Luhn) and GSTIN (mod-36) have public checksum
-algorithms here. Every other validator checks shape or plausible structure
-only; it does not prove that an identifier was issued or is active.
-
-The `bank` and bare `mobile` patterns are deliberately broad. Match strength
-helps distinguish likely identifiers from ambiguous numeric candidates.
-Context-required classes (`din`, `iec`, `utr`, `landline`, `pincode`, `dob`,
-`name`, `address`) are not reported at all unless a relevant keyword appears
-within ±40 characters; this keeps arbitrary 8-digit runs, six-digit numbers,
-dates and names from becoming PII tokens. Shape-only `bank`, bare `mobile`,
-lowercase `ifsc` and `abha` candidates preceded by an explicit non-PII label
-(`Order ID`, `"ts":`, `tracking reference`, CSV `order_id`/`utr` headers,
-`SKU`, `batch identifier`) are rejected unless positive context for the class
-is present; checksum-failing card/Aadhaar shapes under their own cue are not
-reinterpreted as bank accounts, and invalid-holder example PANs under
-documentation wording are rejected.
-
-## Install
-
-The standalone JavaScript implementation is `js/indian-pii.js`; copy or bundle
-it directly, with no package install required.
-
-The Python parity mirror is not yet published to PyPI. Install it from a
-checkout of this repository:
+From a checkout, use the packages directly:
 
 ```bash
-pip install .                                # Python parity mirror, no dependencies
-pip install ".[presidio]"                    # optional Presidio adapter
+# JavaScript (ESM; Node >= 18 for tests, browser modern ESM)
+node --input-type=module -e "import('./js/index.js').then(m => console.log(m.detect('PAN ABCDE1234F')))"
+
+# Python
+PYTHONPATH=python python3 -c 'import saferouter_pii as sp; print(sp.detect("PAN ABCDE1234F"))'
+
+# Or install the Python package from the checkout
+python3 -m pip install .            # installs saferouter_pii (legacy indian_pii stays source-only)
+python3 -m pip install ".[presidio]" # optional legacy Presidio extra
 ```
 
-Python 3.9+ is required for the Python mirror.
+For a project-local JavaScript dependency, point npm at the checkout or copy
+the `js/` tree; there are no runtime dependencies to install.
 
-## Quick start
-
-For the primary browser-extension use case, load `js/indian-pii.js` and use the
-`SR` API — see [JavaScript](#javascript). The Python parity mirror exposes the
-same rules:
-
-```python
-from indian_pii import detect, redact, count_matches
-
-text = (
-    "Client PAN ABCDE1234F, "
-    "UPI rajesh@okhdfcbank, "
-    "card 4111 1111 1111 1111"
-)
-
-# Detect identifiers
-for item in detect(text):
-    print(
-        item.data_class,
-        item.text,
-        item.start,
-        item.end,
-        item.validated,
-        item.strength,
-    )
-# pan ABCDE1234F 11 21 False strong
-# upi rajesh@okhdfcbank 27 44 False strong
-# creditcard 4111 1111 1111 1111 51 70 True strong
-
-# Redact detected values
-print(redact(text))
-# Client PAN <PAN>, UPI <UPI_ID>, card <CREDIT_CARD>
-
-# Count matches by class
-print(count_matches(text))
-# {'counts': {'pan': 1, 'upi': 1, 'creditcard': 1}, 'total': 3,
-#  'strong_counts': {'pan': 1, 'upi': 1, 'creditcard': 1}, 'strong_total': 3}
-```
-
-(The PAN above is `strong` because the `PAN` keyword sits within its context
-window; the same value in isolation would be weak — see
-[Match strength](#match-strength-and-validation).)
-
-Use a custom placeholder when needed:
-
-```python
-redact(text, placeholder="<masked>")
-# 'Client PAN <masked>, UPI <masked>, card <masked>'
-```
-
-Restrict detection to selected classes:
-
-```python
-detect(text, classes=["pan", "gstin"])
-```
-
-`classes` accepts a bare class name or any iterable of class names (it is
-normalised to a set once, so generators and views are fine). `None` selects
-all classes; an explicitly empty selection selects none. Unknown class names
-raise `ValueError` rather than silently matching nothing. Priority order is
-still respected within a restricted selection, and only selected classes
-take part in overlap resolution: an unselected higher-priority class never
-suppresses a selected class (for example, selecting `["upi"]` on
-`"write to alice@bank.co.in"` returns the UPI match `"alice@bank"`).
-
-## Match strength and validation
-
-Every accepted match has a strength of either `"strong"` or `"weak"`.
-
-**Strong** means at least one of these conditions is satisfied:
-
-1. **Checksum-valid** — the identifier passes its applicable checksum, such
-   as Aadhaar's Verhoeff or a card's Luhn check. This is a property of the
-   *string*, not of the world: the check was designed to catch typos, and it
-   does exactly that and nothing else.
-2. **Context-confirmed** — a relevant keyword (`account`, `a/c`, `IFSC`,
-   `phone`, `call`, `ABHA`, `health id`, …) appears within ±40 characters of
-   a shape-based match.
-3. **Specific pattern** — the pattern has a relatively unambiguous
-   interpretation, such as an email, a UPI ID or a `+91`-prefixed mobile
-   number.
-
-**Weak** means the pattern matches, but the available information cannot
-confidently distinguish it from an ordinary number or identifier-like
-string:
-
-- Bare 10-digit mobile numbers are weak unless nearby context supports them.
-- Bank account candidates are weak unless context supports them.
-- ABHA candidates are weak unless context supports them.
-- Passport, Voter ID, Driving Licence, CIN, TAN and LLPIN shape matches are
-  weak unless a relevant keyword is nearby; they are still reported so a
-  policy can triage them.
-- `din`, `iec`, `utr`, `landline`, `pincode`, `dob`, `name` and `address` are
-  context-required: no match is emitted without nearby context.
-- An IFSC is strong when its four-letter prefix is uppercase — how real codes
-  are written — or nearby banking context is present. The shape is matched
-  case-insensitively, so lowercase junk like `item0000001` is detected weak in
-  isolation and rejected when an explicit SKU/order label precedes it.
-- A PAN is strong when its fourth character is a valid holder-type code
-  (P, C, H, F, A, T, B, L, J, G) or a PAN keyword is nearby; the widely used
-  example PAN `ABCDE1234F` has an invalid holder character and is weak in
-  isolation (and rejected under explicit documentation/example wording).
-
-Inspect strong matches:
-
-```python
-strong = [
-    item for item in detect(text)
-    if item.strength == "strong"
-]
-print(count_matches(text)["strong_total"])
-```
-
-**Important distinction:** strength is a detection confidence category, not
-identity verification. `validated` indicates that an applicable check digit
-passed. Neither means that an identifier was issued, is active, or belongs to
-a particular person. No identifier is checked against an official government
-or financial registry.
-
-For customer-facing descriptions, use terms such as *checksum-valid*,
-*context-confirmed* and *pattern-matched*. Do not describe a match as a
-verified identity.
-
-Detection never changes with strength: `redact()` redacts weak matches too —
-over-matching is the safe direction. Use the field to triage.
-
-Each match also carries its normalised taxonomy fields: `entity_type`
-(`IN_<CLASS>`, matching Presidio entity names) and `category` (`identity`,
-`financial`, `tax_business`, `contact`, `healthcare` or `personal`). Python
-exposes the full metadata registry as `RECOGNIZERS` / `RECOGNIZER_BY_CLASS`;
-JavaScript exposes `SR.RECOGNIZERS` with the same fields. These describe how a
-match was produced; they are not registry verification.
-
-## How detection works
-
-### Priority-ordered span claiming
-
-The recognizers run in this order:
-
-```text
-email → creditcard → aadhaar → gstin → iec → pan
-      → abha_address → upi → landline → mobile91 → mobile
-      → abha → ifsc → passport → voter_id → driving_licence
-      → cin → llpin → tan → din → dob → address → pincode
-      → name → utr → bank
-```
-
-Earlier matches claim their text spans. This prevents common overlaps, such
-as:
-
-- A GSTIN also being reported as a PAN.
-- An email also being reported as a UPI ID.
-- A card number also being reported as a bank account.
-
-### Canonicalisation
-
-`canonicalize` produces comparable forms of identifiers:
-
-- Numeric identifiers: digits only (`+91` is stripped from `mobile91` first).
-- PAN, GSTIN, IFSC, Passport, Voter ID, CIN, LLPIN, TAN, IEC, UTR: uppercase.
-- Driving licence: uppercase with separators removed.
-- Email, ABHA address and UPI: lowercase; landline strips `+91`/leading `0`.
-- DOB: whitespace-normalised; names and addresses: whitespace-normalised,
-  lowercase.
-
-This allows differently formatted versions of the same identifier to be
-compared.
-
-### Indic digit normalisation
-
-Digits from common Indic scripts and fullwidth forms are normalised to ASCII
-before matching: Arabic-Indic and its extended form, Devanagari, Bengali,
-Gurmukhi, Gujarati, Oriya, Tamil, Telugu, Kannada, Malayalam, and fullwidth
-digits. So `२३४५` detects like `2345`.
-
-The returned `.text` is normalised, while match spans remain aligned with the
-original input string (the map is 1:1 per character).
-
-## Presidio integration
-
-The package can expose its recognizers through Microsoft Presidio. Install
-the optional integration (Presidio is never a dependency of the core
-package):
-
-```bash
-pip install ".[presidio]"
-```
-
-The extra installs `presidio-analyzer` and `presidio-anonymizer`.
-
-### AnalyzerEngine
-
-Create a registry with the Indian recognizers and a real Presidio engine:
-
-```python
-from presidio_analyzer import AnalyzerEngine, RecognizerRegistry
-from presidio_analyzer.nlp_engine import NoOpNlpEngine
-from indian_pii.presidio import (
-    build_recognizers,
-    get_match_metadata,
-)
-
-registry = RecognizerRegistry(
-    recognizers=build_recognizers(),
-    supported_languages=["en"],
-)
-engine = AnalyzerEngine(
-    registry=registry,
-    # The Indian recognizers run the core detection logic themselves and do
-    # not need spaCy tokens; NoOpNlpEngine avoids downloading a model.
-    nlp_engine=NoOpNlpEngine(
-        [{"lang_code": "en", "model_name": "noop"}]
-    ),
-    supported_languages=["en"],
-)
-text = "PAN ABCDE1234F and aadhaar 2345 6789 0124"
-results = engine.analyze(text=text, language="en")
-
-for result in results:
-    meta = get_match_metadata(result)
-    print(result.entity_type, result.score, result.start, result.end, meta)
-# IN_PAN 0.5 4 14 IndianPIIMatchMetadata(data_class='pan', ...)
-# IN_AADHAAR 0.5 27 41 IndianPIIMatchMetadata(data_class='aadhaar', ...)
-```
-
-The recognizers can also be added to an existing Presidio registry (one
-using spaCy or another NLP engine) with `register_recognizers`:
-
-```python
-from indian_pii.presidio import register_recognizers
-
-added = register_recognizers(
-    registry,
-    classes=["pan", "aadhaar", "gstin", "email", "mobile91", "ifsc"],
-    suppress_builtin_overlaps=True,
-)
-```
-
-By default `register_recognizers` only adds recognizers. With
-`suppress_builtin_overlaps=True` it removes Presidio's overlapping built-ins
-(`EMAIL_ADDRESS`, `CREDIT_CARD`, `PHONE_NUMBER`, `IBAN_CODE` and the built-in
-Indian Aadhaar/GSTIN/PAN/Passport/Voter recognizers) for the selected classes
-and language, so the same span is not reported twice. Custom recognizers and
-non-overlapping built-ins are left untouched. When you mix this package with
-other Presidio recognizers, use `suppress_builtin_overlaps=True` and/or pass
-an explicit `entities=[...]` list to `engine.analyze()` to keep overlap and
-user-controlled conflict resolution predictable.
-
-### Entities, selection and configuration
-
-Each identifier class is exposed as an `IN_<CLASS>` entity — `IN_PAN`,
-`IN_AADHAAR`, `IN_GSTIN`, and so on — with the same taxonomy entity type and
-category as the native API. `build_recognizers()` accepts per-call
-configuration:
-
-```python
-recognizers = build_recognizers(
-    language="en",
-    # Confidence scores for core "strong" and "weak" matches. They reflect
-    # match strength only; weak_score defaults to half of score.
-    score=0.6,
-    weak_score=0.3,
-    # Enable only selected classes (priority order is preserved); use
-    # exclude=[...] instead/as well to turn individual classes off.
-    classes=["pan", "aadhaar", "gstin", "email", "mobile91"],
-    # Replace the shared context keywords for selected classes in this call.
-    context_keywords={"pincode": ["zip", "postal code"]},
-    # Rename entities when integrating with an existing taxonomy.
-    entity_map={"pan": "IN_PAN_NUMBER"},
-)
-```
-
-Selection and exclusion work exactly as in `detect(text, classes=...)`:
-only selected classes are scanned and participate in span claiming, so
-excluding `email` lets a selected `upi` recognizer claim
-`alice@bank` inside `alice@bank.co.in`, and excluding `aadhaar` lets `bank`
-claim a 12-digit number. Unknown class names raise `ValueError`.
-
-Custom context keywords control context-required gating (DIN, PIN code, DOB,
-name, address and so on), match strength and the context list exposed on the
-recognizer. Passing an empty list removes all context keywords for that
-class (so a context-required class will not match); omitted classes keep
-their shared defaults.
-
-### Metadata, validation and scores
-
-Detection, structural and checksum validation, context gating, digit
-normalisation, overlap claiming and strength classification all come from the
-core `detect()` implementation. Each Presidio `RecognizerResult` preserves the
-core metadata in
-`result.recognition_metadata["indian_pii"]` (which survives normal
-`AnalyzerEngine.analyze()` calls). `get_match_metadata(result)` returns a
-typed `IndianPIIMatchMetadata` view with:
-
-- `data_class` (`"pan"`, `"aadhaar"`, ...) and `entity_type` (`IN_<CLASS>`),
-- `presidio_entity_type` (the final entity name, including `entity_map`),
-- `category` (`identity`, `financial`, `tax_business`, `contact`,
-  `healthcare`, `personal`),
-- `strength` (`"strong"` or `"weak"`) and `validated` /
-  `checksum_validated` (true only for accepted Aadhaar, card and GSTIN
-  checksum matches),
-- `canonical` (the comparable form from `canonicalize`) and `placeholder`.
-
-`result.score` is derived from core match strength only: a strong match gets
-`score` (default `0.5`) and a weak match gets `weak_score` (default half of
-`score`). It is **not** a checksum-validation flag: a checksum-validated
-Aadhaar and a structurally valid PAN both receive the configured strong
-score, while invalid checksums are rejected before a result is created.
-Presidio's default context enhancer is also held back by the adapter's
-metadata, so scores stay stable and context is already reflected by core
-strength. Set `return_decision_process=True` on `engine.analyze()` to retain
-the explanation, including `validation_result` for checksum classes and a
-textual strength note.
-
-Overlapping matches are resolved with the same priority-ordered span
-claiming as the native API, so results from this package never overlap each
-other. Offsets are valid against the caller's original text, including for
-Indic and fullwidth digit input. Presidio's `AnalyzerEngine` may reorder
-results by score; sort by `start` if you need document order. The native
-`detect()` API uses placeholders such as `<PAN>` and `Identifier` objects,
-while the Presidio path reports `IN_PAN`-style entity types and metadata.
-
-### AnonymizerEngine
-
-`presidio-anonymizer` works directly with the analyzer results:
-
-```python
-from presidio_anonymizer import AnonymizerEngine
-from presidio_anonymizer.entities import OperatorConfig
-
-anonymizer = AnonymizerEngine()
-anonymized = anonymizer.anonymize(text=text, analyzer_results=results)
-print(anonymized.text)
-# 'PAN <IN_PAN> and aadhaar <IN_AADHAAR>'
-
-custom = anonymizer.anonymize(
-    text=text,
-    analyzer_results=results,
-    operators={
-        "IN_PAN": OperatorConfig("replace", {"new_value": "[PAN]"}),
-        "IN_AADHAAR": OperatorConfig(
-            "mask",
-            {"chars_to_mask": 4, "masking_char": "*", "from_end": True},
-        ),
-        "IN_EMAIL": OperatorConfig("redact", {}),
-    },
-)
-```
-
-Default conflict resolution is unambiguous for this package's results because
-overlapping spans were already claimed by core priority. Presidio's
-`AnonymizerEngine` merges adjacent same-entity results separated only by
-spaces by default; pass `merge_entities_with_spaces=False` if two neighbouring
-identifiers must keep separate placeholders. If you mix in other Presidio
-recognizers that produce overlapping spans, pass `conflict_resolution` (or
-filter with `engine.analyze(..., entities=[...])`) explicitly.
-
-## JavaScript
-
-The JavaScript implementation is available at `js/indian-pii.js`. It is
-dependency-free and attaches to `globalThis.SR`, making it suitable for
-browser and service-worker environments.
-
-`SR.countMatches` remains the count-oriented API used by Shadow AI Monitor.
-Span-level `SR.detect(text[, classes])` and `SR.redact(text[, placeholder])`
-are also available with the same fields and claiming order as the Python
-implementation, and the shared vectors in `js/vectors.json` include expected
-spans for the expanded classes.
-
-Load the file, then use the `SR` namespace it attaches: a `<script src>` tag
-in a page, `importScripts()` in a classic service worker, or — in Node — an
-import of the file followed by `globalThis.SR`:
+## JavaScript usage
 
 ```js
-// Node (ESM): import the file for its side effect, then read globalThis.SR
-await import('./js/indian-pii.js');
-const SR = globalThis.SR;
+import SR, {
+  detect,
+  redact,
+  countMatches,
+  getRecognizers,
+  knownRegions,
+  knownCountries,
+} from '@saferouter/pii-recognizers';
 
-const result = SR.countMatches(
-  'PAN ABCDE1234F, card 4111 1111 1111 1111, aadhaar 2345 6789 0124'
-);
-console.log(result);
-// {
-//   counts:       { creditcard: 1, aadhaar: 1, pan: 1 },
-//   total: 3,
-//   strongCounts: { creditcard: 1, aadhaar: 1, pan: 1 },
-//   strongTotal: 3
-// }
-```
+const text = 'Mail priya@example.com, PAN ABCDE1234F, SSN 123-45-6789';
 
-(`counts` keys follow the priority order above, not the order the values
-appear in the text. Strength works as in Python: the PAN here is strong
-because the `PAN` keyword is within its context window.)
-
-### Browser-extension example
-
-After loading `js/indian-pii.js` in the extension, an extension script can
-inspect captured text with `SR.detect()` and redact it with `SR.redact()` before
-it leaves the browser:
-
-```js
-const SR = globalThis.SR;
-const capturedText = 'PAN ABCPJ1234F, email asha.rao@example.com';
-
-// See what sensitive data was captured
-const matches = SR.detect(capturedText);
-// [{ dataClass: 'pan', ... }, { dataClass: 'email', ... }]
-
-// Redact it locally before submission
-if (matches.length > 0) {
-  const safeText = SR.redact(capturedText);
-  // 'PAN <PAN>, email <EMAIL_ADDRESS>'
+// All eligible recognizers (globals + every region/country).
+for (const m of detect(text)) {
+  console.log(m.class, m.start, m.end, m.text, m.strength, m.validated);
 }
+
+// Restrict to India + globals, or to a country module + globals.
+const india = detect(text, { regions: ['IN'] });
+const us = detect(text, { countries: ['US'] });
+const indiaOnly = detect(text, { regions: ['IN'], includeGlobal: false });
+
+// Aliases are accepted on input: `creditcard` resolves to `credit_card`.
+const cards = detect('card 4111 1111 1111 1111', { classes: ['creditcard'] });
+
+// Aggregate counts only (safe to forward downstream).
+const summary = countMatches(text, { regions: ['IN'] });
+// {
+//   counts: { email: 1, pan: 1, bank: 1 },
+//   total: 3,
+//   strongCounts: { email: 1, pan: 1 },
+//   strongTotal: 2,
+//   strong_counts: { ... }, strong_total: 2
+// }
+
+// Redaction: default placeholders, a fixed string, or a per-class map.
+redact('PAN ABCDE1234F');                       // "PAN <PAN>"
+redact('PAN ABCDE1234F', '[X]');                // "PAN [X]"
+redact('PAN ABCDE1234F', { pan: '[PAN]' });     // "PAN [PAN]"
+redact('PAN ABCDE1234F', { regions: ['IN'] });  // options as second argument
+
+// Metadata discovery: every enabled recognizer under the same filters.
+const enabled = getRecognizers({ regions: ['EU'], classes: ['steuer_id', 'dni'] });
+console.log(knownRegions());  // ['GLOBAL', 'IN', 'US', 'SG', 'EU']
+console.log(knownCountries()); // ['BE', 'DE', ..., 'US']
 ```
 
-The extension decides what to do with the result — block the submission, warn
-the user, or send the redacted text. This library does not intercept browser
-events or network traffic itself.
+### Browser and classic-script use
 
-The checksum validators are exposed directly:
+`js/index.js` is an ESM module. Loading it in a browser module context or
+bundling it with any ESM-capable bundler works offline. Importing it attaches
+a compatibility namespace to `globalThis.SR` with `detect`, `redact`,
+`countMatches`, `CLASSES`, `REGEX`, `RECOGNIZERS`, `PLACEHOLDERS`,
+`ENTITY_TYPES`, `ENTITY_CATEGORIES`, validators and `canonicalize`.
 
-```js
-SR.luhnValid('4111111111111111');    // true
-SR.verhoeffValid('234567890124');    // true
-SR.gstinValid('27AAACR5055K1Z7');    // true
-SR.gstinValid('27AAACR5055K1Z8');    // false
-SR.canonicalize('pan', 'abcde1234f'); // 'ABCDE1234F'
-SR.normalizeDigits('card ４１１１ १२३४'); // 'card 4111 1234'
-
-// Span-level parity with Python
-const found = SR.detect('Passport No: A1234567, PIN 411001');
-// [{dataClass:'passport', start:13, end:21, strength:'strong', ...}, ...]
-SR.redact('Passport No: A1234567, PIN 411001');
-// 'Passport No: <PASSPORT>, PIN <PINCODE>'
-```
-
-The Python and JavaScript implementations share test vectors in
-`js/vectors.json`, which pin full ordered matches, offsets, canonical
-values, placeholders, redaction output and strength/validation fields.
-
-`SR.REGEX` and `SR.RECOGNIZERS[*].regex` return fresh global `RegExp` clones
-on each access, so mutating `lastIndex` on a public regex cannot affect
-detection. `SR.validMatch(className, raw)` is fail-closed: unknown class
-names return `false` (known classes without a validator, such as `email`,
-return `true`).
+A consumer that requires a classic script (for example a Chrome extension
+background/offscreen page that loads `src/pii-classes.js` with `<script>` or
+`require`) can use the committed classic build
+[`js/pii-recognizers.global.js`](js/pii-recognizers.global.js), or rebuild it
+locally from `js/index.js` with the pinned esbuild command:
 
 ```bash
-node --test js/test.mjs js/noise.test.mjs   # JavaScript test suite
-node js/noise.mjs                           # seeded false-positive report
+npm run build:bundle
+# npx --yes esbuild@0.28.2 js/index.js --bundle --format=iife --target=es2020 \
+#   --banner:js="/* @saferouter/pii-recognizers — classic global build ... */" \
+#   --outfile=js/pii-recognizers.global.js
 ```
 
-[Shadow AI Monitor](https://github.com/saferouter/shadow-ai-monitor) vendors
-this file as its on-device detector.
+The generated IIFE has no network, timer or runtime module-loading dependency
+and exposes `globalThis.SR`:
 
-## Limitations and design choices
-
-This is a rule-based identifier detector, not a general-purpose PII or
-identity-verification system.
-
-- **Names and addresses are heuristic.** The `name` and `address` classes are
-  bounded, context-required heuristics. `name` matches two to four capitalised
-  Latin words (allowing title abbreviations and initials) or words in
-  Devanagari, Bengali, Gurmukhi, Gujarati, Oriya, Tamil, Telugu, Kannada and
-  Malayalam, with local keywords such as `नाम` and `பெயர்`; trailing sentence
-  punctuation is excluded from the span. Lowercase Hinglish forms such as
-  `naam rahul sharma`, regional-script addresses, single-word names and
-  organisations are not classified and need an NER model instead.
-- **No registry verification.** Checksum validation checks the structure of a
-  value, not whether it exists in an official registry. ABHA, bank accounts,
-  UPI IDs, mobile and landline numbers and the newer structural identifiers
-  have no public check digit; their shapes are the whole test.
-- **Healthcare identifiers.** ABHA number (official 14-digit grouping plus the
-  legacy 16-digit grouping) and ABHA address (`@abdm`, `@sbx`, legacy
-  `@ndhm`) are supported. Other healthcare beneficiary formats are not
-  publicly standardised, so none are invented here.
-- **Context-required recall trade-off.** Ambiguous new shapes need nearby
-  context. A bare eight-digit DIN, six-digit PIN, date of birth, UTR, line or
-  unlabelled name/address is intentionally not classified.
-- **Ambiguous numbers.** Bank accounts and bare mobile numbers are
-  deliberately broad. Context and match strength help with triage.
-- **PAN validation.** The final check character's algorithm is not publicly
-  specified, so PAN detection is structural.
-- **Redaction policy.** Weak matches are redacted too. This favours avoiding
-  missed sensitive data over minimising false positives.
-- **Long numeric runs.** Numeric classes use run-boundary matching, so a
-  valid card followed by additional digits in the same run
-  (`4111 1111 1111 1111 9999`) may be classified as a broader bank-account
-  match. It is still fully redacted.
-- **Large inputs.** Span claiming is near-linear in the number of matches,
-  but extremely dense documents still require time for checksum and context
-  evaluation — per-match work is the floor, not the claiming.
-- **Email matching.** The local part is bounded at the RFC's 64 characters.
-  In an unusually long word run, only the last 64 characters are included in
-  the reported span — the bound keeps a single `@` from making the scan
-  quadratic. The `email` and `upi` rules are additionally skipped when the
-  text contains no `@`, a guard against backtracking on large `@`-free
-  inputs.
-- **JavaScript compatibility.** The implementation uses lookbehind
-  assertions: Safari 16.4+, Firefox 78+, Chrome 62+ and Edge 79+. SafeRouter's
-  Shadow AI Monitor targets Chrome 120+.
-
-## Accuracy evaluation
-
-`evaluation/` is an independent accuracy evaluation framework, separate from
-the shared Python/JavaScript parity vectors and from the regression-oriented
-benchmark in `bench/`.
-
-### Corpus and labelling methodology
-
-`evaluation/corpus.json` is a hand-authored, synthetic corpus of 87 documents
-with 78 labelled entities covering all 26 supported classes. It deliberately
-includes:
-
-- clear positives for every class;
-- context-dependent examples (DIN, IEC, UTR, landline, DOB, pincode, name,
-  address) and their context-free counterparts;
-- ambiguous examples where an identifier-shaped token is a tracking number,
-  order ID, batch code, documentation example, or bare reference;
-- difficult negatives (checksum-invalid Aadhaar/GSTIN/card numbers,
-  timestamp logs, UUID/hex, lowercase IFSC-like SKUs, ordinary dates, and
-  digit runs without context);
-- mixed-language and Indian-script documents (Devanagari, Bengali, Gujarati);
-- Unicode digit variants for every digit script supported by normalisation
-  (Devanagari, Bengali, Gurmukhi, Gujarati, Oriya, Tamil, Telugu, Kannada,
-  Malayalam, Arabic-Indic, Extended Arabic-Indic and fullwidth), plus a
-  mixed-script PAN;
-- overlapping and adjacent entities, including GSTIN/PAN, email/UPI,
-  card/bank, Aadhaar/bank, IEC/bank, address+pincode, same-class neighbours
-  and astral emoji offsets.
-
-Each label records the exact entity class and exact `start`/`end` offsets
-into the original document text, plus a `surface` string that is verified
-against `text[start:end]`. Offsets are Unicode code-point offsets; the
-JavaScript runner converts its UTF-16 offsets to code points before scoring.
-Labels were authored from the synthetic document scenario — never generated
-by running the recognizers. All values are synthetic or appropriately
-de-identified examples; the corpus contains no real personal information.
-
-### Metrics and matching rules
-
-Both Python (`evaluation/run.py`) and JavaScript (`evaluation/run.mjs`) score
-the same corpus independently:
-
-- **Strict exact matching**: a true positive requires both the exact class and
-  exact `start`/`end` span. One-to-one matching is exact-first; remaining
-  predictions are false positives and remaining labels are false negatives.
-- **Partial-span matches**: same-class overlapping spans that are not exact
-  are reported separately with overlap length and ratios, and still count as
-  one FP and one FN under strict metrics.
-- **Class-mismatch overlaps**: overlapping spans with a different class are
-  reported separately (including whether the span is identical) and also
-  count as FP + FN under strict metrics.
-- Per entity class, per corpus category and overall micro/macro precision,
-  recall and F1 are computed from TP/FP/FN counts. Zero denominators are
-  reported as `0.0`. Macro averages are over classes with an expected or
-  predicted entity.
-- Every false positive and false negative is inspectable individually in
-  `failures.false_positives`, `failures.false_negatives`,
-  `failures.partial_matches` and `failures.class_mismatches`, with document
-  id, span, source/surface text, strength and match kind; per-document detail
-  is in `documents`.
-- **Redaction correctness** compares `redact(text)` against a redaction
-  derived independently from the hand-labelled spans and canonical
-  placeholders (`redaction.exact_rate`). A separate
-  `surrounding_text_preserved` check reconstructs redaction from the emitted
-  spans to verify that non-redacted surrounding text and offsets were not
-  corrupted (`redaction.offset_errors` reports any invalid/overlapping span).
-  When placeholders collide across classes (for example `mobile` and
-  `mobile91` both use `<PHONE_NUMBER>`), class metrics still distinguish the
-  classification while redaction compares placeholder output.
-
-### Running the evaluation
-
-Run both implementations against the shared corpus and print Markdown:
-
-```bash
-python3 evaluation/run.py
+```html
+<script src="js/pii-recognizers.global.js"></script>
+<script>
+  SR.detect('PAN ABCDE1234F', { regions: ['IN'] });
+  SR.countMatches('PAN ABCDE1234F', { regions: ['IN'] });
+</script>
 ```
 
-Other entry points:
+`js/global-bundle.test.mjs` loads the committed file in an isolated `vm`
+context and checks parity with the ESM entry point. See
+[`docs/DOWNSTREAM_INTEGRATION.md`](docs/DOWNSTREAM_INTEGRATION.md) for the
+Shadow AI Monitor migration and [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md)
+for changing or rebuilding recognizers.
 
-```bash
-python3 evaluation/run.py --json                 # machine-readable report
-python3 evaluation/run.py --engine python        # one engine only
-python3 evaluation/run.py --engine javascript    # delegates to Node
-node evaluation/run.mjs --json                   # standalone JS report
-python3 evaluation/run.py --output-dir /tmp/evaluation-report  # report.json + report.md
-python3 -m unittest evaluation.test_evaluation -v          # evaluation tests
+## Python usage
+
+```python
+import saferouter_pii as sp
+
+text = "Mail priya@example.com, PAN ABCDE1234F, SSN 123-45-6789"
+
+for item in sp.detect(text):
+    print(item["class"], item["start"], item["end"], item["text"],
+          item["strength"], item["validated"], item["canonical"])
+
+india = sp.detect(text, regions=["IN"])
+us = sp.detect(text, {"countries": ["US"], "include_global": False})
+cards = sp.detect("card 4111 1111 1111 1111", classes=["creditcard"])
+
+summary = sp.count_matches(text, regions=["IN"])
+# {"counts": {"email": 1, "pan": 1, "bank": 1}, "total": 3,
+#  "strong_counts": {"email": 1, "pan": 1}, "strong_total": 2}
+
+sp.redact("PAN ABCDE1234F")                         # 'PAN <PAN>'
+sp.redact("PAN ABCDE1234F", "[X]")                  # 'PAN [X]'
+sp.redact("PAN ABCDE1234F", {"pan": "[PAN]"})       # 'PAN [PAN]'
+sp.redact("PAN ABCDE1234F", regions=["IN"])
+
+print(sp.get_recognizers(regions=["EU"], classes=["steuer_id", "dni"]))
+print(sp.known_regions(), sp.known_countries())
+print(sp.canonicalize("iban", "de89 3704 0044 0532 0130 00"))
 ```
 
-Evaluation tests live in `evaluation/` and are intentionally not part of the
-ordinary `tests/` suite. Reports are deterministic (no timestamps or machine
-paths; corpus SHA-256 is included). The baseline report is preserved unchanged
-for comparison at
-[`evaluation/reports/report.json`](evaluation/reports/report.json) and
-[`evaluation/reports/report.md`](evaluation/reports/report.md).
-Writing `--output-dir evaluation/reports` directly would overwrite the
-preserved baseline; write to a temporary directory and save the refreshed
-report under a new name instead. The combined report also compares Python and
-JavaScript detections, redaction output and metrics; the current corpus reports
-zero differences.
+`detect` accepts either keyword filters (`regions=`, `countries=`, `classes=`,
+`include_global=`) or a single mapping `{"regions": ..., "countries": ...,
+"classes": ..., "include_global": ..., "includeGlobal": ...}`. The positional
+second argument also accepts a legacy class name or iterable of class names.
+`Match` is a `dict` subclass with attribute aliases (`item.data_class`,
+`item.entity_type`, `item.start`, etc.) for code written against the old
+`Identifier` object.
 
-### Limitations
+## Filtering semantics
 
-- The corpus is small, synthetic and curated for coverage of every class and
-  failure mode; it is not a random sample of real documents. Metrics are
-  useful for regression tracking and shortcoming inspection, not as
-  real-world precision/recall claims. There are no confidence intervals or
-  prevalence-adjusted estimates.
-- Ambiguous documents encode an annotation decision about whether a shaped
-  token is PII in that scenario; another annotator could reasonably disagree.
-  Such labels are accompanied by notes in the corpus.
-- Redaction exactness is strictly coupled to detection: a missed entity or
-  false positive makes the document's label-derived redaction differ. The
-  surrounding-text check validates the redaction operation relative to
-  emitted spans, not whether the emitted spans were semantically right.
-- The corpus is synthetic and deterministic; add cases to `corpus.json`
-  explicitly (with hand-written labels) rather than generating labels from
-  recognizer output. Do not change detection rules merely to improve scores
-  — report shortcomings first.
+Both languages implement the same rules:
 
-## Tests and benchmarks
+| Option | Meaning |
+| --- | --- |
+| no `regions` and no `countries` | All registered regional/country recognizers are eligible. |
+| `regions` | List of top-level regions: `GLOBAL`, `IN`, `US`, `SG`, `EU`. `EU` selects every EU country module (all 11); it is not a country recognizer itself. |
+| `countries` | List of ISO country codes that have modules (`IN`, `US`, `SG`, `BE`, `DE`, `ES`, `FI`, `FR`, `IT`, `NL`, `PL`, `PT`, `SE`). `EU` is not a country and raises an error. |
+| `regions` and `countries` together | **Union** of the selected regional/country modules (not intersection). Example: `{regions: ['IN'], countries: ['DE']}` selects India + Germany. |
+| `classes` | Intersects the selected scope; accepts canonical IDs and aliases such as `creditcard`. Unknown class names raise `ValueError` (Python) / `Error` (JavaScript). |
+| `include_global` / `includeGlobal` | Defaults to `true`. Set to `false` to exclude global recognizers (`email`, `credit_card`, `iban`, `phone`) independently of regional selection. Passing both spellings is an error. |
+| explicitly empty `regions: []` or `countries: []` | Selects nothing from that dimension (it does **not** mean "all"). Global recognizers still remain eligible unless `include_global: false`. |
+| `classes: []` | Selects no classes at all, regardless of region/country filters. |
 
-Run the Python test suite:
+The same filters apply to `detect`, `redact`, `countMatches`/`count_matches`,
+`getRecognizers`/`get_recognizers`, and `selectRecognizers`/`select_recognizers`.
+Unknown option keys, unknown regions/countries, or duplicate options raise
+errors rather than being ignored. Non-iterable filter values raise `TypeError`.
+Generators and other single-pass iterables are accepted.
+
+Because no filter enables every region, use an explicit filter (for example
+`{regions: ['IN']}`) when you need legacy India-only behaviour. With every
+region enabled, higher-priority recognizers win shared shapes: for example a
+hyphenated 9-digit SSN is claimed by US `ssn` (priority 330) rather than by
+India `bank` (priority 900); with an India-only filter it is a weak `bank`
+candidate as before.
+
+## Result contract
+
+Every accepted match has these fields in both languages (JavaScript property
+names; Python uses the same dictionary keys):
+
+| Field | Description |
+| --- | --- |
+| `class` | Canonical class ID, e.g. `pan`, `steuer_id`, `credit_card`. |
+| `entity_type` | Stable taxonomy label, e.g. `IN_PAN`, `DE_STEUER_ID`, `CREDIT_CARD`. |
+| `category` | One of `identity`, `financial`, `tax_business`, `contact`, `healthcare`, `personal`. |
+| `region` | Top-level region: `GLOBAL`, `IN`, `US`, `SG` or `EU`. |
+| `countries` | ISO country applicability list (empty for most globals; IBAN lists its applicable countries; regional recognizers list their country). |
+| `start`, `end` | Half-open offsets `[start, end)` into the original input. Python uses Unicode code-point offsets; JavaScript uses UTF-16 code-unit offsets. |
+| `text` | Matched text after shared digit normalization (for example Devanagari digits become ASCII in `text`, while offsets still address the original input). |
+| `strength` | `"strong"` or `"weak"` — confidence tier, not proof of issuance. |
+| `validated` | `true` only when the recognizer has a checksum and that checksum passed. Structural matches without a public checksum stay `false`. |
+| `canonical` | Comparable normalized value (digits only, uppercase, separators removed, whitespace-collapsed, etc. as appropriate). |
+| `placeholder` | Default redaction label, e.g. `<PAN>`, `<US_SSN>`, `<IBAN>`. |
+
+Legacy aliases: Python `Match` exposes `data_class`, `entity_type`, `type` and
+mapping keys as attributes. JavaScript adds non-enumerable `dataClass` and
+`entityType` getters so `Object.keys` and JSON still show only the contract
+fields.
+
+### Validation, strength and confidence
+
+- **Structural validity** means the shape and any deterministic format rules
+  passed (for example PAN holder character, state codes, dates). It does not
+  prove that the number was issued.
+- **`validated`** is reserved for checksum-backed classes: for example
+  Aadhaar (Verhoeff), `credit_card` (Luhn), GSTIN (mod-36), IBAN (mod-97 +
+  country length), US routing number, NRIC/FIN/UEN, and the European
+  checksum identifiers. It is `false` for structural-only recognizers.
+- **`strength`** is a triage signal. Checksum-validated matches are strong.
+  PAN is strong with a valid holder-type fourth character or nearby `pan`
+  context. IFSC is strong with an uppercase bank prefix or banking keyword.
+  Other context-bearing classes are strong only when a nearby keyword is in
+  the ±40-character window; classes without context keywords are strong.
+  Ambiguous bare shapes such as a random 10-digit number are weak.
+- **Context gating**: some classes require context to emit at all (for
+  example Indian `din`, `iec`, `utr`, `landline`, `pincode`, `dob`, `name`,
+  `address`; US SSN/ITIN/EIN/passport/DL/bank; Singapore passport/bank; etc.).
+  Explicit non-PII labels (order IDs, timestamps, tracking references, SKUs)
+  disqualify shape-only candidates; positive context wins over an incidental
+  negative label except for the documented invalid-PAN example guard.
+
+## Recognizers by region
+
+There are **53** recognizers: 4 global, 24 India, 8 US, 6 Singapore and 11
+European (spread across 10 country modules). Metadata for every item,
+including priority, description, placeholder, aliases and flags, is in
+`shared/taxonomy.json` and returned by `getRecognizers`/`get_recognizers`.
+
+### Global (4)
+
+| Class | Example / shape | Validation |
+| --- | --- | --- |
+| `email` | `priya@example.com` | Pattern; skipped if input has no `@` |
+| `credit_card` (alias `creditcard`) | `4111 1111 1111 1111` | Luhn checksum |
+| `iban` | `DE89 3704 0044 0532 0130 00` | Mod-97 + country length for 85 listed countries; global with country applicability |
+| `phone` | `+44 20 7946 0958` | E.164-style `+` international shape; 7–15 digits |
+
+### India (24)
+
+`aadhaar` (Verhoeff), `gstin` (mod-36), `iec` (context), `pan`, `abha_address`,
+`upi`, `landline` (context), `mobile91`, `mobile`, `abha`, `ifsc`, `passport`,
+`voter_id`, `driving_licence`, `cin`, `llpin`, `tan`, `din` (context), `dob`
+(context, valid calendar date), `address` (context, heuristic), `pincode`
+(context), `name` (context, heuristic), `utr` (context), `bank`. Priorities
+are preserved from the legacy implementation; `bank` is the lowest Indian
+layer so narrower accepted shapes win overlap claiming.
+
+### United States (8)
+
+`ssn` (structural SSA rules, context required), `itin` (structural, context),
+`ein` (structural prefix rules, context, business identifier), `us_passport`
+(9 digits or `C` + 8 digits, context), `us_drivers_license` (heuristic shapes
+for CA/FL/IL/NY/TX/PA, context), `us_routing_number` (9-digit ABA checksum and
+prefix range), `us_phone` (NANP area/exchange rules; `+1` or phone context),
+`us_bank_account` (8–17 digits, context required).
+
+### Singapore (6)
+
+`nric` (S/T series, checksum), `fin` (F/G/M series, checksum), `uen`
+(business/entity, checksum validated, business identifier), `sg_phone`
+(`+65` or bare 6/8/9 prefix; bare requires phone context), `sg_passport`
+(E/K prefix, format only, context required), `sg_bank_account` (9–12 digits,
+no national checksum, context required).
+
+### European Union (11, one module per country)
+
+| Country | Class | Example / validation |
+| --- | --- | --- |
+| Germany (`DE`) | `steuer_id` | `86095742719` — ISO 7064 MOD 11,10 |
+| France (`FR`) | `nir` | `121127713123250` — date/department format + mod-97 key |
+| Italy (`IT`) | `codice_fiscale` | `RSSMRA85T10A562S` — 16-char format and check character |
+| Spain (`ES`) | `dni`, `nie` | `12345678Z` / `X1234567L` — mod-23 letter |
+| Netherlands (`NL`) | `bsn` | `123456782` — 11-test checksum |
+| Poland (`PL`) | `pesel` | `44051401359` — birth date + checksum |
+| Finland (`FI`) | `hetu` | `131052-308T` — date + mod-31 control character |
+| Portugal (`PT`) | `nif` | `123456789` — mod-11 check digit |
+| Belgium (`BE`) | `national_register_number` | `85073003328` — birth date + mod-97 |
+| Sweden (`SE`) | `personnummer` | `850510-1009` — date + Luhn checksum |
+
+`EU` as a region filter enables all ten country modules. There is deliberately
+no single country-agnostic EU identifier recognizer.
+
+## Privacy and data handling
+
+- Detection runs entirely in-process/offline; the library makes no network
+  calls, downloads no models and has no telemetry.
+- `countMatches`/`count_matches` returns only class counts, strong counts and
+  totals. Use it when the receiving system only needs aggregate metadata.
+- `detect` and `redact` necessarily receive the input text and return spans or
+  redacted text in the caller's process. The caller is responsible for not
+  forwarding the original text, matched values (`text`/`canonical`) or
+  redacted content outside its trust boundary unless that is intended.
+- Recommended downstream pattern (Shadow AI Monitor): scan locally, send only
+  `classes`, `strongClasses`, totals and byte/event metadata; never send
+  prompts, OCR text, file contents or identifier values.
+
+## Limitations
+
+- **Heuristics are not identity proof.** Name and address detection are
+  bounded, context-required heuristics (Latin and major Indic scripts for
+  names; Latin-script address patterns). Lowercase/Hinglish names,
+  single-word names, regional-script addresses, organisations and free-form
+  variants need a trained NER adapter. Checksum-valid identifiers are not
+  proof of issuance or ownership.
+- **US driver's licences** cover a small set of state shapes and are
+  heuristics; other states are not claimed. Passport and some tax/bank rules
+  are structural only.
+- **Singapore** `sg_passport` and `sg_bank_account` are format/context rules;
+  only NRIC/FIN/UEN have checksums.
+- **European coverage** is limited to deterministic, reliable country
+  identifiers with meaningful checks; it is not a complete PII detector for
+  each country (no general address/name or health-insurance coverage beyond
+  the listed modules).
+- **Cross-region ambiguity:** with all regions enabled, shapes can be claimed
+  by higher-priority recognizers from another region. Use `regions`/`countries`
+  filters to match your deployment. For example an all-region scan can claim a
+  valid-looking 9-digit Portuguese NIF where an India-only scan would treat the
+  same digits as an Indian bank candidate; SSN-shaped values are claimed by US
+  `ssn` globally-eligible scopes.
+- **Digit normalization** covers the shared supported scripts only; other
+  Unicode decimal digits are not normalized. Offsets are code points in Python
+  and UTF-16 code units in JavaScript.
+- **No partial spans or fuzzy matching:** only complete regex matches are
+  returned; matches never overlap.
+- **IBAN** recognizes listed ISO 13616 country lengths and mod-97; invalid or
+  unlisted countries are rejected.
+- **Legacy artifacts are not automatically migrated.** `indian_pii/` and
+  `js/indian-pii.js` retain old class IDs (`creditcard`) and old APIs. The
+  Presidio adapter remains in the legacy package; a native adapter for
+  `saferouter_pii` is not part of this refactor.
+
+See [`docs/GAP_ANALYSIS.md`](docs/GAP_ANALYSIS.md) for the full coverage and
+gap analysis and [`docs/PARITY.md`](docs/PARITY.md) for the language contract.
+
+## Testing and development
 
 ```bash
+# Python: new API tests, shared vectors, and legacy regression suites
 python3 -m unittest discover -s tests -v
+PYTHONPATH=python python3 -m unittest tests.test_api tests.test_shared_vectors -v
+
+# JavaScript: shared vectors, API contract, region rules and classic bundle
+node --test js/test.mjs js/noise.test.mjs js/api.test.mjs js/regions.test.mjs js/global-bundle.test.mjs
+npm test
+
+# Regenerate generated taxonomy/vectors/bundle after changing registry metadata/rules
+npm run build
+# (individually: npm run build:taxonomy, npm run build:vectors, npm run build:bundle)
 ```
 
-Run the JavaScript test suite:
+The legacy evaluation and benchmark runners (`evaluation/`, `bench/`) still
+exercise the preserved `indian_pii`/`js/indian-pii.js` baseline so the pinned
+historical reports remain reproducible. The new package is verified against
+the same India corpus behavior with explicit `regions: ['IN']` in
+`shared/vectors.json` and the API tests. See [`docs/PARITY.md`](docs/PARITY.md)
+for the contract and intentional differences, and
+[`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) for adding a country recognizer.
 
-```bash
-node --test js/test.mjs js/noise.test.mjs
-```
+## Publication
 
-`bench/` contains the regression-oriented precision/recall benchmark over a
-labelled corpus, with its numbers pinned in the unit suite so detector
-changes cannot silently move them:
+The repository was renamed from `saferouter/indian-pii-recognizers` to
+[`saferouter/pii-recognizers`](https://github.com/saferouter/pii-recognizers);
+GitHub redirects the old URLs, but downstream sync scripts, CI raw-URL checks
+and links should use the new name.
 
-```bash
-python3 bench/run.py
-```
+Remaining publication tasks (require package registry access/actions):
 
-The separate independent accuracy evaluation is described in
-[Accuracy evaluation](#accuracy-evaluation) and can be run with
-`python3 evaluation/run.py`.
-
-## Contributing
-
-Contributions are welcome, especially:
-
-- Additional Indian identifier formats.
-- Better handling of ambiguous numeric patterns.
-- False-positive and false-negative test cases.
-- Browser compatibility and performance improvements.
-- Indic-language and numeral test cases.
-- Shared JavaScript/Python regression vectors.
-- Consistency between the Python and JavaScript implementations.
-
-Please include tests and examples with changes to detection rules.
-
-## Security
-
-Security issues should be reported privately rather than disclosed through
-public issues. Contact: contact@saferouter.in — see
-[`SECURITY.md`](SECURITY.md).
-
-## Project origin
-
-This project grew out of Indian PII detection and masking work for SafeRouter,
-including its browser extension, Shadow AI Monitor.
-
-The extension needs to inspect text locally, in the browser, so it can identify
-and redact sensitive information before that information is submitted to an AI
-provider.
-
-This repository keeps the recognizer reusable rather than coupling it to one
-extension.
-
-This repository publishes that standalone JavaScript implementation as an
-independent, reusable library for developers building browser extensions and
-other privacy, data-protection, logging and AI governance systems. The matching
-Python implementation is included as a parity mirror and optional Presidio
-adapter, not as a new Python PII framework. It is not affiliated with any
-government body.
+1. Claim/publish the npm package `@saferouter/pii-recognizers` (the scope is
+   owned by the maintainer; the name is not currently published).
+2. Register/publish `saferouter-pii-recognizers` on PyPI (name not currently
+   published). Ensure the legacy `indian_pii` compatibility strategy and
+   deprecation policy are agreed before removing old files.
+3. Update downstream repos that reference the old repository name/path (for
+   example Shadow AI Monitor's sync workflow).
 
 ## License
 
-Apache-2.0. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
+Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

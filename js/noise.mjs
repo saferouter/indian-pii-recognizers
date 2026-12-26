@@ -6,12 +6,9 @@
 //
 //   node js/noise.mjs                 # 3,000 samples per corpus
 //   NOISE_SAMPLES=10000 node js/noise.mjs
-import { createRequire } from 'node:module';
 import { makeCorpora, DEFAULT_SEED } from './noise-corpus.mjs';
 
-const require = createRequire(import.meta.url);
-require('./indian-pii.js');
-const SR = globalThis.SR;
+import SR from './index.js';
 
 const N = Math.max(1, Number(process.env.NOISE_SAMPLES) || 3000);
 const corpora = makeCorpora(DEFAULT_SEED);

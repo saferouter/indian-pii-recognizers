@@ -1,242 +1,269 @@
-# Python / JavaScript common contract
+# Python / JavaScript parity contract
 
-The Python package (`indian_pii`) and the JavaScript implementation
-(`js/indian-pii.js`) share one detection contract. Shared vectors in
-`js/vectors.json` are executed by both test suites and compare the full
-observable result: ordered matches, classes, normalised text, offsets
-(with explicit Python code-point to JavaScript UTF-16 conversion), strength,
-validation, taxonomy metadata, canonical values, placeholders and redaction
-output. The benchmark additionally checks full-detection parity over its
-larger corpus (same fields, plus redacted output, over every document);
-vector assertions remain the finer-grained gate and the benchmark a
-broader regression net.
-This document states the contract explicitly and lists the differences that
-are intentional.
+`saferouter-pii-recognizers` (Python) and `@saferouter/pii-recognizers`
+(JavaScript, primary artifact) implement one detection contract on top of the
+same country-independent core and the same 53 registered recognizers. This
+document states the shared contract and the intentional runtime/interface
+differences.
 
-Anything not listed as intentional is a bug, not a compatibility guarantee.
-The shared code points, classes, priority order, validators, context rules,
-strength rules, placeholders and entity taxonomy are kept in lockstep.
+The shared data lives in two generated files:
+
+- `shared/taxonomy.json` — schema version, region/category tables and metadata
+  for every recognizer (id, entity type, category, region, countries,
+  sensitivity, context/checksum flags, `requires_at`,
+  `is_business_identifier`, aliases, placeholder, description, priority).
+  Also embedded in `js/core/taxonomy-data.js` for the dependency-free browser
+  build.
+- `shared/vectors.json` — synthetic shared test vectors. Each vector records
+  the input text, optional filter options, expected classes, strong classes,
+  full ordered matches and default redaction output.
+
+Regenerate them from the Python registry with `python3
+scripts/build_taxonomy.py` and `python3 scripts/build_vectors.py` after changing
+rules or metadata. The Python (`tests/test_shared_vectors.py`) and JavaScript
+(`js/api.test.mjs`, `js/test.mjs`) suites execute the same vectors and assert
+the full observable result.
 
 ## Shared contract
 
-### Classes and selection
+### Recognizers, priority and filter selection
 
-- Both expose the same classes in the same priority order:
-  `email`, `creditcard`, `aadhaar`, `gstin`, `iec`, `pan`, `abha_address`,
-  `upi`, `landline`, `mobile91`, `mobile`, `abha`, `ifsc`, `passport`,
-  `voter_id`, `driving_licence`, `cin`, `llpin`, `tan`, `din`, `dob`,
-  `address`, `pincode`, `name`, `utr`, `bank`.
-- Earlier classes claim their spans before later ones. Validated and narrow
-  shapes win over broad numeric shapes (for example a GSTIN is not also a
-  PAN, an email is not also a UPI ID, and a card is not also a bank
-  account).
-- Only selected classes are scanned and participate in overlap resolution.
-  An unselected higher-priority class never claims a span or suppresses a
-  selected lower-priority class. For example, with `classes=["upi"]` on
-  `"write to alice@bank.co.in"`, the UPI match `"alice@bank"` is returned;
-  with all classes selected, email claims the full address and suppresses
-  UPI.
-- `classes` may be omitted/`None`/`undefined` (all classes), a bare class
-  name string (one class), or any language-native iterable of class names.
-  An explicitly empty selection selects nothing. Unknown class names raise
-  an error (`ValueError` in Python, `Error` in JavaScript); non-iterable
-  values raise `TypeError` in both.
+The combined registry has 53 recognizers:
 
-### Matching, spans and strength
+| Region | Count | Scope |
+| --- | ---: | --- |
+| `GLOBAL` | 4 | `email`, `credit_card`, `iban`, `phone` |
+| `IN` | 24 | preserved Indian recognizers |
+| `US` | 8 | SSN, ITIN, EIN, passport, driver's licence, routing number, bank account, phone |
+| `SG` | 6 | NRIC, FIN, UEN, phone, passport, bank account |
+| `EU` | 11 | per-country modules for DE, FR, IT, ES (DNI + NIE), NL, PL, FI, PT, BE, SE |
 
-- Detection input is a string. Both implementations return accepted matches
-  ordered left-to-right by start offset. Matches never overlap.
-- `start` and `end` delimit `[start, end)` offsets in the caller's original
-  string. `text` is the matched text after shared digit normalisation, so a
-  Devanagari-digit match has ASCII `text` while its offsets still address
-  the original characters.
-- The shared digit-normalisation map covers Arabic-Indic, Extended
-  Arabic-Indic, Devanagari, Bengali, Gurmukhi, Gujarati, Oriya, Tamil,
-  Telugu, Kannada, Malayalam and fullwidth decimal digits. No other Unicode
-  digits are normalised; pattern matching only treats ASCII `0-9` as digits.
-- Matching and structural validators use ASCII word boundaries
-  (`[A-Za-z0-9_]`, equivalent to JavaScript `\b`). Case-insensitive cues
-  and context keywords fold ASCII letters only, matching JavaScript `/i`
-  for ASCII words (so `ſ`, `K`, `İ` and `ı` are not treated as `s`, `k` or
-  `i`).
-- Shared whitespace is the ECMAScript `\s` / `String.prototype.trim()` set:
-  `U+0009`-`U+000D`, `U+0020`, `U+00A0`, `U+1680`, `U+2000`-`U+200A`,
-  `U+2028`, `U+2029`, `U+202F`, `U+205F`, `U+3000`, `U+FEFF`. Python uses
-  this explicit set rather than its narrower/different Unicode whitespace
-  definition, so trimming, whitespace collapsing, validators, patterns and
-  canonicalisation agree in both languages. In particular, `U+001C`-`U+001F`
-  and `U+0085` are not whitespace under this contract.
-- Validation is structural only, except Aadhaar (Verhoeff), payment cards
-  (Luhn) and GSTIN (mod-36). `validated` is true only for accepted matches
-  of those three checksum classes.
-- Match `strength` is `"strong"` or `"weak"` with the same rules:
-  checksum-validated means strong; PAN is strong for a valid holder-type
-  fourth character or nearby `pan` context; IFSC is strong when its prefix is
-  uppercase or banking context is nearby; other context-bearing classes need
-  a nearby keyword to be strong; classes without context keywords are always
-  strong.
-- Context is searched in a window of 40 characters either side of a match.
-  The context boundary class is `[A-Za-z0-9_\u0900-\u0D7F]` (covering the
-  supported Indic script blocks); `name`, `dob`, `pincode`, `address`, `din`,
-  `iec`, `utr` and `landline` are context-required and are not emitted
-  without context.
-- Explicit non-PII labels (`order`, `order_id`, `tracking`, `reference`,
-  `timestamp`, `ts`, `sku`, `batch`, `utr`, etc.) disqualify shape-only
-  candidates for `bank`, bare `mobile`, lowercase `ifsc` and `abha` when no
-  positive context keyword is present. Negative labels are matched only in
-  the 64 characters preceding the candidate, because they describe a
-  following value; an uppercase IFSC prefix is strong on its own and is not
-  disqualified. Checksum-failing Aadhaar/card shapes under nearby
-  `aadhaar`/`card` wording are not reinterpreted as `bank`. A PAN with an
-  invalid holder character (for example `ABCDE1234F`) under explicit
-  documentation/example wording is rejected; a valid holder character is
-  still detected. Positive context for the class wins over these guards.
-- The `name` heuristic accepts two to four capitalised Latin tokens
-  (including known titles such as `Dr.` and single-letter initials) or Indic
-  script tokens for Devanagari, Bengali, Gurmukhi, Gujarati, Oriya, Tamil,
-  Telugu, Kannada and Malayalam, with matching local context keywords.
-  Trailing sentence punctuation is excluded from `name` and `address` spans
-  and rejected by their validators.
-- The `@`-shaped classes (`email`, `upi`, `abha_address`) are skipped when
-  the input contains no `@`.
+There is no aggregate EU identifier recognizer; `regions: ["EU"]` selects all
+country modules under the EU region.
 
-### Validation, canonicalisation, metadata and redaction
+Both languages resolve filters identically:
 
-- Every class has the same validator semantics, including structural checks
-  for state codes, plausible years, date validity, ABHA groupings, context
-  gating and the checksum algorithms above.
-- Canonicalisation produces the same values: digits only for numeric
-  identifiers, uppercase for alphanumeric codes, uppercase without
-  separators for driving licences, lowercase for email/UPI/ABHA addresses,
-  `+91` removed for mobile91, `+91` or a leading `0` removed for landlines,
-  and whitespace-collapsed values for DOB, name and address (with name and
-  address additionally lowercased).
-- The same class metadata is exposed in both implementations:
-  class name, entity type (`IN_<CLASS>`), category, placeholder, regex,
-  validator, context keywords, context-required flag and checksum-validated
-  flag. Entity types, categories, placeholders, default context keywords,
-  context window, checksum classes and PAN holder characters are identical
-  data.
-- Redaction replaces every accepted match (weak matches included) with the
-  class placeholder, a custom string, or a per-class mapping entry. A missing
-  mapping key falls back to `<masked>`. Falsy text is returned unchanged.
-- Shared vectors in `js/vectors.json` include expected `matches` and
-  `redacted` output for every vector. `matches` is ordered and records the
-  class, normalised match text, offsets, strength, validation status,
-  entity type, category, canonical value and placeholder. Both suites also
-  exercise custom-string redaction and mapping redaction, including the
-  `<masked>` fallback for missing mapping keys. Vector offsets are Python
-  code-point offsets; the JavaScript suite converts them to UTF-16 code
-  units against the source text, so non-BMP cases are checked correctly.
-  The benchmark's JS<->Python check compares full ordered detections over
-  its larger corpus — spans, text, strength, validation, taxonomy,
-  canonical values, placeholders and redacted output, with the same
-  code-point/UTF-16 offset conversion — and supplements, not replaces,
-  these vector assertions.
+- No `regions` or `countries` filter makes all registered regional/country
+  recognizers eligible (plus global recognizers unless excluded).
+- `regions` accepts `GLOBAL`, `IN`, `US`, `SG`, `EU`; unknown values error.
+- `countries` accepts the ISO codes that have modules (`IN`, `US`, `SG`,
+  `BE`, `DE`, `ES`, `FI`, `FR`, `IT`, `NL`, `PL`, `PT`, `SE`); `EU` is not a
+  country and errors.
+- When both `regions` and `countries` are supplied, they are **unioned**.
+- `classes` intersects the selected scope. A bare string is accepted as a
+  one-element list; other iterables are accepted. Canonical IDs and aliases
+  (such as `creditcard` → `credit_card`) resolve to canonical IDs. Unknown
+  class names raise `ValueError` (Python) / `Error` (JavaScript); non-iterable
+  values raise `TypeError`.
+- `includeGlobal: false` / `include_global=False` excludes the four global
+  recognizers independently of regional selection. Supplying both camelCase
+  and snake_case spellings together is an error.
+- Explicitly empty `regions: []`, `countries: []`, or `classes: []` selects
+  nothing from that dimension. It never means "all". Globals remain eligible
+  for empty `regions`/`countries` unless `includeGlobal` is false.
+- Unknown option keys and duplicate keyword/mapping arguments error rather
+  than being ignored.
+
+The same selection applies to `detect`, `redact`, `countMatches` /
+`count_matches`, `getRecognizers` / `get_recognizers`, and
+`selectRecognizers` / `select_recognizers`.
+
+Recognizers are tried in ascending `priority` order (ties by registration
+order). Accepted matches claim their spans so no two returned matches overlap.
+An unselected recognizer never claims or suppresses a selected one. With all
+regions enabled, cross-region shapes are resolved by priority: for example US
+`ssn` (330) claims a hyphenated 9-digit value before India `bank` (900), while
+an India-only scope treats the same shape as a weak India `bank` candidate.
+US/SG bank priorities are above India `bank` so an all-region scan behaves like
+the legacy default for the overlapping cases. Use filters to get
+deployment-specific behavior.
+
+### Matching, normalization, offsets and strength
+
+- Input is a string. Non-string or empty input yields no matches in both
+  languages.
+- Digits are normalised before matching using the shared digit map:
+  Arabic-Indic (`0660`), Extended Arabic-Indic (`06F0`), Devanagari (`0966`),
+  Bengali (`09E6`), Gurmukhi (`0A66`), Gujarati (`0AE6`), Oriya (`0B66`),
+  Tamil (`0BE6`), Telugu (`0C66`), Kannada (`0CE6`), Malayalam (`0D66`) and
+  fullwidth (`FF10`) decimal digits. No other Unicode decimal digits are
+  normalised, and patterns treat only ASCII `0-9` as digits.
+- `text` on an accepted match is the matched substring after digit
+  normalisation. `start`/`end` are half-open offsets into the caller's
+  original input and always address the original string: Python offsets count
+  Unicode code points, JavaScript offsets count UTF-16 code units. For BMP
+  input (including all supported Indic digit blocks) they agree; non-BMP
+  characters before a match make numeric offsets differ while spans and
+  semantics still agree. Shared vectors store Python code-point offsets and the
+  JavaScript suite converts them for comparison.
+- Whitespace is the ECMAScript `\s` set: `U+0009`–`U+000D`, `U+0020`,
+  `U+00A0`, `U+1680`, `U+2000`–`U+200A`, `U+2028`, `U+2029`, `U+202F`,
+  `U+205F`, `U+3000`, `U+FEFF`. In particular `U+001C`–`U+001F` and `U+0085`
+  are not whitespace under this contract. Python uses this explicit set rather
+  than Python's own `str.isspace()` definition.
+- Word boundaries are ASCII `[A-Za-z0-9_]` (JavaScript `\b`). Cue/context
+  folding is ASCII-only, equivalent to JavaScript `/i` on ASCII words; runtime
+  Unicode case mappings are not part of detection rules.
+- Context is searched in a ±40-character window (`CONTEXT_WINDOW = 40`).
+  Negative-context labels are searched only in the 64 characters preceding a
+  candidate (`NEGATIVE_CONTEXT_LOOKBEHIND = 64`).
+- `@`-shaped recognizers skip scanning when the normalized input contains no
+  `@` (`requires_at` in taxonomy).
+- `validated` is `true` only for recognised classes with a deterministic
+  checksum (`checksum_validated`), such as Aadhaar/Verhoeff, credit card/Luhn,
+  GSTIN mod-36, IBAN mod-97 + country length, US routing number, NRIC/FIN/UEN
+  and the listed EU checksum identifiers. Structural-only recognizers always
+  report `false`; structural validity is not a claim that an identifier was
+  issued.
+- `strength` is `"strong"` or `"weak"`. Checksum-validated matches are strong.
+  PAN is strong for a valid holder character or nearby `pan` context; IFSC is
+  strong for an uppercase prefix or nearby banking context; other
+  context-bearing recognizers are strong only with a nearby keyword; classes
+  without context keywords are strong. Ambiguous shapes without context are
+  weak.
+- Context gating (`context_required`) and negative-context/documentation
+  guards are applied identically. Explicit non-PII labels such as `order`,
+  `tracking`, `reference`, `timestamp`, `sku`, `batch` disqualify shape-only
+  candidates unless positive context is present (with the documented
+  exceptions such as an uppercase IFSC prefix and checksum-failing
+  Aadhaar/card shapes under their own labels). A PAN with an invalid holder
+  character under documentation/example wording is rejected.
+
+### Result contract and redaction
+
+Every accepted match contains exactly these enumerable fields in both
+languages:
+
+```text
+class, entity_type, category, region, countries, start, end, text,
+strength, validated, canonical, placeholder
+```
+
+- `class`: canonical class ID.
+- `entity_type`, `category`, `region`, `countries`: taxonomy metadata;
+  `countries` is an ISO applicability list (`[]` for globals except IBAN's
+  listed countries).
+- `canonical`: comparable normalized value using the same per-class rules
+  (digits only / compact for numeric identifiers, uppercase/separators removed
+  for alphanumeric codes, lowercase email/UPI/ABHA addresses, country prefix
+  handling for phones, whitespace-collapsed/lowercased heuristics, etc.).
+- `placeholder`: default `<UPPER_SNAKE>` redaction label.
+
+Counts have the same class keys and totals in both languages:
+
+```json
+{
+  "counts": {"pan": 1},
+  "total": 1,
+  "strongCounts": {"pan": 1},
+  "strongTotal": 1
+}
+```
+
+Python returns `strong_counts` / `strong_total`; JavaScript returns
+`strongCounts` / `strongTotal` and also includes snake_case copies
+(`strong_counts`, `strong_total`) for parity. Tokens are aliases on input and
+canonical IDs on output/count keys: a card count is `credit_card`, never
+`creditcard`.
+
+Redaction replaces every accepted match (weak and strong) with its class
+placeholder by default, a fixed replacement string, or a per-class mapping
+(missing keys become `<masked>`). A mapping argument containing only option
+keys is treated as options. Falsy text is returned unchanged. The same filters
+work for `redact(text, options)` in both languages.
+
+### Error conventions
+
+| Condition | Python | JavaScript |
+| --- | --- | --- |
+| Unknown region/country/class/option key | `ValueError` | `Error` |
+| Non-iterable filter value | `TypeError` | `TypeError` |
+| Duplicate option sources | `TypeError` | `Error` / `TypeError` |
+| Invalid validator check-digit helper input | `ValueError` / `RangeError` equivalents | `RangeError` / `Error` |
+
+Message wording is not part of the contract. Validators and canonicalisation
+coerce inputs with Python `str()` versus JavaScript `String()`, so callers
+should pass strings; values such as `None`/`null` stringify differently.
 
 ## Intentional differences
 
-These are interface or runtime differences, not detection-rule differences.
+These are interface/runtime differences, not detection-rule differences.
 
-### Language surface and naming
+### Language surface
 
-| Area | Python | JavaScript |
+| Area | Python (`saferouter_pii`) | JavaScript (`@saferouter/pii-recognizers`) |
 | --- | --- | --- |
-| Packaging | importable package `indian_pii` | single IIFE attaching `globalThis.SR`; works as `<script>`, in classic service workers via `importScripts()`, and in Node |
-| Span result | `Identifier` frozen dataclass | plain mutable object |
-| Span fields | `start`, `end`, `text`, `data_class`, `strength`; `validated`, `entity_type`, `category` are properties | `start`, `end`, `text`, `dataClass`, `strength`, `validated`, `entityType`, `category` are own fields |
-| `count_matches` result | `counts`, `total`, `strong_counts`, `strong_total` | `counts`, `total`, `strongCounts`, `strongTotal` |
-| Span API | `detect(text, classes=None)`, `redact(text, placeholder=None)` | `SR.detect(text, classes)`, `SR.redact(text, placeholder)` |
-| Count API | `count_matches(text)` | `SR.countMatches(text)` (preserved legacy name) |
-| Error convention | `ValueError` / `TypeError` | `Error` (unknown class, check-digit helper errors) / `TypeError` (non-iterable `classes`) |
-| Error messages | descriptive Python messages | JavaScript messages mirror them where practical, but message wording is not part of the contract |
-| Regex objects | stateless compiled Python patterns in `REGEX` | scanner uses private `RegExp` objects; `SR.REGEX` and `SR.RECOGNIZERS[*].regex` return fresh clones per access; internal scans reset `lastIndex` before and after use |
-| Regex spelling | Python spellings (`[0-9]`, `(?ai)`, explicit whitespace classes) | JavaScript spellings (`\d`, `/i`, `\s`, `\b`); semantics are the shared contract, not the source text |
+| Import | `import saferouter_pii as sp` | `import SR, { detect, redact, ... } from '@saferouter/pii-recognizers'` |
+| Detection | `detect(text, options=None, *, regions=None, countries=None, classes=None, include_global=True)` | `detect(text, options)` where the second argument may be an options object or a legacy class/classes value |
+| Positional second argument | Mapping of options or legacy class name/iterable | Options object or legacy class name/iterable |
+| Counts call | `count_matches(...)` | `countMatches(...)` |
+| Redaction | `redact(text, placeholder=None, *, options=None, regions=None, ...)` | `redact(text, placeholder, options)` with options-aware second argument |
+| Result object | `Match(dict)` with mapping keys and attribute aliases (`data_class`, `entity_type`, `type`, and any key through `__getattr__`) | Plain mutable object with contract fields plus non-enumerable `dataClass`/`entityType` getters |
+| Counts object | snake_case keys only (`counts`, `total`, `strong_counts`, `strong_total`) | camelCase keys plus snake_case count aliases |
+| Registry metadata | `get_recognizers()` returns list of metadata dicts; `get_recognizer(id)` returns one dict or raises `KeyError`; `RecognizerSpec` dataclasses are exposed in `saferouter_pii.registry` | `getRecognizers()`/`getRecognizer(id)` return metadata objects (throw `Error`); `RECOGNIZERS`, `recognizerById`, `registerRecognizer` are exported |
+| Metadata aliases | `id`, `entity_type`, `category`, `context_required`, `checksum_validated`, `requires_at`, `is_business_identifier`, `aliases`, ... | Same taxonomy via `taxonomy.json`; legacy `SR.RECOGNIZERS` entries include camelCase and snake_case aliases and fresh regex clones per access |
+| Browser/global namespace | None; import the package | Importing `js/index.js` also attaches the compatibility namespace to `globalThis.SR`; `js/pii-recognizers.global.js` is the committed classic IIFE build for `<script>`/`require` consumers |
 
-### Metadata and helper surfaces
+Python exports helpers from submodules (`saferouter_pii.core`,
+`saferouter_pii.global`, `saferouter_pii.regions`, validators in the country
+modules) as well as the top-level API. JavaScript exports named validators,
+normalization helpers, `TAXONOMY`, `IBAN_COUNTRIES`, validators and the `SR`
+default namespace. Consult the module exports or `getRecognizers()` rather than
+assuming legacy `indian_pii` or old `js/indian-pii.js` shapes.
 
-- **Python metadata:** `RECOGNIZERS` is a tuple of frozen `RecognizerSpec`
-  objects (snake_case fields including `data_class`, `entity_type`,
-  `context_keywords`, `context_required`, `checksum_validated`), with
-  `RECOGNIZER_BY_CLASS` as a class-keyed lookup and `VALIDATORS` as a
-  class-keyed validator map. Python also exports taxonomy descriptions
-  (`ENTITY_DEFINITIONS`, `ENTITY_TAXONOMY`, `ENTITY_TYPES`, `CATEGORIES`)
-  and `entity_type_for()`.
-- **JavaScript metadata:** `SR.RECOGNIZERS` is a frozen class-keyed object
-  whose entries expose camelCase `dataClass`, `entityType`, `category`,
-  `placeholder`, `regex`, `validator`, `contextKeywords`, `contextRequired`
-  and `checksumValidated`. JavaScript also exposes `SR.ENTITY_TYPES`,
-  `SR.ENTITY_CATEGORIES`, `SR.PLACEHOLDERS`, `SR.CONTEXT_KEYWORDS`,
-  `SR.CONTEXT_REQUIRED`, `SR.CONTEXT_WINDOW`, `SR.CHECKSUM_CLASSES`,
-  `SR.PAN_HOLDERS`, `SR.CLASSES` and `SR.REGEX`; `SR.REGEX` and each
-  recognizer's `regex` field return a fresh clone of the internal global
-  `RegExp` per access. It does not expose Python's description-bearing
-  `ENTITY_DEFINITIONS` / `ENTITY_TAXONOMY` objects or a `VALIDATORS` map
-  (individual camelCase validator functions are available directly, and each
-  recognizer's `validator` field exposes the same callable or `null`).
-- **JavaScript-only helpers:** `SR.validMatch(className, raw)`,
-  `SR.hasContext(className, window)`, `SR.hasNegativeContext(className,
-  window)`, `SR.hasDocumentationContext(className, window)`,
-  `SR.isDisqualified(className, raw, window, preceding)`,
-  `SR.matchStrength(className, raw, window)` and `SR.normalizeDigits(text)`,
-  plus the `SR.NEGATIVE_CONTEXT`, `SR.DOCUMENTATION_CONTEXT` and
-  `SR.INVALID_FALLBACK_CONTEXT` tables. Python's equivalents live in
-  `indian_pii.recognizers` / `indian_pii.validators` /
-  `indian_pii.normalization` (with `normalize_digits` also re-exported from
-  `indian_pii.detect`). `SR.validMatch` is fail-closed: an unknown class
-  name (including inherited property names) returns `false`; known classes
-  without a validator (such as email, UPI and mobile) return `true`; known
-  classes with a validator return its boolean result.
-- **Python-only helpers and features:** in `indian_pii.recognizers`,
-  `compile_context_keywords()`, `has_context(..., keywords=...)`,
-  `has_negative_context()`, `has_documentation_context()`,
-  `is_disqualified(..., keywords=..., preceding=...)`, `context_keywords()`
-  and `classify_strength()` support keyword overrides and integration
-  callers; the optional Presidio integration
-  (`indian_pii.presidio.build_recognizers` / `register_recognizers` /
-  `get_match_metadata`) is also Python-only. There is no JavaScript Presidio
-  adapter or per-call context keyword override.
-- **Validator names:** Python functions are snake_case (`verhoeff_valid`,
-  `verhoeff_check_digit`, `luhn_valid`, `luhn_check_digit`, `gstin_valid`,
-  `gstin_check_char`, `pan_valid`, ...); JavaScript functions are camelCase
-  (`SR.verhoeffValid`, `SR.verhoeffCheckDigit`, `SR.luhnValid`,
-  `SR.luhnCheckDigit`, `SR.gstinValid`, `SR.gstinCheckChar`, `SR.panValid`,
-  ...). They have the same return values and throw on the same invalid
-  check-digit-helper inputs, with the language error types above.
-- **Placeholder mappings:** Python checks `dict`; JavaScript checks any
-  non-null object. Plain `{class: placeholder}` objects / `{"class":
-  placeholder}` dicts behave identically. Arrays and other non-plain values
-  as placeholders are outside the shared contract.
+### Runtime environment
 
-### String model and runtime boundaries
+- **Offsets:** Python code points versus JavaScript UTF-16 code units, as
+  described above.
+- **Case mapping:** `str.upper()`/`lower()` and `toUpperCase()`/`toLowerCase()`
+  can differ for Unicode assignments newer than a runtime. Detection rules do
+  not rely on runtime case mapping for non-ASCII cue characters; include a
+  parity test if adding a rule that does.
+- **Regex syntax:** implementations use language-native regex syntax but must
+  implement the shared whitespace, digit, boundary and case rules. JavaScript
+  scanner regexes are cloned per access so callers cannot mutate engine state.
+- **No network/runtime dependencies:** Python uses only the standard library;
+  JavaScript has no runtime dependencies and the classic bundle contains no
+  network calls or dynamic module loading. Both are offline.
+- **Optional Presidio:** Presidio remains an optional Python-only integration
+  in the legacy `indian_pii` package (`indian_pii.presidio`). The new
+  `saferouter_pii` package has no Presidio adapter; installing
+  `saferouter-pii-recognizers[presidio]` alone does not change that.
 
-- **String offsets use the host language's index model.** Python offsets
-  count Unicode code points; JavaScript offsets count UTF-16 code units.
-  Both are valid for their own `text[start:end]` / `text.slice(start, end)`
-  and agree for BMP text (including all supported Indic digit blocks). For
-  text containing non-BMP characters before a match, numeric offsets will
-  differ by the number of surrogate pairs, while the matched text and
-  semantics remain the same.
-- **Unicode case mappings come from the runtime.** `str.upper()` /
-  `str.lower()` and `toUpperCase()` / `toLowerCase()` agree for ASCII and
-  the supported scripts, but newer Unicode assignments can differ between
-  the installed Python and JavaScript engine versions. Detection rules do
-  not depend on case folding for non-ASCII cue characters; they use ASCII
-  case folding as described above.
-- **Non-string inputs are outside the common contract.** Detect treats
-  non-strings as no-match in both implementations, and falsy text is
-  returned unchanged by redaction. Validators and canonicalisation coerce
-  inputs with Python `str()` versus JavaScript `String()`, so values such as
-  `None`/`null` stringify differently; callers should pass strings.
-- **Presidio is optional and Python-only.** The core package stays
-  standard-library-only and the JavaScript file stays dependency-free; the
-  Presidio adapter, its configuration options and entity mapping are
-  Python-only additions.
+## Legacy baseline and evaluation
+
+The pre-refactor Python package `indian_pii/` and classic script
+`js/indian-pii.js` are retained untouched for legacy tests, evaluation,
+benchmark and downstream compatibility. They are not part of the new shared
+contract:
+
+- Legacy preserves its old class IDs (for example `creditcard`) and old
+  APIs (`Identifier`, old JS `SR.detect(text, classes)` semantics, etc.).
+- New India recognizers preserve the legacy rules and tested behavior; the
+  new Python package scanning with `regions=["IN"]` matched the legacy
+  `indian_pii` results over the evaluation/benchmark corpus after the
+  `creditcard` → `credit_card` class-name mapping.
+- `evaluation/` and `bench/` runners still exercise the legacy
+  `indian_pii` / `js/indian-pii.js` baseline so historical pinned reports stay
+  reproducible. Their tests remain in the suite.
+- Presidio tests (`tests/test_presidio*.py`) exercise the legacy optional
+  adapter and are skipped when Presidio is not installed.
+
+Migrate new consumers to `@saferouter/pii-recognizers` /
+`saferouter-pii-recognizers` and explicit filters; see
+[`DOWNSTREAM_INTEGRATION.md`](DOWNSTREAM_INTEGRATION.md).
 
 ## Verification
 
 ```bash
+# Python: new API/vector/region tests plus preserved legacy suites
 python3 -m unittest discover -s tests -v
-node --test js/test.mjs js/noise.test.mjs
-python3 bench/run.py   # includes JS<->Python full-detection parity
+
+# JavaScript: shared vectors, API, region rules, noise hygiene, classic bundle
+node --test js/test.mjs js/noise.test.mjs js/api.test.mjs \
+  js/regions.test.mjs js/global-bundle.test.mjs
+
+# Regenerate shared taxonomy and vectors after changing registry/rules
+python3 scripts/build_taxonomy.py
+python3 scripts/build_vectors.py
 ```

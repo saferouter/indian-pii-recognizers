@@ -1,0 +1,5583 @@
+[
+  {
+    "text": "PAN ABCDE1234F",
+    "classes": [
+      "pan"
+    ],
+    "strong": [
+      "pan"
+    ],
+    "matches": [
+      {
+        "class": "pan",
+        "entity_type": "IN_PAN",
+        "category": "tax_business",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 4,
+        "end": 14,
+        "text": "ABCDE1234F",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "ABCDE1234F",
+        "placeholder": "<PAN>"
+      }
+    ],
+    "redacted": "PAN <PAN>"
+  },
+  {
+    "text": "GSTIN 27AAACR5055K1Z7",
+    "classes": [
+      "gstin"
+    ],
+    "strong": [
+      "gstin"
+    ],
+    "matches": [
+      {
+        "class": "gstin",
+        "entity_type": "IN_GSTIN",
+        "category": "tax_business",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 6,
+        "end": 21,
+        "text": "27AAACR5055K1Z7",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "27AAACR5055K1Z7",
+        "placeholder": "<GSTIN>"
+      }
+    ],
+    "redacted": "GSTIN <GSTIN>"
+  },
+  {
+    "text": "mail rajesh@example.com",
+    "classes": [
+      "email"
+    ],
+    "strong": [
+      "email"
+    ],
+    "matches": [
+      {
+        "class": "email",
+        "entity_type": "EMAIL_ADDRESS",
+        "category": "contact",
+        "region": "GLOBAL",
+        "countries": [],
+        "start": 5,
+        "end": 23,
+        "text": "rajesh@example.com",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "rajesh@example.com",
+        "placeholder": "<EMAIL_ADDRESS>"
+      }
+    ],
+    "redacted": "mail <EMAIL_ADDRESS>"
+  },
+  {
+    "text": "pay rajesh@okhdfcbank",
+    "classes": [
+      "upi"
+    ],
+    "strong": [
+      "upi"
+    ],
+    "matches": [
+      {
+        "class": "upi",
+        "entity_type": "IN_UPI",
+        "category": "financial",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 4,
+        "end": 21,
+        "text": "rajesh@okhdfcbank",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "rajesh@okhdfcbank",
+        "placeholder": "<UPI_ID>"
+      }
+    ],
+    "redacted": "pay <UPI_ID>"
+  },
+  {
+    "text": "call +91 98765 43210",
+    "classes": [
+      "mobile91"
+    ],
+    "strong": [
+      "mobile91"
+    ],
+    "matches": [
+      {
+        "class": "mobile91",
+        "entity_type": "IN_MOBILE91",
+        "category": "contact",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 5,
+        "end": 20,
+        "text": "+91 98765 43210",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "9876543210",
+        "placeholder": "<PHONE_NUMBER>"
+      }
+    ],
+    "redacted": "call <PHONE_NUMBER>"
+  },
+  {
+    "text": "aadhaar 2345 6789 0124",
+    "classes": [
+      "aadhaar"
+    ],
+    "strong": [
+      "aadhaar"
+    ],
+    "matches": [
+      {
+        "class": "aadhaar",
+        "entity_type": "IN_AADHAAR",
+        "category": "identity",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 8,
+        "end": 22,
+        "text": "2345 6789 0124",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "234567890124",
+        "placeholder": "<AADHAAR>"
+      }
+    ],
+    "redacted": "aadhaar <AADHAAR>"
+  },
+  {
+    "text": "aadhaar २३४५ ६७८९ ०१२४",
+    "classes": [
+      "aadhaar"
+    ],
+    "strong": [
+      "aadhaar"
+    ],
+    "matches": [
+      {
+        "class": "aadhaar",
+        "entity_type": "IN_AADHAAR",
+        "category": "identity",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 8,
+        "end": 22,
+        "text": "2345 6789 0124",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "234567890124",
+        "placeholder": "<AADHAAR>"
+      }
+    ],
+    "redacted": "aadhaar <AADHAAR>"
+  },
+  {
+    "text": "ifsc HDFC0001234",
+    "classes": [
+      "ifsc"
+    ],
+    "strong": [
+      "ifsc"
+    ],
+    "matches": [
+      {
+        "class": "ifsc",
+        "entity_type": "IN_IFSC",
+        "category": "financial",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 5,
+        "end": 16,
+        "text": "HDFC0001234",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "HDFC0001234",
+        "placeholder": "<IFSC_CODE>"
+      }
+    ],
+    "redacted": "ifsc <IFSC_CODE>"
+  },
+  {
+    "text": "ifsc hdfc0001234",
+    "classes": [
+      "ifsc"
+    ],
+    "strong": [
+      "ifsc"
+    ],
+    "matches": [
+      {
+        "class": "ifsc",
+        "entity_type": "IN_IFSC",
+        "category": "financial",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 5,
+        "end": 16,
+        "text": "hdfc0001234",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "HDFC0001234",
+        "placeholder": "<IFSC_CODE>"
+      }
+    ],
+    "redacted": "ifsc <IFSC_CODE>"
+  },
+  {
+    "text": "aadhaar 2345-6789-0124",
+    "classes": [
+      "aadhaar"
+    ],
+    "strong": [
+      "aadhaar"
+    ],
+    "matches": [
+      {
+        "class": "aadhaar",
+        "entity_type": "IN_AADHAAR",
+        "category": "identity",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 8,
+        "end": 22,
+        "text": "2345-6789-0124",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "234567890124",
+        "placeholder": "<AADHAAR>"
+      }
+    ],
+    "redacted": "aadhaar <AADHAAR>"
+  },
+  {
+    "text": "acct 1234 5678 9012",
+    "classes": [
+      "bank"
+    ],
+    "strong": [
+      "bank"
+    ],
+    "matches": [
+      {
+        "class": "bank",
+        "entity_type": "IN_BANK",
+        "category": "financial",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 5,
+        "end": 19,
+        "text": "1234 5678 9012",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "123456789012",
+        "placeholder": "<BANK_ACCOUNT>"
+      }
+    ],
+    "redacted": "acct <BANK_ACCOUNT>"
+  },
+  {
+    "text": "card 4111 1111 1111 1111",
+    "classes": [
+      "credit_card"
+    ],
+    "strong": [
+      "credit_card"
+    ],
+    "matches": [
+      {
+        "class": "credit_card",
+        "entity_type": "CREDIT_CARD",
+        "category": "financial",
+        "region": "GLOBAL",
+        "countries": [],
+        "start": 5,
+        "end": 24,
+        "text": "4111 1111 1111 1111",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "4111111111111111",
+        "placeholder": "<CREDIT_CARD>"
+      }
+    ],
+    "redacted": "card <CREDIT_CARD>"
+  },
+  {
+    "text": "ref 12345678901234567890 end",
+    "classes": [
+      "bank"
+    ],
+    "strong": [],
+    "matches": [
+      {
+        "class": "bank",
+        "entity_type": "IN_BANK",
+        "category": "financial",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 4,
+        "end": 24,
+        "text": "12345678901234567890",
+        "strength": "weak",
+        "validated": false,
+        "canonical": "12345678901234567890",
+        "placeholder": "<BANK_ACCOUNT>"
+      }
+    ],
+    "redacted": "ref <BANK_ACCOUNT> end"
+  },
+  {
+    "text": "acct 1234 5678 9012 3456 7890",
+    "classes": [
+      "bank"
+    ],
+    "strong": [
+      "bank"
+    ],
+    "matches": [
+      {
+        "class": "bank",
+        "entity_type": "IN_BANK",
+        "category": "financial",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 5,
+        "end": 29,
+        "text": "1234 5678 9012 3456 7890",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "12345678901234567890",
+        "placeholder": "<BANK_ACCOUNT>"
+      }
+    ],
+    "redacted": "acct <BANK_ACCOUNT>"
+  },
+  {
+    "text": "nothing sensitive here",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "nothing sensitive here"
+  },
+  {
+    "text": "123456789012",
+    "classes": [
+      "bank"
+    ],
+    "strong": [],
+    "matches": [
+      {
+        "class": "bank",
+        "entity_type": "IN_BANK",
+        "category": "financial",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 0,
+        "end": 12,
+        "text": "123456789012",
+        "strength": "weak",
+        "validated": false,
+        "canonical": "123456789012",
+        "placeholder": "<BANK_ACCOUNT>"
+      }
+    ],
+    "redacted": "<BANK_ACCOUNT>"
+  },
+  {
+    "text": "9876543210",
+    "classes": [
+      "mobile"
+    ],
+    "strong": [],
+    "matches": [
+      {
+        "class": "mobile",
+        "entity_type": "IN_MOBILE",
+        "category": "contact",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 0,
+        "end": 10,
+        "text": "9876543210",
+        "strength": "weak",
+        "validated": false,
+        "canonical": "9876543210",
+        "placeholder": "<PHONE_NUMBER>"
+      }
+    ],
+    "redacted": "<PHONE_NUMBER>"
+  },
+  {
+    "text": "account 123456789012",
+    "classes": [
+      "bank"
+    ],
+    "strong": [
+      "bank"
+    ],
+    "matches": [
+      {
+        "class": "bank",
+        "entity_type": "IN_BANK",
+        "category": "financial",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 8,
+        "end": 20,
+        "text": "123456789012",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "123456789012",
+        "placeholder": "<BANK_ACCOUNT>"
+      }
+    ],
+    "redacted": "account <BANK_ACCOUNT>"
+  },
+  {
+    "text": "call 9876543210",
+    "classes": [
+      "mobile"
+    ],
+    "strong": [
+      "mobile"
+    ],
+    "matches": [
+      {
+        "class": "mobile",
+        "entity_type": "IN_MOBILE",
+        "category": "contact",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 5,
+        "end": 15,
+        "text": "9876543210",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "9876543210",
+        "placeholder": "<PHONE_NUMBER>"
+      }
+    ],
+    "redacted": "call <PHONE_NUMBER>"
+  },
+  {
+    "text": "ABHA 12-3456-7890-1234-56",
+    "classes": [
+      "abha"
+    ],
+    "strong": [
+      "abha"
+    ],
+    "matches": [
+      {
+        "class": "abha",
+        "entity_type": "IN_ABHA",
+        "category": "healthcare",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 5,
+        "end": 25,
+        "text": "12-3456-7890-1234-56",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "1234567890123456",
+        "placeholder": "<ABHA_NUMBER>"
+      }
+    ],
+    "redacted": "ABHA <ABHA_NUMBER>"
+  },
+  {
+    "text": "12-3456-7890-1234-56",
+    "classes": [
+      "abha"
+    ],
+    "strong": [],
+    "matches": [
+      {
+        "class": "abha",
+        "entity_type": "IN_ABHA",
+        "category": "healthcare",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 0,
+        "end": 20,
+        "text": "12-3456-7890-1234-56",
+        "strength": "weak",
+        "validated": false,
+        "canonical": "1234567890123456",
+        "placeholder": "<ABHA_NUMBER>"
+      }
+    ],
+    "redacted": "<ABHA_NUMBER>"
+  },
+  {
+    "text": "ABCPD1234F",
+    "classes": [
+      "pan"
+    ],
+    "strong": [
+      "pan"
+    ],
+    "matches": [
+      {
+        "class": "pan",
+        "entity_type": "IN_PAN",
+        "category": "tax_business",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 0,
+        "end": 10,
+        "text": "ABCPD1234F",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "ABCPD1234F",
+        "placeholder": "<PAN>"
+      }
+    ],
+    "redacted": "<PAN>"
+  },
+  {
+    "text": "ABCDE1234F",
+    "classes": [
+      "pan"
+    ],
+    "strong": [],
+    "matches": [
+      {
+        "class": "pan",
+        "entity_type": "IN_PAN",
+        "category": "tax_business",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 0,
+        "end": 10,
+        "text": "ABCDE1234F",
+        "strength": "weak",
+        "validated": false,
+        "canonical": "ABCDE1234F",
+        "placeholder": "<PAN>"
+      }
+    ],
+    "redacted": "<PAN>"
+  },
+  {
+    "text": "JAPAN ABCDE1234F",
+    "classes": [
+      "pan"
+    ],
+    "strong": [],
+    "matches": [
+      {
+        "class": "pan",
+        "entity_type": "IN_PAN",
+        "category": "tax_business",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 6,
+        "end": 16,
+        "text": "ABCDE1234F",
+        "strength": "weak",
+        "validated": false,
+        "canonical": "ABCDE1234F",
+        "placeholder": "<PAN>"
+      }
+    ],
+    "redacted": "JAPAN <PAN>"
+  },
+  {
+    "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx@example.com",
+    "classes": [
+      "email"
+    ],
+    "strong": [
+      "email"
+    ],
+    "matches": [
+      {
+        "class": "email",
+        "entity_type": "EMAIL_ADDRESS",
+        "category": "contact",
+        "region": "GLOBAL",
+        "countries": [],
+        "start": 36,
+        "end": 112,
+        "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx@example.com",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx@example.com",
+        "placeholder": "<EMAIL_ADDRESS>"
+      }
+    ],
+    "redacted": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx<EMAIL_ADDRESS>"
+  },
+  {
+    "text": "The quick brown fox jumps over the lazy dog near the river bank.",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "The quick brown fox jumps over the lazy dog near the river bank."
+  },
+  {
+    "text": "M574.71 917.98 L709.74 484.59 L24.3 566.52 L626.67 272.21 L734.58 601.67 L128.69 339.47 L240.59 53.2 L885.0 871.77 L609.54 425.73 L238.30 515.84 L199.52 583.93 L758.1 52.46 L799.77 626.39 Z",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "M574.71 917.98 L709.74 484.59 L24.3 566.52 L626.67 272.21 L734.58 601.67 L128.69 339.47 L240.59 53.2 L885.0 871.77 L609.54 425.73 L238.30 515.84 L199.52 583.93 L758.1 52.46 L799.77 626.39 Z"
+  },
+  {
+    "text": "Rs 53,43,901.12 total 3,105",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "Rs 53,43,901.12 total 3,105"
+  },
+  {
+    "text": "35.69.87.105:24205",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "35.69.87.105:24205"
+  },
+  {
+    "text": "Passport No: A1234567",
+    "classes": [
+      "passport"
+    ],
+    "strong": [
+      "passport"
+    ],
+    "matches": [
+      {
+        "class": "passport",
+        "entity_type": "IN_PASSPORT",
+        "category": "identity",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 13,
+        "end": 21,
+        "text": "A1234567",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "A1234567",
+        "placeholder": "<PASSPORT>"
+      }
+    ],
+    "redacted": "Passport No: <PASSPORT>"
+  },
+  {
+    "text": "A1234567",
+    "classes": [
+      "passport"
+    ],
+    "strong": [],
+    "matches": [
+      {
+        "class": "passport",
+        "entity_type": "IN_PASSPORT",
+        "category": "identity",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 0,
+        "end": 8,
+        "text": "A1234567",
+        "strength": "weak",
+        "validated": false,
+        "canonical": "A1234567",
+        "placeholder": "<PASSPORT>"
+      }
+    ],
+    "redacted": "<PASSPORT>"
+  },
+  {
+    "text": "Voter ID: ABC1234567",
+    "classes": [
+      "voter_id"
+    ],
+    "strong": [
+      "voter_id"
+    ],
+    "matches": [
+      {
+        "class": "voter_id",
+        "entity_type": "IN_VOTER_ID",
+        "category": "identity",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 10,
+        "end": 20,
+        "text": "ABC1234567",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "ABC1234567",
+        "placeholder": "<VOTER_ID>"
+      }
+    ],
+    "redacted": "Voter ID: <VOTER_ID>"
+  },
+  {
+    "text": "ABC1234567",
+    "classes": [
+      "voter_id"
+    ],
+    "strong": [],
+    "matches": [
+      {
+        "class": "voter_id",
+        "entity_type": "IN_VOTER_ID",
+        "category": "identity",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 0,
+        "end": 10,
+        "text": "ABC1234567",
+        "strength": "weak",
+        "validated": false,
+        "canonical": "ABC1234567",
+        "placeholder": "<VOTER_ID>"
+      }
+    ],
+    "redacted": "<VOTER_ID>"
+  },
+  {
+    "text": "Driving Licence MH-14-2011-0012345",
+    "classes": [
+      "driving_licence"
+    ],
+    "strong": [
+      "driving_licence"
+    ],
+    "matches": [
+      {
+        "class": "driving_licence",
+        "entity_type": "IN_DRIVING_LICENCE",
+        "category": "identity",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 16,
+        "end": 34,
+        "text": "MH-14-2011-0012345",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "MH1420110012345",
+        "placeholder": "<DRIVING_LICENCE>"
+      }
+    ],
+    "redacted": "Driving Licence <DRIVING_LICENCE>"
+  },
+  {
+    "text": "Driving Licence ZZ1420110012345",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "Driving Licence ZZ1420110012345"
+  },
+  {
+    "text": "CIN U74999DL2015PTC123456",
+    "classes": [
+      "cin"
+    ],
+    "strong": [
+      "cin"
+    ],
+    "matches": [
+      {
+        "class": "cin",
+        "entity_type": "IN_CIN",
+        "category": "tax_business",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 4,
+        "end": 25,
+        "text": "U74999DL2015PTC123456",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "U74999DL2015PTC123456",
+        "placeholder": "<CIN>"
+      }
+    ],
+    "redacted": "CIN <CIN>"
+  },
+  {
+    "text": "LLPIN AAB-1234",
+    "classes": [
+      "llpin"
+    ],
+    "strong": [
+      "llpin"
+    ],
+    "matches": [
+      {
+        "class": "llpin",
+        "entity_type": "IN_LLPIN",
+        "category": "tax_business",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 6,
+        "end": 14,
+        "text": "AAB-1234",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "AAB-1234",
+        "placeholder": "<LLPIN>"
+      }
+    ],
+    "redacted": "LLPIN <LLPIN>"
+  },
+  {
+    "text": "AAB-1234",
+    "classes": [
+      "llpin"
+    ],
+    "strong": [],
+    "matches": [
+      {
+        "class": "llpin",
+        "entity_type": "IN_LLPIN",
+        "category": "tax_business",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 0,
+        "end": 8,
+        "text": "AAB-1234",
+        "strength": "weak",
+        "validated": false,
+        "canonical": "AAB-1234",
+        "placeholder": "<LLPIN>"
+      }
+    ],
+    "redacted": "<LLPIN>"
+  },
+  {
+    "text": "TAN ABCD12345E",
+    "classes": [
+      "tan"
+    ],
+    "strong": [
+      "tan"
+    ],
+    "matches": [
+      {
+        "class": "tan",
+        "entity_type": "IN_TAN",
+        "category": "tax_business",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 4,
+        "end": 14,
+        "text": "ABCD12345E",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "ABCD12345E",
+        "placeholder": "<TAN>"
+      }
+    ],
+    "redacted": "TAN <TAN>"
+  },
+  {
+    "text": "ABCD12345E",
+    "classes": [
+      "tan"
+    ],
+    "strong": [],
+    "matches": [
+      {
+        "class": "tan",
+        "entity_type": "IN_TAN",
+        "category": "tax_business",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 0,
+        "end": 10,
+        "text": "ABCD12345E",
+        "strength": "weak",
+        "validated": false,
+        "canonical": "ABCD12345E",
+        "placeholder": "<TAN>"
+      }
+    ],
+    "redacted": "<TAN>"
+  },
+  {
+    "text": "DIN 01234567",
+    "classes": [
+      "din"
+    ],
+    "strong": [
+      "din"
+    ],
+    "matches": [
+      {
+        "class": "din",
+        "entity_type": "IN_DIN",
+        "category": "tax_business",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 4,
+        "end": 12,
+        "text": "01234567",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "01234567",
+        "placeholder": "<DIN>"
+      }
+    ],
+    "redacted": "DIN <DIN>"
+  },
+  {
+    "text": "01234567",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "01234567"
+  },
+  {
+    "text": "IEC 0505001234",
+    "classes": [
+      "iec"
+    ],
+    "strong": [
+      "iec"
+    ],
+    "matches": [
+      {
+        "class": "iec",
+        "entity_type": "IN_IEC",
+        "category": "tax_business",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 4,
+        "end": 14,
+        "text": "0505001234",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "0505001234",
+        "placeholder": "<IEC>"
+      }
+    ],
+    "redacted": "IEC <IEC>"
+  },
+  {
+    "text": "IEC ABCDE1234F",
+    "classes": [
+      "iec"
+    ],
+    "strong": [
+      "iec"
+    ],
+    "matches": [
+      {
+        "class": "iec",
+        "entity_type": "IN_IEC",
+        "category": "tax_business",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 4,
+        "end": 14,
+        "text": "ABCDE1234F",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "ABCDE1234F",
+        "placeholder": "<IEC>"
+      }
+    ],
+    "redacted": "IEC <IEC>"
+  },
+  {
+    "text": "UTR RATN00001234567890",
+    "classes": [
+      "utr"
+    ],
+    "strong": [
+      "utr"
+    ],
+    "matches": [
+      {
+        "class": "utr",
+        "entity_type": "IN_UTR",
+        "category": "financial",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 4,
+        "end": 22,
+        "text": "RATN00001234567890",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "RATN00001234567890",
+        "placeholder": "<UTR>"
+      }
+    ],
+    "redacted": "UTR <UTR>"
+  },
+  {
+    "text": "Landline +91 80 2345 6789",
+    "classes": [
+      "landline"
+    ],
+    "strong": [
+      "landline"
+    ],
+    "matches": [
+      {
+        "class": "landline",
+        "entity_type": "IN_LANDLINE",
+        "category": "contact",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 9,
+        "end": 25,
+        "text": "+91 80 2345 6789",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "8023456789",
+        "placeholder": "<LANDLINE>"
+      }
+    ],
+    "redacted": "Landline <LANDLINE>"
+  },
+  {
+    "text": "+91 80 2345 6789",
+    "classes": [
+      "mobile91"
+    ],
+    "strong": [
+      "mobile91"
+    ],
+    "matches": [
+      {
+        "class": "mobile91",
+        "entity_type": "IN_MOBILE91",
+        "category": "contact",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 0,
+        "end": 16,
+        "text": "+91 80 2345 6789",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "8023456789",
+        "placeholder": "<PHONE_NUMBER>"
+      }
+    ],
+    "redacted": "<PHONE_NUMBER>"
+  },
+  {
+    "text": "Landline 022-1234567",
+    "classes": [
+      "bank"
+    ],
+    "strong": [],
+    "matches": [
+      {
+        "class": "bank",
+        "entity_type": "IN_BANK",
+        "category": "financial",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 9,
+        "end": 20,
+        "text": "022-1234567",
+        "strength": "weak",
+        "validated": false,
+        "canonical": "0221234567",
+        "placeholder": "<BANK_ACCOUNT>"
+      }
+    ],
+    "redacted": "Landline <BANK_ACCOUNT>"
+  },
+  {
+    "text": "PIN code 411001",
+    "classes": [
+      "pincode"
+    ],
+    "strong": [
+      "pincode"
+    ],
+    "matches": [
+      {
+        "class": "pincode",
+        "entity_type": "IN_PINCODE",
+        "category": "personal",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 9,
+        "end": 15,
+        "text": "411001",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "411001",
+        "placeholder": "<PINCODE>"
+      }
+    ],
+    "redacted": "PIN code <PINCODE>"
+  },
+  {
+    "text": "411001",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "411001"
+  },
+  {
+    "text": "PIN code 911001",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "PIN code 911001"
+  },
+  {
+    "text": "DOB 15/08/1990",
+    "classes": [
+      "dob"
+    ],
+    "strong": [
+      "dob"
+    ],
+    "matches": [
+      {
+        "class": "dob",
+        "entity_type": "IN_DOB",
+        "category": "personal",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 4,
+        "end": 14,
+        "text": "15/08/1990",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "15/08/1990",
+        "placeholder": "<DATE_OF_BIRTH>"
+      }
+    ],
+    "redacted": "DOB <DATE_OF_BIRTH>"
+  },
+  {
+    "text": "15/08/1990",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "15/08/1990"
+  },
+  {
+    "text": "ABHA 12-3456-7890-1234",
+    "classes": [
+      "abha"
+    ],
+    "strong": [
+      "abha"
+    ],
+    "matches": [
+      {
+        "class": "abha",
+        "entity_type": "IN_ABHA",
+        "category": "healthcare",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 5,
+        "end": 22,
+        "text": "12-3456-7890-1234",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "12345678901234",
+        "placeholder": "<ABHA_NUMBER>"
+      }
+    ],
+    "redacted": "ABHA <ABHA_NUMBER>"
+  },
+  {
+    "text": "ABHA address priya@abdm",
+    "classes": [
+      "abha_address"
+    ],
+    "strong": [
+      "abha_address"
+    ],
+    "matches": [
+      {
+        "class": "abha_address",
+        "entity_type": "IN_ABHA_ADDRESS",
+        "category": "healthcare",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 13,
+        "end": 23,
+        "text": "priya@abdm",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "priya@abdm",
+        "placeholder": "<ABHA_ADDRESS>"
+      }
+    ],
+    "redacted": "ABHA address <ABHA_ADDRESS>"
+  },
+  {
+    "text": "Name: Rahul Sharma",
+    "classes": [
+      "name"
+    ],
+    "strong": [
+      "name"
+    ],
+    "matches": [
+      {
+        "class": "name",
+        "entity_type": "IN_NAME",
+        "category": "personal",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 6,
+        "end": 18,
+        "text": "Rahul Sharma",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "rahul sharma",
+        "placeholder": "<PERSON_NAME>"
+      }
+    ],
+    "redacted": "Name: <PERSON_NAME>"
+  },
+  {
+    "text": "Rahul Sharma",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "Rahul Sharma"
+  },
+  {
+    "text": "Address: 12 MG Road, Pune 411001",
+    "classes": [
+      "address",
+      "pincode"
+    ],
+    "strong": [
+      "address",
+      "pincode"
+    ],
+    "matches": [
+      {
+        "class": "address",
+        "entity_type": "IN_ADDRESS",
+        "category": "personal",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 9,
+        "end": 25,
+        "text": "12 MG Road, Pune",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "12 mg road, pune",
+        "placeholder": "<ADDRESS>"
+      },
+      {
+        "class": "pincode",
+        "entity_type": "IN_PINCODE",
+        "category": "personal",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 26,
+        "end": 32,
+        "text": "411001",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "411001",
+        "placeholder": "<PINCODE>"
+      }
+    ],
+    "redacted": "Address: <ADDRESS> <PINCODE>"
+  },
+  {
+    "text": "पता ४११००१",
+    "classes": [
+      "pincode"
+    ],
+    "strong": [
+      "pincode"
+    ],
+    "matches": [
+      {
+        "class": "pincode",
+        "entity_type": "IN_PINCODE",
+        "category": "personal",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 4,
+        "end": 10,
+        "text": "411001",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "411001",
+        "placeholder": "<PINCODE>"
+      }
+    ],
+    "redacted": "पता <PINCODE>"
+  },
+  {
+    "text": "जन्म १५/०८/१९९०",
+    "classes": [
+      "dob"
+    ],
+    "strong": [
+      "dob"
+    ],
+    "matches": [
+      {
+        "class": "dob",
+        "entity_type": "IN_DOB",
+        "category": "personal",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 5,
+        "end": 15,
+        "text": "15/08/1990",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "15/08/1990",
+        "placeholder": "<DATE_OF_BIRTH>"
+      }
+    ],
+    "redacted": "जन्म <DATE_OF_BIRTH>"
+  },
+  {
+    "text": "PAN ABCDE1234F and mail rajesh@example.com",
+    "classes": [
+      "email",
+      "pan"
+    ],
+    "strong": [
+      "email",
+      "pan"
+    ],
+    "matches": [
+      {
+        "class": "pan",
+        "entity_type": "IN_PAN",
+        "category": "tax_business",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 4,
+        "end": 14,
+        "text": "ABCDE1234F",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "ABCDE1234F",
+        "placeholder": "<PAN>"
+      },
+      {
+        "class": "email",
+        "entity_type": "EMAIL_ADDRESS",
+        "category": "contact",
+        "region": "GLOBAL",
+        "countries": [],
+        "start": 24,
+        "end": 42,
+        "text": "rajesh@example.com",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "rajesh@example.com",
+        "placeholder": "<EMAIL_ADDRESS>"
+      }
+    ],
+    "redacted": "PAN <PAN> and mail <EMAIL_ADDRESS>"
+  },
+  {
+    "text": "🙂🚀 PAN ABCDE1234F",
+    "classes": [
+      "pan"
+    ],
+    "strong": [
+      "pan"
+    ],
+    "matches": [
+      {
+        "class": "pan",
+        "entity_type": "IN_PAN",
+        "category": "tax_business",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 7,
+        "end": 17,
+        "text": "ABCDE1234F",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "ABCDE1234F",
+        "placeholder": "<PAN>"
+      }
+    ],
+    "redacted": "🙂🚀 PAN <PAN>"
+  },
+  {
+    "text": "Order ID 123456789012 was shipped yesterday.",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "Order ID 123456789012 was shipped yesterday."
+  },
+  {
+    "text": "{\"ts\": 1700000000123, \"level\": \"info\", \"msg\": \"cache warm\"}",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "{\"ts\": 1700000000123, \"level\": \"info\", \"msg\": \"cache warm\"}"
+  },
+  {
+    "text": "Parcel tracking reference 8642751309 is in transit.",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "Parcel tracking reference 8642751309 is in transit."
+  },
+  {
+    "text": "Reference 9876501234 appears in the log.",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "Reference 9876501234 appears in the log."
+  },
+  {
+    "text": "The SKU item0000001 shipped from the warehouse yesterday.",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "The SKU item0000001 shipped from the warehouse yesterday."
+  },
+  {
+    "text": "Batch identifier 12-3456-7890-1234-56 appears on the label.",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "Batch identifier 12-3456-7890-1234-56 appears on the label."
+  },
+  {
+    "text": "Training slide: PAN format is ABCDE1234F.",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "Training slide: PAN format is ABCDE1234F."
+  },
+  {
+    "text": "The form field asked for Aadhaar 2345 6789 0125 but it was blank.",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "The form field asked for Aadhaar 2345 6789 0125 but it was blank."
+  },
+  {
+    "text": "Draft invoice carried 27AAACR5055K1Z8 and card 4111 1111 1111 1112.",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "Draft invoice carried 27AAACR5055K1Z8 and card 4111 1111 1111 1112."
+  },
+  {
+    "text": "Send payment to 123456789012. My reference is INV-9.",
+    "classes": [
+      "bank"
+    ],
+    "strong": [],
+    "matches": [
+      {
+        "class": "bank",
+        "entity_type": "IN_BANK",
+        "category": "financial",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 16,
+        "end": 28,
+        "text": "123456789012",
+        "strength": "weak",
+        "validated": false,
+        "canonical": "123456789012",
+        "placeholder": "<BANK_ACCOUNT>"
+      }
+    ],
+    "redacted": "Send payment to <BANK_ACCOUNT>. My reference is INV-9."
+  },
+  {
+    "text": "Customer name is Priya Verma.",
+    "classes": [
+      "name"
+    ],
+    "strong": [
+      "name"
+    ],
+    "matches": [
+      {
+        "class": "name",
+        "entity_type": "IN_NAME",
+        "category": "personal",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 17,
+        "end": 28,
+        "text": "Priya Verma",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "priya verma",
+        "placeholder": "<PERSON_NAME>"
+      }
+    ],
+    "redacted": "Customer name is <PERSON_NAME>."
+  },
+  {
+    "text": "Address: 221B Baker Street, Mumbai.",
+    "classes": [
+      "address"
+    ],
+    "strong": [
+      "address"
+    ],
+    "matches": [
+      {
+        "class": "address",
+        "entity_type": "IN_ADDRESS",
+        "category": "personal",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 9,
+        "end": 34,
+        "text": "221B Baker Street, Mumbai",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "221b baker street, mumbai",
+        "placeholder": "<ADDRESS>"
+      }
+    ],
+    "redacted": "Address: <ADDRESS>."
+  },
+  {
+    "text": "Name: Dr. Rajesh Kumar.",
+    "classes": [
+      "name"
+    ],
+    "strong": [
+      "name"
+    ],
+    "matches": [
+      {
+        "class": "name",
+        "entity_type": "IN_NAME",
+        "category": "personal",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 6,
+        "end": 22,
+        "text": "Dr. Rajesh Kumar",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "dr. rajesh kumar",
+        "placeholder": "<PERSON_NAME>"
+      }
+    ],
+    "redacted": "Name: <PERSON_NAME>."
+  },
+  {
+    "text": "नाम: राहुल शर्मा।",
+    "classes": [
+      "name"
+    ],
+    "strong": [
+      "name"
+    ],
+    "matches": [
+      {
+        "class": "name",
+        "entity_type": "IN_NAME",
+        "category": "personal",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 5,
+        "end": 16,
+        "text": "राहुल शर्मा",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "राहुल शर्मा",
+        "placeholder": "<PERSON_NAME>"
+      }
+    ],
+    "redacted": "नाम: <PERSON_NAME>।"
+  },
+  {
+    "text": "பெயர்: ராகுல் சர்மா",
+    "classes": [
+      "name"
+    ],
+    "strong": [
+      "name"
+    ],
+    "matches": [
+      {
+        "class": "name",
+        "entity_type": "IN_NAME",
+        "category": "personal",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 7,
+        "end": 19,
+        "text": "ராகுல் சர்மா",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "ராகுல் சர்மா",
+        "placeholder": "<PERSON_NAME>"
+      }
+    ],
+    "redacted": "பெயர்: <PERSON_NAME>"
+  },
+  {
+    "text": "പേര്: രാഹുൽ ശർമ",
+    "classes": [
+      "name"
+    ],
+    "strong": [
+      "name"
+    ],
+    "matches": [
+      {
+        "class": "name",
+        "entity_type": "IN_NAME",
+        "category": "personal",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 6,
+        "end": 15,
+        "text": "രാഹുൽ ശർമ",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "രാഹുൽ ശർമ",
+        "placeholder": "<PERSON_NAME>"
+      }
+    ],
+    "redacted": "പേര്: <PERSON_NAME>"
+  },
+  {
+    "text": "പേര്‍: രാഹുൽ ശർമ",
+    "classes": [
+      "name"
+    ],
+    "strong": [
+      "name"
+    ],
+    "matches": [
+      {
+        "class": "name",
+        "entity_type": "IN_NAME",
+        "category": "personal",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 7,
+        "end": 16,
+        "text": "രാഹുൽ ശർമ",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "രാഹുൽ ശർമ",
+        "placeholder": "<PERSON_NAME>"
+      }
+    ],
+    "redacted": "പേര്‍: <PERSON_NAME>"
+  },
+  {
+    "text": "নাম: রাহুল শর্মা",
+    "classes": [
+      "name"
+    ],
+    "strong": [
+      "name"
+    ],
+    "matches": [
+      {
+        "class": "name",
+        "entity_type": "IN_NAME",
+        "category": "personal",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 5,
+        "end": 16,
+        "text": "রাহুল শর্মা",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "রাহুল শর্মা",
+        "placeholder": "<PERSON_NAME>"
+      }
+    ],
+    "redacted": "নাম: <PERSON_NAME>"
+  },
+  {
+    "text": "ਨਾਮ: ਸਰਦਾਰ ਗੁਰਪ੍ਰੀਤ ਸਿੰਘ",
+    "classes": [
+      "name"
+    ],
+    "strong": [
+      "name"
+    ],
+    "matches": [
+      {
+        "class": "name",
+        "entity_type": "IN_NAME",
+        "category": "personal",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 5,
+        "end": 24,
+        "text": "ਸਰਦਾਰ ਗੁਰਪ੍ਰੀਤ ਸਿੰਘ",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "ਸਰਦਾਰ ਗੁਰਪ੍ਰੀਤ ਸਿੰਘ",
+        "placeholder": "<PERSON_NAME>"
+      }
+    ],
+    "redacted": "ਨਾਮ: <PERSON_NAME>"
+  },
+  {
+    "text": "નામ: રાહુલ શર્મા",
+    "classes": [
+      "name"
+    ],
+    "strong": [
+      "name"
+    ],
+    "matches": [
+      {
+        "class": "name",
+        "entity_type": "IN_NAME",
+        "category": "personal",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 5,
+        "end": 16,
+        "text": "રાહુલ શર્મા",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "રાહુલ શર્મા",
+        "placeholder": "<PERSON_NAME>"
+      }
+    ],
+    "redacted": "નામ: <PERSON_NAME>"
+  },
+  {
+    "text": "ନାମ: ରାହୁଲ ଶର୍ମା",
+    "classes": [
+      "name"
+    ],
+    "strong": [
+      "name"
+    ],
+    "matches": [
+      {
+        "class": "name",
+        "entity_type": "IN_NAME",
+        "category": "personal",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 5,
+        "end": 16,
+        "text": "ରାହୁଲ ଶର୍ମା",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "ରାହୁଲ ଶର୍ମା",
+        "placeholder": "<PERSON_NAME>"
+      }
+    ],
+    "redacted": "ନାମ: <PERSON_NAME>"
+  },
+  {
+    "text": "పేరు: రాహుల్ శర్మ",
+    "classes": [
+      "name"
+    ],
+    "strong": [
+      "name"
+    ],
+    "matches": [
+      {
+        "class": "name",
+        "entity_type": "IN_NAME",
+        "category": "personal",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 6,
+        "end": 17,
+        "text": "రాహుల్ శర్మ",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "రాహుల్ శర్మ",
+        "placeholder": "<PERSON_NAME>"
+      }
+    ],
+    "redacted": "పేరు: <PERSON_NAME>"
+  },
+  {
+    "text": "ಹೆಸರು: ರಾಹುಲ್ ಶರ್ಮಾ",
+    "classes": [
+      "name"
+    ],
+    "strong": [
+      "name"
+    ],
+    "matches": [
+      {
+        "class": "name",
+        "entity_type": "IN_NAME",
+        "category": "personal",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 7,
+        "end": 19,
+        "text": "ರಾಹುಲ್ ಶರ್ಮಾ",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "ರಾಹುಲ್ ಶರ್ಮಾ",
+        "placeholder": "<PERSON_NAME>"
+      }
+    ],
+    "redacted": "ಹೆಸರು: <PERSON_NAME>"
+  },
+  {
+    "text": "Address: 12 M.G. Road, Pune.",
+    "classes": [
+      "address"
+    ],
+    "strong": [
+      "address"
+    ],
+    "matches": [
+      {
+        "class": "address",
+        "entity_type": "IN_ADDRESS",
+        "category": "personal",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 9,
+        "end": 27,
+        "text": "12 M.G. Road, Pune",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "12 m.g. road, pune",
+        "placeholder": "<ADDRESS>"
+      }
+    ],
+    "redacted": "Address: <ADDRESS>."
+  },
+  {
+    "text": "IBAN DE89 3704 0044 0532 0130 00",
+    "classes": [
+      "iban"
+    ],
+    "strong": [
+      "iban"
+    ],
+    "matches": [
+      {
+        "class": "iban",
+        "entity_type": "IBAN_CODE",
+        "category": "financial",
+        "region": "GLOBAL",
+        "countries": [
+          "AD",
+          "AE",
+          "AL",
+          "AT",
+          "AZ",
+          "BA",
+          "BE",
+          "BG",
+          "BH",
+          "BR",
+          "BY",
+          "CH",
+          "CR",
+          "CY",
+          "CZ",
+          "DE",
+          "DJ",
+          "DK",
+          "DO",
+          "EE",
+          "EG",
+          "ES",
+          "FI",
+          "FK",
+          "FO",
+          "FR",
+          "GB",
+          "GE",
+          "GI",
+          "GL",
+          "GR",
+          "GT",
+          "HR",
+          "HU",
+          "IE",
+          "IL",
+          "IQ",
+          "IS",
+          "IT",
+          "JO",
+          "KW",
+          "KZ",
+          "LB",
+          "LC",
+          "LI",
+          "LT",
+          "LU",
+          "LV",
+          "LY",
+          "MC",
+          "MD",
+          "ME",
+          "MK",
+          "MR",
+          "MT",
+          "MU",
+          "NI",
+          "NL",
+          "NO",
+          "OM",
+          "PK",
+          "PL",
+          "PS",
+          "PT",
+          "QA",
+          "RO",
+          "RS",
+          "SA",
+          "SC",
+          "SD",
+          "SE",
+          "SI",
+          "SK",
+          "SM",
+          "SO",
+          "ST",
+          "SV",
+          "TL",
+          "TN",
+          "TR",
+          "UA",
+          "VA",
+          "VG",
+          "XK",
+          "YE"
+        ],
+        "start": 5,
+        "end": 32,
+        "text": "DE89 3704 0044 0532 0130 00",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "DE89370400440532013000",
+        "placeholder": "<IBAN>"
+      }
+    ],
+    "redacted": "IBAN <IBAN>"
+  },
+  {
+    "text": "IBAN GB82 WEST 1234 5698 7654 32",
+    "classes": [
+      "iban"
+    ],
+    "strong": [
+      "iban"
+    ],
+    "matches": [
+      {
+        "class": "iban",
+        "entity_type": "IBAN_CODE",
+        "category": "financial",
+        "region": "GLOBAL",
+        "countries": [
+          "AD",
+          "AE",
+          "AL",
+          "AT",
+          "AZ",
+          "BA",
+          "BE",
+          "BG",
+          "BH",
+          "BR",
+          "BY",
+          "CH",
+          "CR",
+          "CY",
+          "CZ",
+          "DE",
+          "DJ",
+          "DK",
+          "DO",
+          "EE",
+          "EG",
+          "ES",
+          "FI",
+          "FK",
+          "FO",
+          "FR",
+          "GB",
+          "GE",
+          "GI",
+          "GL",
+          "GR",
+          "GT",
+          "HR",
+          "HU",
+          "IE",
+          "IL",
+          "IQ",
+          "IS",
+          "IT",
+          "JO",
+          "KW",
+          "KZ",
+          "LB",
+          "LC",
+          "LI",
+          "LT",
+          "LU",
+          "LV",
+          "LY",
+          "MC",
+          "MD",
+          "ME",
+          "MK",
+          "MR",
+          "MT",
+          "MU",
+          "NI",
+          "NL",
+          "NO",
+          "OM",
+          "PK",
+          "PL",
+          "PS",
+          "PT",
+          "QA",
+          "RO",
+          "RS",
+          "SA",
+          "SC",
+          "SD",
+          "SE",
+          "SI",
+          "SK",
+          "SM",
+          "SO",
+          "ST",
+          "SV",
+          "TL",
+          "TN",
+          "TR",
+          "UA",
+          "VA",
+          "VG",
+          "XK",
+          "YE"
+        ],
+        "start": 5,
+        "end": 32,
+        "text": "GB82 WEST 1234 5698 7654 32",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "GB82WEST12345698765432",
+        "placeholder": "<IBAN>"
+      }
+    ],
+    "redacted": "IBAN <IBAN>"
+  },
+  {
+    "text": "IBAN FR76 3000 6000 0112 3456 7890 189",
+    "classes": [
+      "iban"
+    ],
+    "strong": [
+      "iban"
+    ],
+    "matches": [
+      {
+        "class": "iban",
+        "entity_type": "IBAN_CODE",
+        "category": "financial",
+        "region": "GLOBAL",
+        "countries": [
+          "AD",
+          "AE",
+          "AL",
+          "AT",
+          "AZ",
+          "BA",
+          "BE",
+          "BG",
+          "BH",
+          "BR",
+          "BY",
+          "CH",
+          "CR",
+          "CY",
+          "CZ",
+          "DE",
+          "DJ",
+          "DK",
+          "DO",
+          "EE",
+          "EG",
+          "ES",
+          "FI",
+          "FK",
+          "FO",
+          "FR",
+          "GB",
+          "GE",
+          "GI",
+          "GL",
+          "GR",
+          "GT",
+          "HR",
+          "HU",
+          "IE",
+          "IL",
+          "IQ",
+          "IS",
+          "IT",
+          "JO",
+          "KW",
+          "KZ",
+          "LB",
+          "LC",
+          "LI",
+          "LT",
+          "LU",
+          "LV",
+          "LY",
+          "MC",
+          "MD",
+          "ME",
+          "MK",
+          "MR",
+          "MT",
+          "MU",
+          "NI",
+          "NL",
+          "NO",
+          "OM",
+          "PK",
+          "PL",
+          "PS",
+          "PT",
+          "QA",
+          "RO",
+          "RS",
+          "SA",
+          "SC",
+          "SD",
+          "SE",
+          "SI",
+          "SK",
+          "SM",
+          "SO",
+          "ST",
+          "SV",
+          "TL",
+          "TN",
+          "TR",
+          "UA",
+          "VA",
+          "VG",
+          "XK",
+          "YE"
+        ],
+        "start": 5,
+        "end": 38,
+        "text": "FR76 3000 6000 0112 3456 7890 189",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "FR7630006000011234567890189",
+        "placeholder": "<IBAN>"
+      }
+    ],
+    "redacted": "IBAN <IBAN>"
+  },
+  {
+    "text": "IBAN DE89 3704 0044 0532 0130 01",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "IBAN DE89 3704 0044 0532 0130 01",
+    "options": {
+      "classes": [
+        "iban"
+      ]
+    }
+  },
+  {
+    "text": "+44 20 7946 0958",
+    "classes": [
+      "phone"
+    ],
+    "strong": [
+      "phone"
+    ],
+    "matches": [
+      {
+        "class": "phone",
+        "entity_type": "PHONE_NUMBER",
+        "category": "contact",
+        "region": "GLOBAL",
+        "countries": [],
+        "start": 0,
+        "end": 16,
+        "text": "+44 20 7946 0958",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "442079460958",
+        "placeholder": "<PHONE_NUMBER>"
+      }
+    ],
+    "redacted": "<PHONE_NUMBER>"
+  },
+  {
+    "text": "phone +44 20 7946 0958",
+    "classes": [
+      "phone"
+    ],
+    "strong": [
+      "phone"
+    ],
+    "matches": [
+      {
+        "class": "phone",
+        "entity_type": "PHONE_NUMBER",
+        "category": "contact",
+        "region": "GLOBAL",
+        "countries": [],
+        "start": 6,
+        "end": 22,
+        "text": "+44 20 7946 0958",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "442079460958",
+        "placeholder": "<PHONE_NUMBER>"
+      }
+    ],
+    "redacted": "phone <PHONE_NUMBER>"
+  },
+  {
+    "text": "+44 20",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "+44 20",
+    "options": {
+      "classes": [
+        "phone"
+      ]
+    }
+  },
+  {
+    "text": "GSTIN 29AABCU9603R1ZJ",
+    "classes": [
+      "gstin"
+    ],
+    "strong": [
+      "gstin"
+    ],
+    "matches": [
+      {
+        "class": "gstin",
+        "entity_type": "IN_GSTIN",
+        "category": "tax_business",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 6,
+        "end": 21,
+        "text": "29AABCU9603R1ZJ",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "29AABCU9603R1ZJ",
+        "placeholder": "<GSTIN>"
+      }
+    ],
+    "redacted": "GSTIN <GSTIN>",
+    "options": {
+      "regions": [
+        "IN"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "ABHA address 12345678901234@sbx",
+    "classes": [
+      "abha_address"
+    ],
+    "strong": [
+      "abha_address"
+    ],
+    "matches": [
+      {
+        "class": "abha_address",
+        "entity_type": "IN_ABHA_ADDRESS",
+        "category": "healthcare",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 13,
+        "end": 31,
+        "text": "12345678901234@sbx",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "12345678901234@sbx",
+        "placeholder": "<ABHA_ADDRESS>"
+      }
+    ],
+    "redacted": "ABHA address <ABHA_ADDRESS>",
+    "options": {
+      "regions": [
+        "IN"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "Landline +91 80 2345 6789",
+    "classes": [
+      "landline"
+    ],
+    "strong": [
+      "landline"
+    ],
+    "matches": [
+      {
+        "class": "landline",
+        "entity_type": "IN_LANDLINE",
+        "category": "contact",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 9,
+        "end": 25,
+        "text": "+91 80 2345 6789",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "8023456789",
+        "placeholder": "<LANDLINE>"
+      }
+    ],
+    "redacted": "Landline <LANDLINE>",
+    "options": {
+      "regions": [
+        "IN"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "Driving Licence MH-14-2011-0012345",
+    "classes": [
+      "driving_licence"
+    ],
+    "strong": [
+      "driving_licence"
+    ],
+    "matches": [
+      {
+        "class": "driving_licence",
+        "entity_type": "IN_DRIVING_LICENCE",
+        "category": "identity",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 16,
+        "end": 34,
+        "text": "MH-14-2011-0012345",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "MH1420110012345",
+        "placeholder": "<DRIVING_LICENCE>"
+      }
+    ],
+    "redacted": "Driving Licence <DRIVING_LICENCE>",
+    "options": {
+      "regions": [
+        "IN"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "CIN L12345MH2020PLC000001",
+    "classes": [
+      "cin"
+    ],
+    "strong": [
+      "cin"
+    ],
+    "matches": [
+      {
+        "class": "cin",
+        "entity_type": "IN_CIN",
+        "category": "tax_business",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 4,
+        "end": 25,
+        "text": "L12345MH2020PLC000001",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "L12345MH2020PLC000001",
+        "placeholder": "<CIN>"
+      }
+    ],
+    "redacted": "CIN <CIN>",
+    "options": {
+      "regions": [
+        "IN"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "DIN 07654321",
+    "classes": [
+      "din"
+    ],
+    "strong": [
+      "din"
+    ],
+    "matches": [
+      {
+        "class": "din",
+        "entity_type": "IN_DIN",
+        "category": "tax_business",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 4,
+        "end": 12,
+        "text": "07654321",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "07654321",
+        "placeholder": "<DIN>"
+      }
+    ],
+    "redacted": "DIN <DIN>",
+    "options": {
+      "regions": [
+        "IN"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "UTR RATN00001234567890",
+    "classes": [
+      "utr"
+    ],
+    "strong": [
+      "utr"
+    ],
+    "matches": [
+      {
+        "class": "utr",
+        "entity_type": "IN_UTR",
+        "category": "financial",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 4,
+        "end": 22,
+        "text": "RATN00001234567890",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "RATN00001234567890",
+        "placeholder": "<UTR>"
+      }
+    ],
+    "redacted": "UTR <UTR>",
+    "options": {
+      "regions": [
+        "IN"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "SSN 123-45-6789",
+    "classes": [
+      "ssn"
+    ],
+    "strong": [
+      "ssn"
+    ],
+    "matches": [
+      {
+        "class": "ssn",
+        "entity_type": "US_SSN",
+        "category": "identity",
+        "region": "US",
+        "countries": [
+          "US"
+        ],
+        "start": 4,
+        "end": 15,
+        "text": "123-45-6789",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "123456789",
+        "placeholder": "<US_SSN>"
+      }
+    ],
+    "redacted": "SSN <US_SSN>",
+    "options": {
+      "countries": [
+        "US"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "SSN 123 45 6789",
+    "classes": [
+      "ssn"
+    ],
+    "strong": [
+      "ssn"
+    ],
+    "matches": [
+      {
+        "class": "ssn",
+        "entity_type": "US_SSN",
+        "category": "identity",
+        "region": "US",
+        "countries": [
+          "US"
+        ],
+        "start": 4,
+        "end": 15,
+        "text": "123 45 6789",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "123456789",
+        "placeholder": "<US_SSN>"
+      }
+    ],
+    "redacted": "SSN <US_SSN>",
+    "options": {
+      "countries": [
+        "US"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "SSN 123456789",
+    "classes": [
+      "ssn"
+    ],
+    "strong": [
+      "ssn"
+    ],
+    "matches": [
+      {
+        "class": "ssn",
+        "entity_type": "US_SSN",
+        "category": "identity",
+        "region": "US",
+        "countries": [
+          "US"
+        ],
+        "start": 4,
+        "end": 13,
+        "text": "123456789",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "123456789",
+        "placeholder": "<US_SSN>"
+      }
+    ],
+    "redacted": "SSN <US_SSN>",
+    "options": {
+      "countries": [
+        "US"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "SSN 666-12-3456",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "SSN 666-12-3456",
+    "options": {
+      "countries": [
+        "US"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "SSN 123-00-6789",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "SSN 123-00-6789",
+    "options": {
+      "countries": [
+        "US"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "ITIN 912-70-1234",
+    "classes": [
+      "itin"
+    ],
+    "strong": [
+      "itin"
+    ],
+    "matches": [
+      {
+        "class": "itin",
+        "entity_type": "US_ITIN",
+        "category": "tax_business",
+        "region": "US",
+        "countries": [
+          "US"
+        ],
+        "start": 5,
+        "end": 16,
+        "text": "912-70-1234",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "912701234",
+        "placeholder": "<US_ITIN>"
+      }
+    ],
+    "redacted": "ITIN <US_ITIN>",
+    "options": {
+      "countries": [
+        "US"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "ITIN 912-45-1234",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "ITIN 912-45-1234",
+    "options": {
+      "countries": [
+        "US"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "ITIN 900-70-1234",
+    "classes": [
+      "itin"
+    ],
+    "strong": [
+      "itin"
+    ],
+    "matches": [
+      {
+        "class": "itin",
+        "entity_type": "US_ITIN",
+        "category": "tax_business",
+        "region": "US",
+        "countries": [
+          "US"
+        ],
+        "start": 5,
+        "end": 16,
+        "text": "900-70-1234",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "900701234",
+        "placeholder": "<US_ITIN>"
+      }
+    ],
+    "redacted": "ITIN <US_ITIN>",
+    "options": {
+      "countries": [
+        "US"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "EIN 12-3456789",
+    "classes": [
+      "ein"
+    ],
+    "strong": [
+      "ein"
+    ],
+    "matches": [
+      {
+        "class": "ein",
+        "entity_type": "US_EIN",
+        "category": "tax_business",
+        "region": "US",
+        "countries": [
+          "US"
+        ],
+        "start": 4,
+        "end": 14,
+        "text": "12-3456789",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "123456789",
+        "placeholder": "<US_EIN>"
+      }
+    ],
+    "redacted": "EIN <US_EIN>",
+    "options": {
+      "countries": [
+        "US"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "EIN 07-3456789",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "EIN 07-3456789",
+    "options": {
+      "countries": [
+        "US"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "EIN 98-7654321",
+    "classes": [
+      "ein"
+    ],
+    "strong": [
+      "ein"
+    ],
+    "matches": [
+      {
+        "class": "ein",
+        "entity_type": "US_EIN",
+        "category": "tax_business",
+        "region": "US",
+        "countries": [
+          "US"
+        ],
+        "start": 4,
+        "end": 14,
+        "text": "98-7654321",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "987654321",
+        "placeholder": "<US_EIN>"
+      }
+    ],
+    "redacted": "EIN <US_EIN>",
+    "options": {
+      "countries": [
+        "US"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "US passport 123456789",
+    "classes": [
+      "us_passport"
+    ],
+    "strong": [
+      "us_passport"
+    ],
+    "matches": [
+      {
+        "class": "us_passport",
+        "entity_type": "US_PASSPORT",
+        "category": "identity",
+        "region": "US",
+        "countries": [
+          "US"
+        ],
+        "start": 12,
+        "end": 21,
+        "text": "123456789",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "123456789",
+        "placeholder": "<US_PASSPORT>"
+      }
+    ],
+    "redacted": "US passport <US_PASSPORT>",
+    "options": {
+      "countries": [
+        "US"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "US passport C12345678",
+    "classes": [
+      "us_passport"
+    ],
+    "strong": [
+      "us_passport"
+    ],
+    "matches": [
+      {
+        "class": "us_passport",
+        "entity_type": "US_PASSPORT",
+        "category": "identity",
+        "region": "US",
+        "countries": [
+          "US"
+        ],
+        "start": 12,
+        "end": 21,
+        "text": "C12345678",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "C12345678",
+        "placeholder": "<US_PASSPORT>"
+      }
+    ],
+    "redacted": "US passport <US_PASSPORT>",
+    "options": {
+      "countries": [
+        "US"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "passport 12345678",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "passport 12345678",
+    "options": {
+      "classes": [
+        "us_passport"
+      ]
+    }
+  },
+  {
+    "text": "driver license CA1234567",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "driver license CA1234567",
+    "options": {
+      "countries": [
+        "US"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "driver license A1234567",
+    "classes": [
+      "us_drivers_license"
+    ],
+    "strong": [
+      "us_drivers_license"
+    ],
+    "matches": [
+      {
+        "class": "us_drivers_license",
+        "entity_type": "US_DRIVERS_LICENSE",
+        "category": "identity",
+        "region": "US",
+        "countries": [
+          "US"
+        ],
+        "start": 15,
+        "end": 23,
+        "text": "A1234567",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "A1234567",
+        "placeholder": "<US_DRIVERS_LICENSE>"
+      }
+    ],
+    "redacted": "driver license <US_DRIVERS_LICENSE>",
+    "options": {
+      "countries": [
+        "US"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "driver license 12345678",
+    "classes": [
+      "us_drivers_license"
+    ],
+    "strong": [
+      "us_drivers_license"
+    ],
+    "matches": [
+      {
+        "class": "us_drivers_license",
+        "entity_type": "US_DRIVERS_LICENSE",
+        "category": "identity",
+        "region": "US",
+        "countries": [
+          "US"
+        ],
+        "start": 15,
+        "end": 23,
+        "text": "12345678",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "12345678",
+        "placeholder": "<US_DRIVERS_LICENSE>"
+      }
+    ],
+    "redacted": "driver license <US_DRIVERS_LICENSE>",
+    "options": {
+      "countries": [
+        "US"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "driver license Z123456",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "driver license Z123456",
+    "options": {
+      "countries": [
+        "US"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "routing 021000021",
+    "classes": [
+      "us_routing_number"
+    ],
+    "strong": [
+      "us_routing_number"
+    ],
+    "matches": [
+      {
+        "class": "us_routing_number",
+        "entity_type": "US_ROUTING_NUMBER",
+        "category": "financial",
+        "region": "US",
+        "countries": [
+          "US"
+        ],
+        "start": 8,
+        "end": 17,
+        "text": "021000021",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "021000021",
+        "placeholder": "<US_ROUTING_NUMBER>"
+      }
+    ],
+    "redacted": "routing <US_ROUTING_NUMBER>",
+    "options": {
+      "countries": [
+        "US"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "routing 021000022",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "routing 021000022",
+    "options": {
+      "countries": [
+        "US"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "routing 211370545",
+    "classes": [
+      "us_routing_number"
+    ],
+    "strong": [
+      "us_routing_number"
+    ],
+    "matches": [
+      {
+        "class": "us_routing_number",
+        "entity_type": "US_ROUTING_NUMBER",
+        "category": "financial",
+        "region": "US",
+        "countries": [
+          "US"
+        ],
+        "start": 8,
+        "end": 17,
+        "text": "211370545",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "211370545",
+        "placeholder": "<US_ROUTING_NUMBER>"
+      }
+    ],
+    "redacted": "routing <US_ROUTING_NUMBER>",
+    "options": {
+      "countries": [
+        "US"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "bank account 1234567890",
+    "classes": [
+      "us_bank_account"
+    ],
+    "strong": [
+      "us_bank_account"
+    ],
+    "matches": [
+      {
+        "class": "us_bank_account",
+        "entity_type": "US_BANK_ACCOUNT",
+        "category": "financial",
+        "region": "US",
+        "countries": [
+          "US"
+        ],
+        "start": 13,
+        "end": 23,
+        "text": "1234567890",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "1234567890",
+        "placeholder": "<US_BANK_ACCOUNT>"
+      }
+    ],
+    "redacted": "bank account <US_BANK_ACCOUNT>",
+    "options": {
+      "countries": [
+        "US"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "bank account 12345678",
+    "classes": [
+      "us_bank_account"
+    ],
+    "strong": [
+      "us_bank_account"
+    ],
+    "matches": [
+      {
+        "class": "us_bank_account",
+        "entity_type": "US_BANK_ACCOUNT",
+        "category": "financial",
+        "region": "US",
+        "countries": [
+          "US"
+        ],
+        "start": 13,
+        "end": 21,
+        "text": "12345678",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "12345678",
+        "placeholder": "<US_BANK_ACCOUNT>"
+      }
+    ],
+    "redacted": "bank account <US_BANK_ACCOUNT>",
+    "options": {
+      "countries": [
+        "US"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "order 1234567890",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "order 1234567890",
+    "options": {
+      "countries": [
+        "US"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "call +1 (415) 555-2671",
+    "classes": [
+      "us_phone"
+    ],
+    "strong": [
+      "us_phone"
+    ],
+    "matches": [
+      {
+        "class": "us_phone",
+        "entity_type": "US_PHONE",
+        "category": "contact",
+        "region": "US",
+        "countries": [
+          "US"
+        ],
+        "start": 5,
+        "end": 22,
+        "text": "+1 (415) 555-2671",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "4155552671",
+        "placeholder": "<US_PHONE>"
+      }
+    ],
+    "redacted": "call <US_PHONE>",
+    "options": {
+      "countries": [
+        "US"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "call +1 415 555 2671",
+    "classes": [
+      "us_phone"
+    ],
+    "strong": [
+      "us_phone"
+    ],
+    "matches": [
+      {
+        "class": "us_phone",
+        "entity_type": "US_PHONE",
+        "category": "contact",
+        "region": "US",
+        "countries": [
+          "US"
+        ],
+        "start": 5,
+        "end": 20,
+        "text": "+1 415 555 2671",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "4155552671",
+        "placeholder": "<US_PHONE>"
+      }
+    ],
+    "redacted": "call <US_PHONE>",
+    "options": {
+      "countries": [
+        "US"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "call 4155552671",
+    "classes": [
+      "us_phone"
+    ],
+    "strong": [
+      "us_phone"
+    ],
+    "matches": [
+      {
+        "class": "us_phone",
+        "entity_type": "US_PHONE",
+        "category": "contact",
+        "region": "US",
+        "countries": [
+          "US"
+        ],
+        "start": 5,
+        "end": 15,
+        "text": "4155552671",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "4155552671",
+        "placeholder": "<US_PHONE>"
+      }
+    ],
+    "redacted": "call <US_PHONE>",
+    "options": {
+      "countries": [
+        "US"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "call +1 (015) 555-2671",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "call +1 (015) 555-2671",
+    "options": {
+      "countries": [
+        "US"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "order 4155552671",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "order 4155552671",
+    "options": {
+      "countries": [
+        "US"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "NRIC S6859080I",
+    "classes": [
+      "nric"
+    ],
+    "strong": [
+      "nric"
+    ],
+    "matches": [
+      {
+        "class": "nric",
+        "entity_type": "SG_NRIC",
+        "category": "identity",
+        "region": "SG",
+        "countries": [
+          "SG"
+        ],
+        "start": 5,
+        "end": 14,
+        "text": "S6859080I",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "S6859080I",
+        "placeholder": "<SG_NRIC>"
+      }
+    ],
+    "redacted": "NRIC <SG_NRIC>",
+    "options": {
+      "countries": [
+        "SG"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "NRIC T1680536F",
+    "classes": [
+      "nric"
+    ],
+    "strong": [
+      "nric"
+    ],
+    "matches": [
+      {
+        "class": "nric",
+        "entity_type": "SG_NRIC",
+        "category": "identity",
+        "region": "SG",
+        "countries": [
+          "SG"
+        ],
+        "start": 5,
+        "end": 14,
+        "text": "T1680536F",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "T1680536F",
+        "placeholder": "<SG_NRIC>"
+      }
+    ],
+    "redacted": "NRIC <SG_NRIC>",
+    "options": {
+      "countries": [
+        "SG"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "NRIC S6859080J",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "NRIC S6859080J",
+    "options": {
+      "countries": [
+        "SG"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "FIN F5221211K",
+    "classes": [
+      "fin"
+    ],
+    "strong": [
+      "fin"
+    ],
+    "matches": [
+      {
+        "class": "fin",
+        "entity_type": "SG_FIN",
+        "category": "identity",
+        "region": "SG",
+        "countries": [
+          "SG"
+        ],
+        "start": 4,
+        "end": 13,
+        "text": "F5221211K",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "F5221211K",
+        "placeholder": "<SG_FIN>"
+      }
+    ],
+    "redacted": "FIN <SG_FIN>",
+    "options": {
+      "countries": [
+        "SG"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "FIN M9612050P",
+    "classes": [
+      "fin"
+    ],
+    "strong": [
+      "fin"
+    ],
+    "matches": [
+      {
+        "class": "fin",
+        "entity_type": "SG_FIN",
+        "category": "identity",
+        "region": "SG",
+        "countries": [
+          "SG"
+        ],
+        "start": 4,
+        "end": 13,
+        "text": "M9612050P",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "M9612050P",
+        "placeholder": "<SG_FIN>"
+      }
+    ],
+    "redacted": "FIN <SG_FIN>",
+    "options": {
+      "countries": [
+        "SG"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "FIN F5221211X",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "FIN F5221211X",
+    "options": {
+      "countries": [
+        "SG"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "UEN 00192200M",
+    "classes": [
+      "uen"
+    ],
+    "strong": [
+      "uen"
+    ],
+    "matches": [
+      {
+        "class": "uen",
+        "entity_type": "SG_UEN",
+        "category": "tax_business",
+        "region": "SG",
+        "countries": [
+          "SG"
+        ],
+        "start": 4,
+        "end": 13,
+        "text": "00192200M",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "00192200M",
+        "placeholder": "<SG_UEN>"
+      }
+    ],
+    "redacted": "UEN <SG_UEN>",
+    "options": {
+      "countries": [
+        "SG"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "UEN 197401143C",
+    "classes": [
+      "uen"
+    ],
+    "strong": [
+      "uen"
+    ],
+    "matches": [
+      {
+        "class": "uen",
+        "entity_type": "SG_UEN",
+        "category": "tax_business",
+        "region": "SG",
+        "countries": [
+          "SG"
+        ],
+        "start": 4,
+        "end": 14,
+        "text": "197401143C",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "197401143C",
+        "placeholder": "<SG_UEN>"
+      }
+    ],
+    "redacted": "UEN <SG_UEN>",
+    "options": {
+      "countries": [
+        "SG"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "UEN S16FC0121D",
+    "classes": [
+      "uen"
+    ],
+    "strong": [
+      "uen"
+    ],
+    "matches": [
+      {
+        "class": "uen",
+        "entity_type": "SG_UEN",
+        "category": "tax_business",
+        "region": "SG",
+        "countries": [
+          "SG"
+        ],
+        "start": 4,
+        "end": 14,
+        "text": "S16FC0121D",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "S16FC0121D",
+        "placeholder": "<SG_UEN>"
+      }
+    ],
+    "redacted": "UEN <SG_UEN>",
+    "options": {
+      "countries": [
+        "SG"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "UEN T01FC6132D",
+    "classes": [
+      "uen"
+    ],
+    "strong": [
+      "uen"
+    ],
+    "matches": [
+      {
+        "class": "uen",
+        "entity_type": "SG_UEN",
+        "category": "tax_business",
+        "region": "SG",
+        "countries": [
+          "SG"
+        ],
+        "start": 4,
+        "end": 14,
+        "text": "T01FC6132D",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "T01FC6132D",
+        "placeholder": "<SG_UEN>"
+      }
+    ],
+    "redacted": "UEN <SG_UEN>",
+    "options": {
+      "countries": [
+        "SG"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "UEN 00192200N",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "UEN 00192200N",
+    "options": {
+      "countries": [
+        "SG"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "call +65 8123 4567",
+    "classes": [
+      "sg_phone"
+    ],
+    "strong": [
+      "sg_phone"
+    ],
+    "matches": [
+      {
+        "class": "sg_phone",
+        "entity_type": "SG_PHONE",
+        "category": "contact",
+        "region": "SG",
+        "countries": [
+          "SG"
+        ],
+        "start": 5,
+        "end": 18,
+        "text": "+65 8123 4567",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "81234567",
+        "placeholder": "<SG_PHONE>"
+      }
+    ],
+    "redacted": "call <SG_PHONE>",
+    "options": {
+      "countries": [
+        "SG"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "call 8123 4567",
+    "classes": [
+      "sg_phone"
+    ],
+    "strong": [
+      "sg_phone"
+    ],
+    "matches": [
+      {
+        "class": "sg_phone",
+        "entity_type": "SG_PHONE",
+        "category": "contact",
+        "region": "SG",
+        "countries": [
+          "SG"
+        ],
+        "start": 5,
+        "end": 14,
+        "text": "8123 4567",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "81234567",
+        "placeholder": "<SG_PHONE>"
+      }
+    ],
+    "redacted": "call <SG_PHONE>",
+    "options": {
+      "countries": [
+        "SG"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "8123 4567",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "8123 4567",
+    "options": {
+      "classes": [
+        "sg_phone"
+      ]
+    }
+  },
+  {
+    "text": "order 81234567",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "order 81234567",
+    "options": {
+      "countries": [
+        "SG"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "SG passport E1234567A",
+    "classes": [
+      "sg_passport"
+    ],
+    "strong": [
+      "sg_passport"
+    ],
+    "matches": [
+      {
+        "class": "sg_passport",
+        "entity_type": "SG_PASSPORT",
+        "category": "identity",
+        "region": "SG",
+        "countries": [
+          "SG"
+        ],
+        "start": 12,
+        "end": 21,
+        "text": "E1234567A",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "E1234567A",
+        "placeholder": "<SG_PASSPORT>"
+      }
+    ],
+    "redacted": "SG passport <SG_PASSPORT>",
+    "options": {
+      "countries": [
+        "SG"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "SG passport K1234567A",
+    "classes": [
+      "sg_passport"
+    ],
+    "strong": [
+      "sg_passport"
+    ],
+    "matches": [
+      {
+        "class": "sg_passport",
+        "entity_type": "SG_PASSPORT",
+        "category": "identity",
+        "region": "SG",
+        "countries": [
+          "SG"
+        ],
+        "start": 12,
+        "end": 21,
+        "text": "K1234567A",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "K1234567A",
+        "placeholder": "<SG_PASSPORT>"
+      }
+    ],
+    "redacted": "SG passport <SG_PASSPORT>",
+    "options": {
+      "countries": [
+        "SG"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "E1234567A",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "E1234567A",
+    "options": {
+      "classes": [
+        "sg_passport"
+      ]
+    }
+  },
+  {
+    "text": "bank account 123456789",
+    "classes": [
+      "sg_bank_account"
+    ],
+    "strong": [
+      "sg_bank_account"
+    ],
+    "matches": [
+      {
+        "class": "sg_bank_account",
+        "entity_type": "SG_BANK_ACCOUNT",
+        "category": "financial",
+        "region": "SG",
+        "countries": [
+          "SG"
+        ],
+        "start": 13,
+        "end": 22,
+        "text": "123456789",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "123456789",
+        "placeholder": "<SG_BANK_ACCOUNT>"
+      }
+    ],
+    "redacted": "bank account <SG_BANK_ACCOUNT>",
+    "options": {
+      "countries": [
+        "SG"
+      ],
+      "include_global": false,
+      "classes": [
+        "sg_bank_account"
+      ]
+    }
+  },
+  {
+    "text": "bank account 123456789012",
+    "classes": [
+      "sg_bank_account"
+    ],
+    "strong": [
+      "sg_bank_account"
+    ],
+    "matches": [
+      {
+        "class": "sg_bank_account",
+        "entity_type": "SG_BANK_ACCOUNT",
+        "category": "financial",
+        "region": "SG",
+        "countries": [
+          "SG"
+        ],
+        "start": 13,
+        "end": 25,
+        "text": "123456789012",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "123456789012",
+        "placeholder": "<SG_BANK_ACCOUNT>"
+      }
+    ],
+    "redacted": "bank account <SG_BANK_ACCOUNT>",
+    "options": {
+      "countries": [
+        "SG"
+      ],
+      "include_global": false,
+      "classes": [
+        "sg_bank_account"
+      ]
+    }
+  },
+  {
+    "text": "bank account 12345678",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "bank account 12345678",
+    "options": {
+      "countries": [
+        "SG"
+      ],
+      "include_global": false,
+      "classes": [
+        "sg_bank_account"
+      ]
+    }
+  },
+  {
+    "text": "Steuer-ID 86095742719",
+    "classes": [
+      "steuer_id"
+    ],
+    "strong": [
+      "steuer_id"
+    ],
+    "matches": [
+      {
+        "class": "steuer_id",
+        "entity_type": "DE_STEUER_ID",
+        "category": "tax_business",
+        "region": "EU",
+        "countries": [
+          "DE"
+        ],
+        "start": 10,
+        "end": 21,
+        "text": "86095742719",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "86095742719",
+        "placeholder": "<DE_STEUER_ID>"
+      }
+    ],
+    "redacted": "Steuer-ID <DE_STEUER_ID>",
+    "options": {
+      "countries": [
+        "DE"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "Steuer-ID 86 095 742 719",
+    "classes": [
+      "steuer_id"
+    ],
+    "strong": [
+      "steuer_id"
+    ],
+    "matches": [
+      {
+        "class": "steuer_id",
+        "entity_type": "DE_STEUER_ID",
+        "category": "tax_business",
+        "region": "EU",
+        "countries": [
+          "DE"
+        ],
+        "start": 10,
+        "end": 24,
+        "text": "86 095 742 719",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "86095742719",
+        "placeholder": "<DE_STEUER_ID>"
+      }
+    ],
+    "redacted": "Steuer-ID <DE_STEUER_ID>",
+    "options": {
+      "countries": [
+        "DE"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "Steuer-ID 02476291358",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "Steuer-ID 02476291358",
+    "options": {
+      "countries": [
+        "DE"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "Steuer-ID 86095742710",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "Steuer-ID 86095742710",
+    "options": {
+      "countries": [
+        "DE"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "NIR 121127713123250",
+    "classes": [
+      "nir"
+    ],
+    "strong": [
+      "nir"
+    ],
+    "matches": [
+      {
+        "class": "nir",
+        "entity_type": "FR_NIR",
+        "category": "identity",
+        "region": "EU",
+        "countries": [
+          "FR"
+        ],
+        "start": 4,
+        "end": 19,
+        "text": "121127713123250",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "121127713123250",
+        "placeholder": "<FR_NIR>"
+      }
+    ],
+    "redacted": "NIR <FR_NIR>",
+    "options": {
+      "countries": [
+        "FR"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "NIR 1211277131232 50",
+    "classes": [
+      "nir"
+    ],
+    "strong": [
+      "nir"
+    ],
+    "matches": [
+      {
+        "class": "nir",
+        "entity_type": "FR_NIR",
+        "category": "identity",
+        "region": "EU",
+        "countries": [
+          "FR"
+        ],
+        "start": 4,
+        "end": 20,
+        "text": "1211277131232 50",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "121127713123250",
+        "placeholder": "<FR_NIR>"
+      }
+    ],
+    "redacted": "NIR <FR_NIR>",
+    "options": {
+      "countries": [
+        "FR"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "NIR 278112B05000286",
+    "classes": [
+      "nir"
+    ],
+    "strong": [
+      "nir"
+    ],
+    "matches": [
+      {
+        "class": "nir",
+        "entity_type": "FR_NIR",
+        "category": "identity",
+        "region": "EU",
+        "countries": [
+          "FR"
+        ],
+        "start": 4,
+        "end": 19,
+        "text": "278112B05000286",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "278112B05000286",
+        "placeholder": "<FR_NIR>"
+      }
+    ],
+    "redacted": "NIR <FR_NIR>",
+    "options": {
+      "countries": [
+        "FR"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "NIR 121127713123251",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "NIR 121127713123251",
+    "options": {
+      "countries": [
+        "FR"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "Codice Fiscale RSSMRA85T10A562S",
+    "classes": [
+      "codice_fiscale"
+    ],
+    "strong": [
+      "codice_fiscale"
+    ],
+    "matches": [
+      {
+        "class": "codice_fiscale",
+        "entity_type": "IT_CODICE_FISCALE",
+        "category": "tax_business",
+        "region": "EU",
+        "countries": [
+          "IT"
+        ],
+        "start": 15,
+        "end": 31,
+        "text": "RSSMRA85T10A562S",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "RSSMRA85T10A562S",
+        "placeholder": "<IT_CODICE_FISCALE>"
+      }
+    ],
+    "redacted": "Codice Fiscale <IT_CODICE_FISCALE>",
+    "options": {
+      "countries": [
+        "IT"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "Codice Fiscale RSSMRA80A01H501U",
+    "classes": [
+      "codice_fiscale"
+    ],
+    "strong": [
+      "codice_fiscale"
+    ],
+    "matches": [
+      {
+        "class": "codice_fiscale",
+        "entity_type": "IT_CODICE_FISCALE",
+        "category": "tax_business",
+        "region": "EU",
+        "countries": [
+          "IT"
+        ],
+        "start": 15,
+        "end": 31,
+        "text": "RSSMRA80A01H501U",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "RSSMRA80A01H501U",
+        "placeholder": "<IT_CODICE_FISCALE>"
+      }
+    ],
+    "redacted": "Codice Fiscale <IT_CODICE_FISCALE>",
+    "options": {
+      "countries": [
+        "IT"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "Codice Fiscale RSSMRA85T10A562T",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "Codice Fiscale RSSMRA85T10A562T",
+    "options": {
+      "countries": [
+        "IT"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "DNI 12345678Z",
+    "classes": [
+      "dni"
+    ],
+    "strong": [
+      "dni"
+    ],
+    "matches": [
+      {
+        "class": "dni",
+        "entity_type": "ES_DNI",
+        "category": "identity",
+        "region": "EU",
+        "countries": [
+          "ES"
+        ],
+        "start": 4,
+        "end": 13,
+        "text": "12345678Z",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "12345678Z",
+        "placeholder": "<ES_DNI>"
+      }
+    ],
+    "redacted": "DNI <ES_DNI>",
+    "options": {
+      "countries": [
+        "ES"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "DNI 12345678A",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "DNI 12345678A",
+    "options": {
+      "countries": [
+        "ES"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "NIE X1234567L",
+    "classes": [
+      "nie"
+    ],
+    "strong": [
+      "nie"
+    ],
+    "matches": [
+      {
+        "class": "nie",
+        "entity_type": "ES_NIE",
+        "category": "identity",
+        "region": "EU",
+        "countries": [
+          "ES"
+        ],
+        "start": 4,
+        "end": 13,
+        "text": "X1234567L",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "X1234567L",
+        "placeholder": "<ES_NIE>"
+      }
+    ],
+    "redacted": "NIE <ES_NIE>",
+    "options": {
+      "countries": [
+        "ES"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "NIE Z1234567R",
+    "classes": [
+      "nie"
+    ],
+    "strong": [
+      "nie"
+    ],
+    "matches": [
+      {
+        "class": "nie",
+        "entity_type": "ES_NIE",
+        "category": "identity",
+        "region": "EU",
+        "countries": [
+          "ES"
+        ],
+        "start": 4,
+        "end": 13,
+        "text": "Z1234567R",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "Z1234567R",
+        "placeholder": "<ES_NIE>"
+      }
+    ],
+    "redacted": "NIE <ES_NIE>",
+    "options": {
+      "countries": [
+        "ES"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "NIE X1234567X",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "NIE X1234567X",
+    "options": {
+      "countries": [
+        "ES"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "BSN 123456782",
+    "classes": [
+      "bsn"
+    ],
+    "strong": [
+      "bsn"
+    ],
+    "matches": [
+      {
+        "class": "bsn",
+        "entity_type": "NL_BSN",
+        "category": "identity",
+        "region": "EU",
+        "countries": [
+          "NL"
+        ],
+        "start": 4,
+        "end": 13,
+        "text": "123456782",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "123456782",
+        "placeholder": "<NL_BSN>"
+      }
+    ],
+    "redacted": "BSN <NL_BSN>",
+    "options": {
+      "countries": [
+        "NL"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "BSN 111222333",
+    "classes": [
+      "bsn"
+    ],
+    "strong": [
+      "bsn"
+    ],
+    "matches": [
+      {
+        "class": "bsn",
+        "entity_type": "NL_BSN",
+        "category": "identity",
+        "region": "EU",
+        "countries": [
+          "NL"
+        ],
+        "start": 4,
+        "end": 13,
+        "text": "111222333",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "111222333",
+        "placeholder": "<NL_BSN>"
+      }
+    ],
+    "redacted": "BSN <NL_BSN>",
+    "options": {
+      "countries": [
+        "NL"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "BSN 123456789",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "BSN 123456789",
+    "options": {
+      "countries": [
+        "NL"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "PESEL 44051401359",
+    "classes": [
+      "pesel"
+    ],
+    "strong": [
+      "pesel"
+    ],
+    "matches": [
+      {
+        "class": "pesel",
+        "entity_type": "PL_PESEL",
+        "category": "identity",
+        "region": "EU",
+        "countries": [
+          "PL"
+        ],
+        "start": 6,
+        "end": 17,
+        "text": "44051401359",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "44051401359",
+        "placeholder": "<PL_PESEL>"
+      }
+    ],
+    "redacted": "PESEL <PL_PESEL>",
+    "options": {
+      "countries": [
+        "PL"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "PESEL 02070803628",
+    "classes": [
+      "pesel"
+    ],
+    "strong": [
+      "pesel"
+    ],
+    "matches": [
+      {
+        "class": "pesel",
+        "entity_type": "PL_PESEL",
+        "category": "identity",
+        "region": "EU",
+        "countries": [
+          "PL"
+        ],
+        "start": 6,
+        "end": 17,
+        "text": "02070803628",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "02070803628",
+        "placeholder": "<PL_PESEL>"
+      }
+    ],
+    "redacted": "PESEL <PL_PESEL>",
+    "options": {
+      "countries": [
+        "PL"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "PESEL 85051012345",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "PESEL 85051012345",
+    "options": {
+      "countries": [
+        "PL"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "HETU 131052-308T",
+    "classes": [
+      "hetu"
+    ],
+    "strong": [
+      "hetu"
+    ],
+    "matches": [
+      {
+        "class": "hetu",
+        "entity_type": "FI_HETU",
+        "category": "identity",
+        "region": "EU",
+        "countries": [
+          "FI"
+        ],
+        "start": 5,
+        "end": 16,
+        "text": "131052-308T",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "131052-308T",
+        "placeholder": "<FI_HETU>"
+      }
+    ],
+    "redacted": "HETU <FI_HETU>",
+    "options": {
+      "countries": [
+        "FI"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "HETU 010101-0101",
+    "classes": [
+      "hetu"
+    ],
+    "strong": [
+      "hetu"
+    ],
+    "matches": [
+      {
+        "class": "hetu",
+        "entity_type": "FI_HETU",
+        "category": "identity",
+        "region": "EU",
+        "countries": [
+          "FI"
+        ],
+        "start": 5,
+        "end": 16,
+        "text": "010101-0101",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "010101-0101",
+        "placeholder": "<FI_HETU>"
+      }
+    ],
+    "redacted": "HETU <FI_HETU>",
+    "options": {
+      "countries": [
+        "FI"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "HETU 131052-308U",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "HETU 131052-308U",
+    "options": {
+      "countries": [
+        "FI"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "NIF 123456789",
+    "classes": [
+      "nif"
+    ],
+    "strong": [
+      "nif"
+    ],
+    "matches": [
+      {
+        "class": "nif",
+        "entity_type": "PT_NIF",
+        "category": "tax_business",
+        "region": "EU",
+        "countries": [
+          "PT"
+        ],
+        "start": 4,
+        "end": 13,
+        "text": "123456789",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "123456789",
+        "placeholder": "<PT_NIF>"
+      }
+    ],
+    "redacted": "NIF <PT_NIF>",
+    "options": {
+      "countries": [
+        "PT"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "NIF 501964843",
+    "classes": [
+      "nif"
+    ],
+    "strong": [
+      "nif"
+    ],
+    "matches": [
+      {
+        "class": "nif",
+        "entity_type": "PT_NIF",
+        "category": "tax_business",
+        "region": "EU",
+        "countries": [
+          "PT"
+        ],
+        "start": 4,
+        "end": 13,
+        "text": "501964843",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "501964843",
+        "placeholder": "<PT_NIF>"
+      }
+    ],
+    "redacted": "NIF <PT_NIF>",
+    "options": {
+      "countries": [
+        "PT"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "NIF 123456780",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "NIF 123456780",
+    "options": {
+      "countries": [
+        "PT"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "National Register Number 85073003328",
+    "classes": [
+      "national_register_number"
+    ],
+    "strong": [
+      "national_register_number"
+    ],
+    "matches": [
+      {
+        "class": "national_register_number",
+        "entity_type": "BE_NATIONAL_REGISTER_NUMBER",
+        "category": "identity",
+        "region": "EU",
+        "countries": [
+          "BE"
+        ],
+        "start": 25,
+        "end": 36,
+        "text": "85073003328",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "85073003328",
+        "placeholder": "<BE_NATIONAL_REGISTER_NUMBER>"
+      }
+    ],
+    "redacted": "National Register Number <BE_NATIONAL_REGISTER_NUMBER>",
+    "options": {
+      "countries": [
+        "BE"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "National Register Number 90010100123",
+    "classes": [
+      "national_register_number"
+    ],
+    "strong": [
+      "national_register_number"
+    ],
+    "matches": [
+      {
+        "class": "national_register_number",
+        "entity_type": "BE_NATIONAL_REGISTER_NUMBER",
+        "category": "identity",
+        "region": "EU",
+        "countries": [
+          "BE"
+        ],
+        "start": 25,
+        "end": 36,
+        "text": "90010100123",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "90010100123",
+        "placeholder": "<BE_NATIONAL_REGISTER_NUMBER>"
+      }
+    ],
+    "redacted": "National Register Number <BE_NATIONAL_REGISTER_NUMBER>",
+    "options": {
+      "countries": [
+        "BE"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "National Register Number 85073003329",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "National Register Number 85073003329",
+    "options": {
+      "countries": [
+        "BE"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "Personnummer 850510-1009",
+    "classes": [
+      "personnummer"
+    ],
+    "strong": [
+      "personnummer"
+    ],
+    "matches": [
+      {
+        "class": "personnummer",
+        "entity_type": "SE_PERSONNUMMER",
+        "category": "identity",
+        "region": "EU",
+        "countries": [
+          "SE"
+        ],
+        "start": 13,
+        "end": 24,
+        "text": "850510-1009",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "8505101009",
+        "placeholder": "<SE_PERSONNUMMER>"
+      }
+    ],
+    "redacted": "Personnummer <SE_PERSONNUMMER>",
+    "options": {
+      "countries": [
+        "SE"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "Personnummer 19850510-1009",
+    "classes": [
+      "personnummer"
+    ],
+    "strong": [
+      "personnummer"
+    ],
+    "matches": [
+      {
+        "class": "personnummer",
+        "entity_type": "SE_PERSONNUMMER",
+        "category": "identity",
+        "region": "EU",
+        "countries": [
+          "SE"
+        ],
+        "start": 13,
+        "end": 26,
+        "text": "19850510-1009",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "198505101009",
+        "placeholder": "<SE_PERSONNUMMER>"
+      }
+    ],
+    "redacted": "Personnummer <SE_PERSONNUMMER>",
+    "options": {
+      "countries": [
+        "SE"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "Personnummer 850510-1008",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "Personnummer 850510-1008",
+    "options": {
+      "countries": [
+        "SE"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "Personnummer 20010510-1009",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "Personnummer 20010510-1009",
+    "options": {
+      "countries": [
+        "SE"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "PAN ABCDE1234F mail priya@example.com",
+    "classes": [
+      "email",
+      "pan"
+    ],
+    "strong": [
+      "email",
+      "pan"
+    ],
+    "matches": [
+      {
+        "class": "pan",
+        "entity_type": "IN_PAN",
+        "category": "tax_business",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 4,
+        "end": 14,
+        "text": "ABCDE1234F",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "ABCDE1234F",
+        "placeholder": "<PAN>"
+      },
+      {
+        "class": "email",
+        "entity_type": "EMAIL_ADDRESS",
+        "category": "contact",
+        "region": "GLOBAL",
+        "countries": [],
+        "start": 20,
+        "end": 37,
+        "text": "priya@example.com",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "priya@example.com",
+        "placeholder": "<EMAIL_ADDRESS>"
+      }
+    ],
+    "redacted": "PAN <PAN> mail <EMAIL_ADDRESS>"
+  },
+  {
+    "text": "PAN ABCDE1234F mail priya@example.com",
+    "classes": [
+      "email",
+      "pan"
+    ],
+    "strong": [
+      "email",
+      "pan"
+    ],
+    "matches": [
+      {
+        "class": "pan",
+        "entity_type": "IN_PAN",
+        "category": "tax_business",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 4,
+        "end": 14,
+        "text": "ABCDE1234F",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "ABCDE1234F",
+        "placeholder": "<PAN>"
+      },
+      {
+        "class": "email",
+        "entity_type": "EMAIL_ADDRESS",
+        "category": "contact",
+        "region": "GLOBAL",
+        "countries": [],
+        "start": 20,
+        "end": 37,
+        "text": "priya@example.com",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "priya@example.com",
+        "placeholder": "<EMAIL_ADDRESS>"
+      }
+    ],
+    "redacted": "PAN <PAN> mail <EMAIL_ADDRESS>",
+    "options": {
+      "regions": [
+        "IN"
+      ]
+    }
+  },
+  {
+    "text": "PAN ABCDE1234F mail priya@example.com",
+    "classes": [
+      "pan"
+    ],
+    "strong": [
+      "pan"
+    ],
+    "matches": [
+      {
+        "class": "pan",
+        "entity_type": "IN_PAN",
+        "category": "tax_business",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 4,
+        "end": 14,
+        "text": "ABCDE1234F",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "ABCDE1234F",
+        "placeholder": "<PAN>"
+      }
+    ],
+    "redacted": "PAN <PAN> mail priya@example.com",
+    "options": {
+      "regions": [
+        "IN"
+      ],
+      "classes": [
+        "pan"
+      ]
+    }
+  },
+  {
+    "text": "PAN ABCDE1234F mail priya@example.com",
+    "classes": [
+      "pan",
+      "upi"
+    ],
+    "strong": [
+      "pan",
+      "upi"
+    ],
+    "matches": [
+      {
+        "class": "pan",
+        "entity_type": "IN_PAN",
+        "category": "tax_business",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 4,
+        "end": 14,
+        "text": "ABCDE1234F",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "ABCDE1234F",
+        "placeholder": "<PAN>"
+      },
+      {
+        "class": "upi",
+        "entity_type": "IN_UPI",
+        "category": "financial",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 20,
+        "end": 33,
+        "text": "priya@example",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "priya@example",
+        "placeholder": "<UPI_ID>"
+      }
+    ],
+    "redacted": "PAN <PAN> mail <UPI_ID>.com",
+    "options": {
+      "regions": [
+        "IN"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "PAN ABCDE1234F mail priya@example.com",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "PAN ABCDE1234F mail priya@example.com",
+    "options": {
+      "classes": []
+    }
+  },
+  {
+    "text": "PAN ABCDE1234F mail priya@example.com",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "PAN ABCDE1234F mail priya@example.com",
+    "options": {
+      "regions": [],
+      "include_global": false
+    }
+  },
+  {
+    "text": "PAN ABCDE1234F mail priya@example.com",
+    "classes": [
+      "email",
+      "pan"
+    ],
+    "strong": [
+      "email",
+      "pan"
+    ],
+    "matches": [
+      {
+        "class": "pan",
+        "entity_type": "IN_PAN",
+        "category": "tax_business",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 4,
+        "end": 14,
+        "text": "ABCDE1234F",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "ABCDE1234F",
+        "placeholder": "<PAN>"
+      },
+      {
+        "class": "email",
+        "entity_type": "EMAIL_ADDRESS",
+        "category": "contact",
+        "region": "GLOBAL",
+        "countries": [],
+        "start": 20,
+        "end": 37,
+        "text": "priya@example.com",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "priya@example.com",
+        "placeholder": "<EMAIL_ADDRESS>"
+      }
+    ],
+    "redacted": "PAN <PAN> mail <EMAIL_ADDRESS>",
+    "options": {
+      "regions": [
+        "IN"
+      ],
+      "countries": [
+        "DE"
+      ]
+    }
+  },
+  {
+    "text": "Steuer-ID 86095742719 DNI 12345678Z",
+    "classes": [
+      "dni",
+      "steuer_id"
+    ],
+    "strong": [
+      "dni",
+      "steuer_id"
+    ],
+    "matches": [
+      {
+        "class": "steuer_id",
+        "entity_type": "DE_STEUER_ID",
+        "category": "tax_business",
+        "region": "EU",
+        "countries": [
+          "DE"
+        ],
+        "start": 10,
+        "end": 21,
+        "text": "86095742719",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "86095742719",
+        "placeholder": "<DE_STEUER_ID>"
+      },
+      {
+        "class": "dni",
+        "entity_type": "ES_DNI",
+        "category": "identity",
+        "region": "EU",
+        "countries": [
+          "ES"
+        ],
+        "start": 26,
+        "end": 35,
+        "text": "12345678Z",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "12345678Z",
+        "placeholder": "<ES_DNI>"
+      }
+    ],
+    "redacted": "Steuer-ID <DE_STEUER_ID> DNI <ES_DNI>",
+    "options": {
+      "regions": [
+        "EU"
+      ],
+      "classes": [
+        "steuer_id",
+        "dni"
+      ]
+    }
+  },
+  {
+    "text": "Steuer-ID 86095742719 DNI 12345678Z",
+    "classes": [],
+    "strong": [],
+    "matches": [],
+    "redacted": "Steuer-ID 86095742719 DNI 12345678Z",
+    "options": {
+      "countries": [
+        "FR"
+      ]
+    }
+  },
+  {
+    "text": "card 4111 1111 1111 1111",
+    "classes": [
+      "credit_card"
+    ],
+    "strong": [
+      "credit_card"
+    ],
+    "matches": [
+      {
+        "class": "credit_card",
+        "entity_type": "CREDIT_CARD",
+        "category": "financial",
+        "region": "GLOBAL",
+        "countries": [],
+        "start": 5,
+        "end": 24,
+        "text": "4111 1111 1111 1111",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "4111111111111111",
+        "placeholder": "<CREDIT_CARD>"
+      }
+    ],
+    "redacted": "card <CREDIT_CARD>",
+    "options": {
+      "classes": [
+        "creditcard"
+      ]
+    }
+  },
+  {
+    "text": "card 4111 1111 1111 1111",
+    "classes": [
+      "credit_card"
+    ],
+    "strong": [
+      "credit_card"
+    ],
+    "matches": [
+      {
+        "class": "credit_card",
+        "entity_type": "CREDIT_CARD",
+        "category": "financial",
+        "region": "GLOBAL",
+        "countries": [],
+        "start": 5,
+        "end": 24,
+        "text": "4111 1111 1111 1111",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "4111111111111111",
+        "placeholder": "<CREDIT_CARD>"
+      }
+    ],
+    "redacted": "card <CREDIT_CARD>",
+    "options": {
+      "countries": [
+        "US"
+      ],
+      "classes": [
+        "credit_card"
+      ]
+    }
+  },
+  {
+    "text": "SSN १२३-४५-६७८९",
+    "classes": [
+      "ssn"
+    ],
+    "strong": [
+      "ssn"
+    ],
+    "matches": [
+      {
+        "class": "ssn",
+        "entity_type": "US_SSN",
+        "category": "identity",
+        "region": "US",
+        "countries": [
+          "US"
+        ],
+        "start": 4,
+        "end": 15,
+        "text": "123-45-6789",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "123456789",
+        "placeholder": "<US_SSN>"
+      }
+    ],
+    "redacted": "SSN <US_SSN>",
+    "options": {
+      "countries": [
+        "US"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "Steuer-ID ८६०९५७४२७१९",
+    "classes": [
+      "steuer_id"
+    ],
+    "strong": [
+      "steuer_id"
+    ],
+    "matches": [
+      {
+        "class": "steuer_id",
+        "entity_type": "DE_STEUER_ID",
+        "category": "tax_business",
+        "region": "EU",
+        "countries": [
+          "DE"
+        ],
+        "start": 10,
+        "end": 21,
+        "text": "86095742719",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "86095742719",
+        "placeholder": "<DE_STEUER_ID>"
+      }
+    ],
+    "redacted": "Steuer-ID <DE_STEUER_ID>",
+    "options": {
+      "countries": [
+        "DE"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "NIR १२११२७७१३१२३२५०",
+    "classes": [
+      "nir"
+    ],
+    "strong": [
+      "nir"
+    ],
+    "matches": [
+      {
+        "class": "nir",
+        "entity_type": "FR_NIR",
+        "category": "identity",
+        "region": "EU",
+        "countries": [
+          "FR"
+        ],
+        "start": 4,
+        "end": 19,
+        "text": "121127713123250",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "121127713123250",
+        "placeholder": "<FR_NIR>"
+      }
+    ],
+    "redacted": "NIR <FR_NIR>",
+    "options": {
+      "countries": [
+        "FR"
+      ],
+      "include_global": false
+    }
+  },
+  {
+    "text": "PAN ABCDE1234F and card 4111 1111 1111 1111",
+    "classes": [
+      "credit_card",
+      "pan"
+    ],
+    "strong": [
+      "credit_card",
+      "pan"
+    ],
+    "matches": [
+      {
+        "class": "pan",
+        "entity_type": "IN_PAN",
+        "category": "tax_business",
+        "region": "IN",
+        "countries": [
+          "IN"
+        ],
+        "start": 4,
+        "end": 14,
+        "text": "ABCDE1234F",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "ABCDE1234F",
+        "placeholder": "<PAN>"
+      },
+      {
+        "class": "credit_card",
+        "entity_type": "CREDIT_CARD",
+        "category": "financial",
+        "region": "GLOBAL",
+        "countries": [],
+        "start": 24,
+        "end": 43,
+        "text": "4111 1111 1111 1111",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "4111111111111111",
+        "placeholder": "<CREDIT_CARD>"
+      }
+    ],
+    "redacted": "PAN <PAN> and card <CREDIT_CARD>"
+  },
+  {
+    "text": "IBAN DE89 3704 0044 0532 0130 00 card 4111 1111 1111 1111",
+    "classes": [
+      "credit_card",
+      "iban"
+    ],
+    "strong": [
+      "credit_card",
+      "iban"
+    ],
+    "matches": [
+      {
+        "class": "iban",
+        "entity_type": "IBAN_CODE",
+        "category": "financial",
+        "region": "GLOBAL",
+        "countries": [
+          "AD",
+          "AE",
+          "AL",
+          "AT",
+          "AZ",
+          "BA",
+          "BE",
+          "BG",
+          "BH",
+          "BR",
+          "BY",
+          "CH",
+          "CR",
+          "CY",
+          "CZ",
+          "DE",
+          "DJ",
+          "DK",
+          "DO",
+          "EE",
+          "EG",
+          "ES",
+          "FI",
+          "FK",
+          "FO",
+          "FR",
+          "GB",
+          "GE",
+          "GI",
+          "GL",
+          "GR",
+          "GT",
+          "HR",
+          "HU",
+          "IE",
+          "IL",
+          "IQ",
+          "IS",
+          "IT",
+          "JO",
+          "KW",
+          "KZ",
+          "LB",
+          "LC",
+          "LI",
+          "LT",
+          "LU",
+          "LV",
+          "LY",
+          "MC",
+          "MD",
+          "ME",
+          "MK",
+          "MR",
+          "MT",
+          "MU",
+          "NI",
+          "NL",
+          "NO",
+          "OM",
+          "PK",
+          "PL",
+          "PS",
+          "PT",
+          "QA",
+          "RO",
+          "RS",
+          "SA",
+          "SC",
+          "SD",
+          "SE",
+          "SI",
+          "SK",
+          "SM",
+          "SO",
+          "ST",
+          "SV",
+          "TL",
+          "TN",
+          "TR",
+          "UA",
+          "VA",
+          "VG",
+          "XK",
+          "YE"
+        ],
+        "start": 5,
+        "end": 32,
+        "text": "DE89 3704 0044 0532 0130 00",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "DE89370400440532013000",
+        "placeholder": "<IBAN>"
+      },
+      {
+        "class": "credit_card",
+        "entity_type": "CREDIT_CARD",
+        "category": "financial",
+        "region": "GLOBAL",
+        "countries": [],
+        "start": 38,
+        "end": 57,
+        "text": "4111 1111 1111 1111",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "4111111111111111",
+        "placeholder": "<CREDIT_CARD>"
+      }
+    ],
+    "redacted": "IBAN <IBAN> card <CREDIT_CARD>"
+  },
+  {
+    "text": "SSN 123-45-6789 and SSN 987-65-4321",
+    "classes": [
+      "ssn"
+    ],
+    "strong": [
+      "ssn"
+    ],
+    "matches": [
+      {
+        "class": "ssn",
+        "entity_type": "US_SSN",
+        "category": "identity",
+        "region": "US",
+        "countries": [
+          "US"
+        ],
+        "start": 4,
+        "end": 15,
+        "text": "123-45-6789",
+        "strength": "strong",
+        "validated": false,
+        "canonical": "123456789",
+        "placeholder": "<US_SSN>"
+      }
+    ],
+    "redacted": "SSN <US_SSN> and SSN 987-65-4321",
+    "options": {
+      "countries": [
+        "US"
+      ],
+      "include_global": false
+    }
+  }
+]

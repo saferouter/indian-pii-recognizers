@@ -1,0 +1,53 @@
+{
+  "name": "@saferouter/pii-recognizers",
+  "version": "0.4.0",
+  "description": "Browser-native, dependency-free PII detection, validation and redaction for global, Indian, US, Singapore and European (per-country) identifiers.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./js/index.js",
+  "module": "./js/index.js",
+  "browser": "./js/index.js",
+  "exports": {
+    ".": {
+      "import": "./js/index.js",
+      "default": "./js/index.js"
+    },
+    "./taxonomy": "./shared/taxonomy.json",
+    "./vectors": "./shared/vectors.json"
+  },
+  "files": [
+    "js/index.js",
+    "js/pii-recognizers.global.js",
+    "js/core/",
+    "js/registry/",
+    "js/global/",
+    "js/regions/",
+    "js/noise.mjs",
+    "js/noise-corpus.mjs",
+    "shared/",
+    "docs/",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "sideEffects": true,
+  "homepage": "https://saferouter.in",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/saferouter/pii-recognizers.git"
+  },
+  "bugs": {
+    "url": "https://github.com/saferouter/pii-recognizers/issues"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test js/test.mjs js/noise.test.mjs js/api.test.mjs js/regions.test.mjs js/global-bundle.test.mjs",
+    "build:taxonomy": "python3 scripts/build_taxonomy.py",
+    "build:vectors": "python3 scripts/build_vectors.py",
+    "build:bundle": "npx --yes esbuild@0.28.2 js/index.js --bundle --format=iife --target=es2020 --banner:js=\"/* @saferouter/pii-recognizers — classic global build generated from js/index.js; do not edit. */\" --outfile=js/pii-recognizers.global.js",
+    "build": "npm run build:taxonomy && npm run build:vectors && npm run build:bundle",
+    "noise": "node js/noise.mjs"
+  }
+}

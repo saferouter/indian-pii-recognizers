@@ -1,25 +1,24 @@
 // Shared identifier vectors for the JavaScript implementation.
-// The Python test suite reads js/vectors.json too, so the two rule sets
-// cannot drift apart silently.
+// The Python test suite reads the same shared/vectors.json file, so the two
+// rule sets cannot drift apart silently.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { createRequire } from 'node:module';
+import SR from './index.js';
 
-const require = createRequire(import.meta.url);
-require('./indian-pii.js');
-const SR = globalThis.SR;
-const vectors = JSON.parse(fs.readFileSync(new URL('./vectors.json', import.meta.url)));
+const vectors = JSON.parse(fs.readFileSync(new URL('../shared/vectors.json', import.meta.url)));
 
 const MATCH_FIELDS = [
   'class',
-  'text',
-  'start',
-  'end',
-  'strength',
-  'validated',
   'entity_type',
   'category',
+  'region',
+  'countries',
+  'start',
+  'end',
+  'text',
+  'strength',
+  'validated',
   'canonical',
   'placeholder',
 ];
@@ -58,7 +57,7 @@ function expectedRedaction(text, matches, replacement) {
 }
 
 for (const v of vectors) {
-  test(v.text, () => {
+  test(`${v.text}${v.options ? ` ${JSON.stringify(v.options)}` : ''}`, () => {
     for (const match of v.matches) {
       for (const field of MATCH_FIELDS) {
         assert.ok(
@@ -69,18 +68,22 @@ for (const v of vectors) {
     }
 
     const expectedMatches = expectedUtf16Matches(v.text, v.matches);
-    const found = SR.detect(v.text);
+    const found = v.options
+      ? SR.detect(v.text, v.options)
+      : SR.detect(v.text);
     const actual = found.map((item) => ({
-      class: item.dataClass,
-      text: item.text,
+      class: item.class,
+      entity_type: item.entity_type,
+      category: item.category,
+      region: item.region,
+      countries: item.countries,
       start: item.start,
       end: item.end,
+      text: item.text,
       strength: item.strength,
       validated: item.validated,
-      entity_type: item.entityType,
-      category: item.category,
-      canonical: SR.canonicalize(item.dataClass, item.text),
-      placeholder: SR.PLACEHOLDERS[item.dataClass],
+      canonical: item.canonical,
+      placeholder: item.placeholder,
     }));
     assert.deepEqual(
       actual,
@@ -88,7 +91,9 @@ for (const v of vectors) {
       'ordered matches, fields, canonical values and placeholders must match'
     );
 
-    const result = SR.countMatches(v.text);
+    const result = v.options
+      ? SR.countMatches(v.text, v.options)
+      : SR.countMatches(v.text);
     assert.deepEqual(Object.keys(result.counts).sort(), [...v.classes].sort());
     assert.equal(result.total, v.matches.length);
     assert.deepEqual(
@@ -104,32 +109,36 @@ for (const v of vectors) {
         item.text,
         'offsets must slice the original text to the reported match'
       );
-      assert.equal(
-        SR.PLACEHOLDERS[item.dataClass],
-        v.matches[i].placeholder
-      );
+      assert.equal(item.placeholder, v.matches[i].placeholder);
     }
 
     assert.equal(
       v.redacted,
       expectedRedaction(v.text, expectedMatches, (m) => m.placeholder)
     );
-    assert.equal(SR.redact(v.text), v.redacted);
+    const redacted = v.options ? SR.redact(v.text, v.options) : SR.redact(v.text);
+    assert.equal(redacted, v.redacted);
     assert.equal(
-      SR.redact(v.text, '[X]'),
+      v.options ? SR.redact(v.text, '[X]', v.options) : SR.redact(v.text, '[X]'),
       expectedRedaction(v.text, expectedMatches, () => '[X]')
     );
     assert.equal(
-      SR.redact(v.text, {}),
+      v.options ? SR.redact(v.text, {}, v.options) : SR.redact(v.text, {}),
       expectedRedaction(v.text, expectedMatches, () => '<masked>')
     );
     const mapping = v.matches.length ? { [v.matches[0].class]: '[FIRST]' } : {};
     assert.equal(
-      SR.redact(v.text, mapping),
+      v.options ? SR.redact(v.text, mapping, v.options) : SR.redact(v.text, mapping),
       expectedRedaction(v.text, expectedMatches, (m) =>
         Object.prototype.hasOwnProperty.call(mapping, m.class) ? mapping[m.class] : '<masked>'
       )
     );
+
+    // Non-enumerable legacy camelCase aliases remain available to old callers.
+    for (const item of found) {
+      assert.equal(item.dataClass, item.class);
+      assert.equal(item.entityType, item.entity_type);
+    }
   });
 }
 

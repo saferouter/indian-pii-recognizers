@@ -1,130 +1,118 @@
-# Gap analysis (pre-implementation audit)
+# Coverage and gap analysis
 
-Audited the repository at `e65e6dd` (v0.3.0): Python package
-(`indian_pii/`), JavaScript implementation (`js/`), shared vectors,
-Presidio adapter, validator suite, seeded noise corpus, benchmark, and CI.
+This is the current coverage and limitation record for
+`@saferouter/pii-recognizers` / `saferouter-pii-recognizers` (v0.4.0). It
+replaces the pre-refactor audit; the legacy `indian_pii/` and
+`js/indian-pii.js` artifacts remain only for compatibility and historical
+evaluation.
 
-## Existing strengths
+## What is implemented
 
-- Pure standard-library Python core and dependency-free JavaScript core.
-- Shared `js/vectors.json` parity suite and a filtered-noise corpus.
-- Working Verhoeff (Aadhaar), Luhn (cards) and mod-36 (GSTIN) checks.
-- Priority-ordered span claiming with binary-search overlap handling.
-- Optional Presidio `PatternRecognizer` adapter with numeral normalisation.
-- Pinned synthetic benchmark and deterministic detector-hygiene tests.
+### Architecture
 
-## Gaps and inconsistencies found
+- Country-independent core: shared digit/whitespace normalization, ASCII
+  boundary/folding rules, declarative recognizer registry and discovery,
+  priority-ordered scanning, overlap claiming, context/negative-context
+  validation, strength classification, canonicalization, redaction,
+  placeholders and counting.
+- Global recognizers: `email`, `credit_card` (Luhn, alias `creditcard`),
+  `iban` (mod-97 and country lengths for 85 countries) and `phone`
+  (E.164-style `+` shape, 7–15 digits).
+- Regional modules: all 24 preserved India recognizers; 8 US recognizers; 6
+  Singapore recognizers; 11 recognizers across 10 individual EU country
+  modules (DE, FR, IT, ES, NL, PL, FI, PT, BE, SE).
+- Unified filters (`regions`, `countries`, `classes`, `includeGlobal` /
+  `include_global`), result contract, counts and redaction in both languages.
+- Generated shared taxonomy (`shared/taxonomy.json`) and 202-vector synthetic
+  parity corpus (`shared/vectors.json`), checked by Python and JavaScript.
+- Committed offline classic bundle `js/pii-recognizers.global.js` built from
+  `js/index.js`, exercised by `js/global-bundle.test.mjs`.
 
-### 1. Missing or incomplete Indian identifiers
+### Recognizer coverage and validation tier
 
-Present: email, credit card, Aadhaar, GSTIN, PAN, UPI/VPA, `+91` mobile,
-bare mobile, ABHA (legacy 16-digit grouped shape only), IFSC, bank account.
+| Region / module | Classes | Deterministic checksum / validation |
+| --- | --- | --- |
+| Global | `email`, `credit_card`, `iban`, `phone` | `credit_card` Luhn; `iban` mod-97 + country length; email/phone structural |
+| India (24) | `aadhaar`, `gstin`, `iec`, `pan`, `abha_address`, `upi`, `landline`, `mobile91`, `mobile`, `abha`, `ifsc`, `passport`, `voter_id`, `driving_licence`, `cin`, `llpin`, `tan`, `din`, `dob`, `address`, `pincode`, `name`, `utr`, `bank` | `aadhaar` Verhoeff; `gstin` mod-36; `pan` holder-character structure; other format/context rules; `name`/`address` heuristic |
+| US (8) | `ssn`, `itin`, `ein`, `us_passport`, `us_drivers_license`, `us_routing_number`, `us_bank_account`, `us_phone` | `us_routing_number` ABA checksum/prefix; SSN/ITIN/EIN structural rules; phone NANP rules; passport/DL/bank structural/context |
+| Singapore (6) | `nric`, `fin`, `uen`, `sg_phone`, `sg_passport`, `sg_bank_account` | `nric`/`fin`/`uen` checksums; phone prefix/context; passport/bank structural/context |
+| EU per country (11) | DE `steuer_id`; FR `nir`; IT `codice_fiscale`; ES `dni`/`nie`; NL `bsn`; PL `pesel`; FI `hetu`; PT `nif`; BE `national_register_number`; SE `personnummer` | Checksums/date structure for each listed class (ISO 7064, mod-97, mod-23, 11-test, mod-31, mod-11, Luhn etc. as documented in README) |
 
-Missing deterministically or structurally:
+`validated` is true only for checksum-backed classes and only when the
+checksum passes. Structural matches remain `validated: false`. A format or
+checksum match does not prove issuance, ownership or that the value belongs to
+a real person.
 
-- Passport (1 letter + 7 digits).
-- Voter ID / EPIC (3 letters + 7 digits).
-- Driving licence (state + RTO + year + serial; 15 characters).
-- CIN (21-character MCA company identifier).
-- LLPIN (3 letters + hyphen + 4 digits).
-- TAN (4 letters + 5 digits + 1 letter).
-- DIN (8-digit Director Identification Number; context-required).
-- IEC (10-digit numeric or PAN-shaped; context-required for the numeric form).
-- UTR / financial transaction reference (12–22 alphanumeric; context-required).
-- Landline numbers (STD code + subscriber; context-required).
-- PIN code (6 digits, leading 1–8; context-required).
-- Date of birth (valid calendar date; context-required; regional digits).
-- Indian names (heuristic/context tier; NER remains optional).
-- Indian residential addresses (heuristic/context tier; NER remains optional).
-- ABHA address (`name@abdm` / `@sbx`) and official 14-digit ABHA number.
-  The existing 16-digit shape is preserved for backward compatibility.
-- Reliable standalone healthcare beneficiary formats beyond ABHA are not
-  publicly standardised; only ABHA number/address are added.
+## Deliberate non-goals and limitations
 
-### 2. Architecture and taxonomy gaps
+### Detection semantics
 
-- No common entity taxonomy: class names, Presidio `IN_<CLASS>` names and
-  display/placeholder labels are scattered across modules.
-- `Identifier.validated` hard-codes the checksum class tuple.
-- Presidio maintains its own `_CONTEXT` map, diverging from
-  `patterns.CONTEXT_KEYWORDS`.
-- No per-class metadata for context-required detection, checksum status,
-  category or jurisdiction.
-- No jurisdiction-profile abstraction (and therefore no clean boundary for a
-  future US/HIPAA profile).
-- JavaScript exposes only `countMatches`; it has no span-level detection,
-  redaction, metadata, or explicit strength/context-required exports, even
-  though the requirement is consistent output across both implementations.
-- JavaScript has no `abha` 14-digit form or new recognizers, and no shared
-  taxonomy/entity names.
+- **Names and addresses are bounded heuristics.** Indian `name` (capitalised
+  Latin/Indic tokens) and `address` (Latin-script patterns) require context
+  and do not cover lowercase/Hinglish names, single-word names, organisations,
+  regional-script addresses or free-form variants. There is no bundled NER
+  model; a trained adapter is optional and outside the core package.
+- **No full national coverage claimed.** US `us_drivers_license` covers a
+  small set of state shapes (CA/FL/IL/NY/TX/PA) heuristically; other states and
+  many local identifiers are not covered. US/SG bank accounts and passports
+  are structural/context rules, not live-registry verification.
+- **Europe is per-country only.** There is no single EU-wide identifier
+  recognizer and no general EU name/address/health coverage. Only the listed
+  deterministic per-country classes are supported; `regions: ["EU"]` is the
+  union of those country modules.
+- **Global coverage is narrow.** `phone` recognizes `+`-prefixed international
+  shapes; national phone numbers are handled by regional modules (`mobile91`,
+  `us_phone`, `sg_phone`, etc.). `iban` recognizes only the 85 listed ISO
+  country lengths; non-IBAN bank account formats exist only for India, US and
+  Singapore.
+- **No fuzzy/partial matching.** Only complete regex matches are returned and
+  matches never overlap. Format variants not described by the rules are not
+  guessed.
+- **Digit normalization is deliberately bounded** to the supported script
+  blocks listed in `docs/PARITY.md`; other Unicode decimal digits are not
+  treated as ASCII. Context/cue folding is ASCII-only.
+- **Heuristic/structural outliers remain possible.** Broad classes such as
+  India `bank` are low priority and context/negative-context gated to limit
+  noise, but all regex-based detectors can produce false positives on
+  synthetic shapes; strength and context are triage signals, not a guarantee.
+- **Cross-region ambiguity is intentional and filter-dependent.** With no
+  region filter every country is enabled and priority chooses the class for
+  overlapping shapes (for example US `ssn` over India `bank` on a hyphenated
+  9-digit shape, or EU/India numeric overlaps). Deployments should pass
+  explicit `regions`/`countries` filters.
 
-### 3. Presidio integration gaps
+### Interfaces and integrations
 
-- Cannot enable/disable individual recognizers.
-- Context keywords are hard-coded in `presidio.py`, not configurable per call.
-- No helper to register into an existing `RecognizerRegistry` or to suppress
-  overlapping Presidio built-ins (`EMAIL_ADDRESS`, `CREDIT_CARD`,
-  `PHONE_NUMBER`), so duplicate results are easy to produce.
-- No documented standalone install path for the adapter (only a brief
-  README section).
-- No tests for enable/disable, custom context, entity mapping, or duplicate
-  suppression.
+- **Offsets differ by language:** Python code-point offsets versus JavaScript
+  UTF-16 code units. Both address the original input for their runtime; see
+  `docs/PARITY.md`.
+- **Legacy artifacts are not migrated:** `indian_pii/` and
+  `js/indian-pii.js` keep old class IDs/APIs for historical evaluation,
+  benchmark and downstream compatibility. They are deprecated, not part of the
+  new contract.
+- **Presidio is legacy-only:** no native Presidio adapter is included in
+  `saferouter_pii`; the optional Presidio extra/tests exercise
+  `indian_pii.presidio`. A future adapter can be built from the new registry
+  metadata but is not claimed here.
+- **Evaluation and benchmark corpora pin the legacy baseline:** they are
+  preserved so historical numbers remain reproducible; expanding them to the
+  53-recognizer new API is future work. New parity coverage comes from
+  `shared/vectors.json` and region tests.
+- **Downstream migration is documented, not applied in downstream repos:**
+  Shadow AI Monitor/Collector changes (class `credit_card` migration, explicit
+  region/country config and bundle sync) are described in
+  `docs/DOWNSTREAM_INTEGRATION.md` for maintainers to apply in those
+  repositories.
 
-### 4. Multilingual gaps
+## Publication and repository tasks remaining
 
-- No optional NER adapter interface or evaluation harness.
-- Names, addresses and regional-script names are documented as unsupported,
-  but there is no documented way to plug an external model in without
-  changing the core package or requiring downloads/network.
-- No comparison/evaluation notes for Chitragupta PII Indic, Indic PII
-  Redactor, or Hold My Data, including licensing/dependency constraints.
+The GitHub repository has been renamed to
+[`saferouter/pii-recognizers`](https://github.com/saferouter/pii-recognizers)
+(old URLs redirect). Remaining tasks:
 
-### 5. JavaScript / browser gaps
-
-- No browser usage docs/examples beyond a short README snippet.
-- No span-level API parity with Python (`detect`/`redact`), so offsets and
-  normalised text cannot be tested across languages.
-- No ReDoS regression tests for prospective new patterns or a documented
-  adversarial-input budget.
-- No browser/worker packaging guidance or feature-detect notes for new
-  lookbehind/lookaround syntax.
-
-### 6. Identifier-validation gaps
-
-- ABHA number pattern only accepts a 16-digit legacy grouping; the official
-  14-digit ABHA number is not recognised.
-- UTR values are deliberately ignored; pure numeric UTRs fall into the broad
-  `bank` class with no context distinction.
-- PIN codes, DOB, names and addresses are not observed at all.
-- `pan_valid` and `ifsc_valid` are exposed, but there are no structural
-  validators for the new government/business identifiers.
-- Some integrity rules (invalid state codes, implausible years) are absent.
-
-### 7. Benchmark and CI gaps
-
-- Corpus has 25 docs and 7 categories; lacks new identifiers, DOB/PIN,
-  names/addresses, Hinglish, regional-script variants, additional hard
-  negatives, and explicit invalid/valid/near-miss coverage.
-- Report lacks F1, false-positive rate, per-entity precision/recall and
-  model-comparison tooling; still reports the older summary fields.
-- No comparison harness for Presidio built-in Indian recognizers.
-- CI runs Python tests, Presidio conformance and JS tests, but has no
-  linting/type-check step, no explicit parity check on the expanded vectors,
-  and no multilingual adapter smoke test.
-- No `CHANGELOG.md`; version is `0.3.0`.
-- README does not include the full identifier feature matrix, architecture
-  extension guide, browser examples, multilingual status, or benchmark
-  limitations/update instructions.
-
-## Constraints honoured
-
-- Existing public Python and JavaScript APIs (`detect`, `redact`,
-  `count_matches`, `Identifier`, `CLASSES`, `REGEX`, `PLACEHOLDERS`,
-  validators, `SR.countMatches`, `SR.CLASSES`, `SR.REGEX`,
-  `SR.canonicalize`, `SR.normalizeDigits`, validators) are preserved.
-- No Presidio/spaCy/ML dependency is added to the core package.
-- No invented checksum algorithms: structural validation is labelled as
-  structural only.
-- Over-matching remains the existing safe direction for broad classes; new
-  ambiguous classes are context-gated rather than widening arbitrary numeric
-  matches.
+1. Publish `@saferouter/pii-recognizers` on npm (requires ownership/access to
+   the `@saferouter` scope).
+2. Register and publish `saferouter-pii-recognizers` on PyPI.
+3. Agree a deprecation/removal policy for the legacy `indian_pii` and
+   `js/indian-pii.js` artifacts and legacy-only Presidio adapter.
+4. Apply the documented downstream sync-path/CI updates in consumer repos.

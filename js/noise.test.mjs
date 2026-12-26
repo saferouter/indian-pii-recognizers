@@ -9,12 +9,8 @@
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createRequire } from 'node:module';
+import SR from './index.js';
 import { makeCorpora } from './noise-corpus.mjs';
-
-const require = createRequire(import.meta.url);
-require('./indian-pii.js');
-const SR = globalThis.SR;
 
 const corpora = makeCorpora();
 const N = 1000; // deterministic; enough for the rates below to be stable
@@ -23,7 +19,7 @@ function measure(gen) {
   const any = {};
   const strong = {};
   for (let i = 0; i < N; i++) {
-    const r = SR.countMatches(gen());
+    const r = SR.countMatches(gen(), { regions: ['IN'] });
     for (const c of Object.keys(r.counts)) any[c] = (any[c] || 0) + 1;
     for (const c of Object.keys(r.strongCounts)) strong[c] = (strong[c] || 0) + 1;
   }
@@ -61,7 +57,7 @@ test('a bare 10-digit run is a mobile only when it leads 6-9', () => {
 });
 
 test('check digits are the filter for card, Aadhaar and GSTIN shapes', () => {
-  const card = measure(corpora.digits16).any.creditcard;
+  const card = measure(corpora.digits16).any.credit_card;
   assert.ok(card > 0.05 && card < 0.15, `Luhn passes ~1/10 of arbitrary 16-digit runs, got ${card}`);
 
   const aadhaar = measure(corpora.digits12Lead).any.aadhaar;
@@ -101,7 +97,7 @@ test('the noise corpora do not hide real identifiers', () => {
     'mobile +91 9876543210',
   ].join(', ');
   const r = SR.countMatches(text);
-  for (const c of ['pan', 'aadhaar', 'creditcard', 'gstin', 'ifsc', 'email', 'upi', 'mobile91']) {
+  for (const c of ['pan', 'aadhaar', 'credit_card', 'gstin', 'ifsc', 'email', 'upi', 'mobile91']) {
     assert.ok(r.counts[c] >= 1, `${c} is still detected`);
   }
   assert.ok(r.strongCounts.pan >= 1, 'a holder-type PAN is strong');

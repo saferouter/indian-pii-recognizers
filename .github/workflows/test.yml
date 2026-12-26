@@ -47,7 +47,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
-      - run: node --test js/test.mjs js/noise.test.mjs
+      - run: node --test js/test.mjs js/noise.test.mjs js/api.test.mjs js/regions.test.mjs js/global-bundle.test.mjs
 
   evaluation:
     # The independent accuracy evaluation scores both Python and JavaScript
