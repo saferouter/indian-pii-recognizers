@@ -1,10 +1,9 @@
 # Coverage and gap analysis
 
 This is the current coverage and limitation record for
-`@saferouter/pii-recognizers` / `saferouter-pii-recognizers` (v0.4.0). It
-replaces the pre-refactor audit; the legacy `indian_pii/` and
-`js/indian-pii.js` artifacts remain only for compatibility and historical
-evaluation.
+`@saferouter/pii-recognizers` / `saferouter-pii-recognizers` (v0.5.0). It
+describes the single, canonical recognizer API; the pre-refactor
+`indian_pii/` and `js/indian-pii.js` implementations have been removed.
 
 ## What is implemented
 
@@ -88,33 +87,25 @@ ownership or that the value belongs to a real person.
 - **Offsets differ by language:** Python code-point offsets versus JavaScript
   UTF-16 code units. Both address the original input for their runtime; see
   `docs/PARITY.md`.
-- **Legacy artifacts are not migrated:** `indian_pii/` and
-  `js/indian-pii.js` keep old class IDs/APIs for historical evaluation,
-  benchmark and downstream compatibility. They are deprecated, not part of the
-  new contract.
-- **Presidio is legacy-only:** no native Presidio adapter is included in
-  `saferouter_pii`; the optional Presidio extra/tests exercise
-  `indian_pii.presidio`. A future adapter can be built from the new registry
-  metadata but is not claimed here.
-- **Evaluation and benchmark corpora pin the legacy baseline:** they are
-  preserved so historical numbers remain reproducible; expanding them to the
-  53-recognizer new API is future work. New parity coverage comes from
-  `shared/vectors.json` and region tests.
+- **No Presidio adapter:** no Presidio integration is included. A future
+  adapter can be built from the registry metadata (recognizer regexes,
+  validators, entity types and canonicalizers) but is not claimed here.
+- **Evaluation corpora are scoped to the classes they label:** the
+  hand-labelled evaluation corpus covers 26 classes and the benchmark corpus
+  11; expanding them to all 53 recognizers is future work. Broader parity
+  coverage comes from `shared/vectors.json` and the region/API tests.
 - **Downstream migration is documented, not applied in downstream repos:**
-  Shadow AI Monitor/Collector changes (class `credit_card` migration, explicit
-  region/country config and bundle sync) are described in
-  `docs/DOWNSTREAM_INTEGRATION.md` for maintainers to apply in those
+  Shadow AI Monitor re-vendoring and Collector alias guidance are described
+  in `docs/DOWNSTREAM_INTEGRATION.md` for maintainers to apply in those
   repositories.
 
 ## Publication and repository tasks remaining
 
-The GitHub repository has been renamed to
+The GitHub repository is
 [`saferouter/pii-recognizers`](https://github.com/saferouter/pii-recognizers)
 (old URLs redirect). Remaining tasks:
 
 1. Publish `@saferouter/pii-recognizers` on npm (requires ownership/access to
    the `@saferouter` scope).
 2. Register and publish `saferouter-pii-recognizers` on PyPI.
-3. Agree a deprecation/removal policy for the legacy `indian_pii` and
-   `js/indian-pii.js` artifacts and legacy-only Presidio adapter.
-4. Apply the documented downstream sync-path/CI updates in consumer repos.
+3. Apply the documented downstream re-vendoring updates in consumer repos.

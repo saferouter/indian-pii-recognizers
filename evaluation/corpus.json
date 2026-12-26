@@ -44,7 +44,7 @@
       "text": "The card on file is 4111 1111 1111 1111.",
       "labels": [
         {
-          "class": "creditcard",
+          "class": "credit_card",
           "start": 20,
           "end": 39,
           "surface": "4111 1111 1111 1111"
@@ -1060,7 +1060,7 @@
       "text": "Card 4111 1111 1111 1111 charged.",
       "labels": [
         {
-          "class": "creditcard",
+          "class": "credit_card",
           "start": 5,
           "end": 24,
           "surface": "4111 1111 1111 1111",

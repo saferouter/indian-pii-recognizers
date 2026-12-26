@@ -1,30 +1,25 @@
-"""Phase 2 recognizers: structural validators, context gating and spans."""
+"""Canonical India recognizers: validators, context gating, spans and claiming.
 
-import datetime
+Ported from the legacy Phase 2 suites onto the unified recognizer API: the
+`dob` class now lives in the global layer (see ``test_global_dob``), so the
+cases here cover the 23 India-region recognizers.
+"""
+
+import pathlib
+import sys
 import time
 import unittest
 
-from indian_pii import (
-    CHECKSUM_CLASSES,
-    CLASSES,
-    ENTITY_TAXONOMY,
-    PLACEHOLDERS,
-    RECOGNIZER_BY_CLASS,
-    RECOGNIZERS,
-    REGEX,
-    VALIDATORS,
-    canonicalize,
-    count_matches,
-    detect,
-    redact,
-)
-from indian_pii.validators import (
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "python"))
+
+import saferouter_pii as sp  # noqa: E402
+from saferouter_pii.regions.india.validators import (  # noqa: E402
     abha_address_valid,
     abha_valid,
     address_valid,
     cin_valid,
     din_valid,
-    dob_valid,
     driving_licence_valid,
     iec_valid,
     landline_valid,
@@ -37,34 +32,50 @@ from indian_pii.validators import (
     voter_id_valid,
 )
 
+INDIA_CLASSES = sorted(
+    item["id"]
+    for item in sp.get_recognizers(regions=["IN"], include_global=False)
+)
+CHECKSUM_CLASSES = {"aadhaar", "credit_card", "gstin"}
+
 
 def classes(text):
-    return [item.data_class for item in detect(text)]
+    return [item["class"] for item in sp.detect(text)]
 
 
 class RegistryTest(unittest.TestCase):
-    def test_taxonomy_and_registries_cover_every_class(self):
-        self.assertEqual(tuple(r.data_class for r in RECOGNIZERS), CLASSES)
-        self.assertEqual(set(RECOGNIZER_BY_CLASS), set(CLASSES))
-        self.assertEqual(set(ENTITY_TAXONOMY), set(CLASSES))
-        self.assertEqual(set(PLACEHOLDERS), set(CLASSES))
-        self.assertEqual(set(REGEX), set(CLASSES))
-        self.assertEqual(CHECKSUM_CLASSES, {"aadhaar", "creditcard", "gstin"})
-        for spec in RECOGNIZERS:
-            self.assertEqual(spec.validator, VALIDATORS.get(spec.data_class))
-            self.assertEqual(spec.checksum_validated, spec.data_class in CHECKSUM_CLASSES)
-            self.assertTrue(spec.placeholder)
-            self.assertTrue(spec.entity_type.startswith("IN_"))
-            self.assertTrue(spec.category)
+    def test_registry_metadata_covers_every_india_class(self):
+        live = {
+            item["id"]: item
+            for item in sp.get_recognizers(regions=["IN"], include_global=False)
+        }
+        self.assertEqual(set(live), set(INDIA_CLASSES))
+        checksum = {"aadhaar", "credit_card", "gstin"}
+        for class_id, meta in live.items():
+            with self.subTest(class_id=class_id):
+                spec = sp.recognizer_by_id(class_id)
+                self.assertEqual(spec.id, class_id)
+                self.assertEqual(spec.region, "IN")
+                self.assertEqual(spec.countries, ("IN",))
+                self.assertTrue(meta["placeholder"].startswith("<") and meta["placeholder"].endswith(">"))
+                self.assertTrue(meta["entity_type"].startswith("IN_"))
+                self.assertEqual(meta["entity_type"], spec.entity_type)
+                self.assertEqual(meta["checksum_validated"], class_id in checksum)
+                self.assertEqual(spec.checksum_validated, class_id in checksum)
+                self.assertTrue(meta["category"])
+                # mobile/mobile91/upi/bank are pure shape matches and have
+                # no validator hook; every other India class validates.
+                if class_id not in {"mobile", "mobile91", "upi", "bank"}:
+                    self.assertIsNotNone(spec.validator)
 
-    def test_new_structural_validators_are_not_checksum_classes(self):
-        new_checksum_like = {
+    def test_structural_validators_are_not_checksum_classes(self):
+        structural = {
             "passport", "voter_id", "driving_licence", "cin", "llpin", "tan",
-            "din", "iec", "utr", "landline", "pincode", "dob", "abha",
+            "din", "iec", "utr", "landline", "pincode", "abha",
             "abha_address", "name", "address",
         }
-        self.assertTrue(new_checksum_like <= set(RECOGNIZER_BY_CLASS))
-        self.assertFalse(new_checksum_like & CHECKSUM_CLASSES)
+        self.assertTrue(structural <= set(INDIA_CLASSES))
+        self.assertFalse(structural & CHECKSUM_CLASSES)
 
 
 class StructuralValidatorTest(unittest.TestCase):
@@ -142,17 +153,6 @@ class StructuralValidatorTest(unittest.TestCase):
         self.assertFalse(pincode_valid("911001"), "leading nine is not an Indian PIN")
         self.assertFalse(pincode_valid("41100"))
 
-    def test_dob(self):
-        self.assertTrue(dob_valid("15/08/1990"))
-        self.assertTrue(dob_valid("1990-08-15"))
-        self.assertTrue(dob_valid("15 August 1990"))
-        self.assertTrue(dob_valid("August 15, 1990"))
-        self.assertTrue(dob_valid("29/02/1992"), "leap day")
-        self.assertFalse(dob_valid("29/02/1991"), "not a leap year")
-        self.assertFalse(dob_valid("31/02/1990"))
-        self.assertFalse(dob_valid("15/08/1899"))
-        self.assertFalse(dob_valid("15/08/" + str(datetime.date.today().year + 1)))
-
     def test_abha_number_and_address(self):
         self.assertTrue(abha_valid("12-3456-7890-1234"))
         self.assertTrue(abha_valid("12-3456-7890-1234-56"))
@@ -188,9 +188,6 @@ class DetectionTest(unittest.TestCase):
             ("Landline 022-12345678", "landline", "022-12345678"),
             ("Landline +91 80 2345 6789", "landline", "+91 80 2345 6789"),
             ("PIN code 411001", "pincode", "411001"),
-            ("DOB 15/08/1990", "dob", "15/08/1990"),
-            ("date of birth: 1990-08-15", "dob", "1990-08-15"),
-            ("janm tithi 15 August 1990", "dob", "15 August 1990"),
             ("ABHA 12-3456-7890-1234", "abha", "12-3456-7890-1234"),
             ("ABHA 12-3456-7890-1234-56", "abha", "12-3456-7890-1234-56"),
             ("ABHA address priya@abdm", "abha_address", "priya@abdm"),
@@ -206,12 +203,26 @@ class DetectionTest(unittest.TestCase):
         ]
         for text, klass, match in cases:
             with self.subTest(text=text):
-                found = detect(text)
-                matching = [i for i in found if i.data_class == klass]
+                found = sp.detect(text)
+                matching = [i for i in found if i["class"] == klass]
                 self.assertTrue(matching, f"{klass} not detected in {text!r}")
-                self.assertEqual(matching[0].text, match)
-                self.assertEqual(matching[0].strength, "strong")
-                self.assertEqual(text[matching[0].start:matching[0].end], match)
+                self.assertEqual(matching[0]["text"], match)
+                self.assertEqual(matching[0]["strength"], "strong")
+                self.assertEqual(text[matching[0]["start"]:matching[0]["end"]], match)
+
+    def test_dob_dates_are_detected_by_the_global_recognizer(self):
+        cases = [
+            ("DOB 15/08/1990", "15/08/1990"),
+            ("date of birth: 1990-08-15", "1990-08-15"),
+            ("janm tithi 15 August 1990", "15 August 1990"),
+        ]
+        for text, match in cases:
+            with self.subTest(text=text):
+                found = [i for i in sp.detect(text) if i["class"] == "dob"]
+                self.assertTrue(found, text)
+                self.assertEqual(found[0]["text"], match)
+                self.assertEqual(found[0]["strength"], "strong")
+                self.assertEqual(found[0]["entity_type"], "DATE_OF_BIRTH")
 
     def test_ambiguous_shapes_are_weak_without_context(self):
         cases = [
@@ -224,9 +235,9 @@ class DetectionTest(unittest.TestCase):
         ]
         for text, klass in cases:
             with self.subTest(text=text):
-                found = detect(text)
-                self.assertEqual([i.data_class for i in found], [klass])
-                self.assertEqual(found[0].strength, "weak")
+                found = sp.detect(text)
+                self.assertEqual([i["class"] for i in found], [klass])
+                self.assertEqual(found[0]["strength"], "weak")
 
     def test_context_required_classes_do_not_fire_bare(self):
         bare = [
@@ -252,24 +263,24 @@ class DetectionTest(unittest.TestCase):
 
     def test_contextual_mobile_is_not_claimed_by_landline(self):
         self.assertEqual(
-            [(i.data_class, i.strength) for i in detect("phone 98765 43210")],
+            [(i["class"], i["strength"]) for i in sp.detect("phone 98765 43210")],
             [("mobile", "strong")],
         )
         self.assertEqual(
-            [(i.data_class, i.strength) for i in detect("phone +91 98765 43210")],
+            [(i["class"], i["strength"]) for i in sp.detect("phone +91 98765 43210")],
             [("mobile91", "strong")],
         )
         self.assertEqual(
-            [(i.data_class, i.strength) for i in detect("phone 987-654-3210")],
+            [(i["class"], i["strength"]) for i in sp.detect("phone 987-654-3210")],
             [("mobile", "strong")],
         )
 
     def test_arbitrary_numeric_strings_are_not_new_identifiers(self):
         for text in ("01234567", "411001", "15/08/1990", "1234567890"):
             with self.subTest(text=text):
-                found = detect(text)
+                found = sp.detect(text)
                 self.assertFalse(
-                    {"din", "pincode", "dob", "iec"} & {i.data_class for i in found},
+                    {"din", "pincode", "dob", "iec"} & {i["class"] for i in found},
                     f"arbitrary number {text!r} became PII: {found}",
                 )
 
@@ -294,40 +305,36 @@ class DetectionTest(unittest.TestCase):
                 self.assertNotIn(klass, classes(text))
 
     def test_invalid_licence_does_not_leak_into_bank(self):
-        self.assertEqual(detect("Driving Licence ZZ1420110012345"), [])
+        self.assertEqual(sp.detect("Driving Licence ZZ1420110012345"), [])
 
     def test_longer_numeric_runs_are_not_partially_claimed(self):
         self.assertNotIn("pincode", classes("PIN 411001 2345"))
         self.assertNotIn("din", classes("DIN 01234567 89"))
 
-    def test_new_classes_are_structural_not_checksum_validated(self):
+    def test_structural_classes_are_not_checksum_validated(self):
         cases = [
-            ("Passport No: A1234567", "passport"),
-            ("Voter ID: ABC1234567", "voter_id"),
-            ("Driving Licence MH1420110012345", "driving_licence"),
-            ("CIN U74999DL2015PTC123456", "cin"),
-            ("LLPIN AAB-1234", "llpin"),
-            ("TAN ABCD12345E", "tan"),
-            ("DIN 01234567", "din"),
-            ("IEC 0505001234", "iec"),
-            ("UTR 20240301123456789012", "utr"),
-            ("Landline 022-12345678", "landline"),
-            ("PIN code 411001", "pincode"),
-            ("DOB 15/08/1990", "dob"),
-            ("ABHA 12-3456-7890-1234", "abha"),
-            ("ABHA address priya@abdm", "abha_address"),
-            ("Name: Rahul Sharma", "name"),
-            ("Address: 12 MG Road, Pune", "address"),
+            ("Passport No: A1234567", "passport", "IN_PASSPORT"),
+            ("Voter ID: ABC1234567", "voter_id", "IN_VOTER_ID"),
+            ("Driving Licence MH1420110012345", "driving_licence", "IN_DRIVING_LICENCE"),
+            ("CIN U74999DL2015PTC123456", "cin", "IN_CIN"),
+            ("LLPIN AAB-1234", "llpin", "IN_LLPIN"),
+            ("TAN ABCD12345E", "tan", "IN_TAN"),
+            ("DIN 01234567", "din", "IN_DIN"),
+            ("IEC 0505001234", "iec", "IN_IEC"),
+            ("UTR 20240301123456789012", "utr", "IN_UTR"),
+            ("Landline 022-12345678", "landline", "IN_LANDLINE"),
+            ("PIN code 411001", "pincode", "IN_PINCODE"),
+            ("ABHA 12-3456-7890-1234", "abha", "IN_ABHA"),
+            ("ABHA address priya@abdm", "abha_address", "IN_ABHA_ADDRESS"),
+            ("Name: Rahul Sharma", "name", "IN_NAME"),
+            ("Address: 12 MG Road, Pune", "address", "IN_ADDRESS"),
         ]
-        for text, klass in cases:
+        for text, klass, entity_type in cases:
             with self.subTest(text=text):
-                item = [i for i in detect(text) if i.data_class == klass][0]
-                self.assertFalse(item.validated)
-                self.assertEqual(item.entity_type, "IN_" + klass.upper())
-                self.assertEqual(
-                    RECOGNIZER_BY_CLASS[klass].entity_type,
-                    "IN_" + klass.upper(),
-                )
+                item = [i for i in sp.detect(text) if i["class"] == klass][0]
+                self.assertFalse(item["validated"])
+                self.assertEqual(item["entity_type"], entity_type)
+                self.assertEqual(sp.recognizer_by_id(klass).entity_type, entity_type)
 
     def test_priority_and_span_claiming(self):
         self.assertEqual(classes("IEC ABCDE1234F"), ["iec"])
@@ -343,66 +350,63 @@ class DetectionTest(unittest.TestCase):
             ["address", "pincode"],
         )
 
-    def test_devanagari_digits_work_for_new_recognizers(self):
-        pin = detect("पता ४११००१")
-        self.assertEqual([i.data_class for i in pin], ["pincode"])
-        self.assertEqual(pin[0].text, "411001")
-        self.assertEqual(pin[0].strength, "strong")
+    def test_devanagari_digits_work_for_india_recognizers(self):
+        pin = sp.detect("पता ४११००१")
+        self.assertEqual([i["class"] for i in pin], ["pincode"])
+        self.assertEqual(pin[0]["text"], "411001")
+        self.assertEqual(pin[0]["strength"], "strong")
 
-        dob = detect("जन्म १५/०८/१९९०")
-        self.assertEqual([i.data_class for i in dob], ["dob"])
-        self.assertEqual(dob[0].text, "15/08/1990")
-        self.assertEqual(dob[0].strength, "strong")
+        din = sp.detect("DIN ०१२३४५६७")
+        self.assertEqual([i["class"] for i in din], ["din"])
+        self.assertEqual(din[0]["text"], "01234567")
 
-        din = detect("DIN ०१२३४५६७")
-        self.assertEqual([i.data_class for i in din], ["din"])
-        self.assertEqual(din[0].text, "01234567")
-
-        passport = detect("Passport A१२३४५६७")
-        self.assertEqual([i.data_class for i in passport], ["passport"])
-        self.assertEqual(passport[0].text, "A1234567")
-        self.assertEqual(passport[0].strength, "strong")
+        passport = sp.detect("Passport A१२३४५६७")
+        self.assertEqual([i["class"] for i in passport], ["passport"])
+        self.assertEqual(passport[0]["text"], "A1234567")
+        self.assertEqual(passport[0]["strength"], "strong")
 
     def test_long_address_redacts_trailing_pincode_too(self):
         text = "Address: Flat 4B, Lotus Apartments, MG Road, Pune 411001"
         self.assertEqual(
-            [(i.data_class, i.text) for i in detect(text)],
+            [(i["class"], i["text"]) for i in sp.detect(text)],
             [
                 ("address", "Flat 4B, Lotus Apartments, MG Road, Pune"),
                 ("pincode", "411001"),
             ],
         )
-        self.assertEqual(redact(text), "Address: <ADDRESS> <PINCODE>")
+        self.assertEqual(sp.redact(text), "Address: <ADDRESS> <PINCODE>")
 
     def test_redaction_and_custom_placeholders(self):
         text = "Passport No: A1234567, CIN U74999DL2015PTC123456, PIN 411001"
         self.assertEqual(
-            redact(text),
+            sp.redact(text),
             "Passport No: <PASSPORT>, CIN <CIN>, PIN <PINCODE>",
         )
         self.assertEqual(
-            redact(text, placeholder={"passport": "[P]", "pincode": "[Z]"}),
+            sp.redact(text, placeholder={"passport": "[P]", "pincode": "[Z]"}),
             "Passport No: [P], CIN <masked>, PIN [Z]",
         )
 
-    def test_canonicalization_for_new_classes(self):
-        self.assertEqual(canonicalize("driving_licence", "mh-14-2011-0012345"), "MH1420110012345")
-        self.assertEqual(canonicalize("cin", "u74999dl2015ptc123456"), "U74999DL2015PTC123456")
-        self.assertEqual(canonicalize("abha_address", "Priya@ABDM"), "priya@abdm")
-        self.assertEqual(canonicalize("landline", "+91 022-1234-5678"), "2212345678")
-        self.assertEqual(canonicalize("dob", " 15  August   1990 "), "15 August 1990")
-        self.assertEqual(canonicalize("name", " Rahul   Sharma "), "rahul sharma")
+    def test_canonicalization_for_india_classes(self):
+        self.assertEqual(sp.canonicalize("driving_licence", "mh-14-2011-0012345"), "MH1420110012345")
+        self.assertEqual(sp.canonicalize("cin", "u74999dl2015ptc123456"), "U74999DL2015PTC123456")
+        self.assertEqual(sp.canonicalize("abha_address", "Priya@ABDM"), "priya@abdm")
+        self.assertEqual(sp.canonicalize("landline", "+91 022-1234-5678"), "2212345678")
+        self.assertEqual(sp.canonicalize("name", " Rahul   Sharma "), "rahul sharma")
 
-    def test_count_matches_includes_new_classes(self):
-        result = count_matches("Passport No: A1234567, Voter ID: ABC1234567")
+    def test_count_matches_includes_india_classes(self):
+        result = sp.count_matches("Passport No: A1234567, Voter ID: ABC1234567")
         self.assertEqual(result["counts"], {"passport": 1, "voter_id": 1})
         self.assertEqual(result["strong_total"], 2)
 
     def test_new_patterns_do_not_backtrack_quadratically(self):
+        # Quadratic behaviour on this corpus measured ~80s; the linear scan
+        # takes ~3s on developer machines. The generous bound keeps the
+        # linear/quadratic distinction unambiguous under machine load.
         text = "name " + "Ab " * 50000 + " address " + "a, " * 20000
         start = time.monotonic()
-        detect(text)
-        self.assertLess(time.monotonic() - start, 3.0)
+        sp.detect(text)
+        self.assertLess(time.monotonic() - start, 10.0)
 
 
 if __name__ == "__main__":

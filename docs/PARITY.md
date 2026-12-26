@@ -194,23 +194,23 @@ These are interface/runtime differences, not detection-rule differences.
 | Area | Python (`saferouter_pii`) | JavaScript (`@saferouter/pii-recognizers`) |
 | --- | --- | --- |
 | Import | `import saferouter_pii as sp` | `import SR, { detect, redact, ... } from '@saferouter/pii-recognizers'` |
-| Detection | `detect(text, options=None, *, regions=None, countries=None, classes=None, include_global=True, recognizer_options=None)` | `detect(text, options)` where the second argument may be an options object or a legacy class/classes value |
-| Positional second argument | Mapping of options or legacy class name/iterable | Options object or legacy class name/iterable |
+| Detection | `detect(text, options=None, *, regions=None, countries=None, classes=None, include_global=True, recognizer_options=None)` | `detect(text, options)` where `options` is an options object (or `undefined`) |
+| Positional second argument | Options mapping or `None` (keyword filters otherwise) | Options object or `undefined` |
 | Counts call | `count_matches(...)` | `countMatches(...)` |
 | Redaction | `redact(text, placeholder=None, *, options=None, regions=None, ...)` | `redact(text, placeholder, options)` with options-aware second argument |
-| Result object | `Match(dict)` with mapping keys and attribute aliases (`data_class`, `entity_type`, `type`, and any key through `__getattr__`) | Plain mutable object with contract fields plus non-enumerable `dataClass`/`entityType` getters |
-| Counts object | snake_case keys only (`counts`, `total`, `strong_counts`, `strong_total`) | camelCase keys plus snake_case count aliases |
+| Result object | `Match(dict)` — the documented dictionary contract, no attribute aliases | Plain mutable object with exactly the contract fields |
+| Counts object | snake_case keys only (`counts`, `total`, `strong_counts`, `strong_total`) | identical snake_case keys |
 | DOB configuration | `configure_dob`, `dob_config`, `reset_dob_config`, `parse_date_of_birth`, `dob_date_valid`, per-call `recognizer_options` (`{"dob": {...}}`) | `configureDob`, `dobConfig`, `resetDobConfig`, `parseDateOfBirth`, `dobDateValid`, per-call `recognizerOptions` (`{ dob: {...} }`) (named exports and on `SR`) |
 | Registry metadata | `get_recognizers()` returns list of metadata dicts; `get_recognizer(id)` returns one dict or raises `KeyError`; `RecognizerSpec` dataclasses are exposed in `saferouter_pii.registry` | `getRecognizers()`/`getRecognizer(id)` return metadata objects (throw `Error`); `RECOGNIZERS`, `recognizerById`, `registerRecognizer` are exported |
-| Metadata aliases | `id`, `entity_type`, `category`, `context_required`, `checksum_validated`, `requires_at`, `is_business_identifier`, `aliases`, ... | Same taxonomy via `taxonomy.json`; legacy `SR.RECOGNIZERS` entries include camelCase and snake_case aliases and fresh regex clones per access |
+| Metadata aliases | `id`, `entity_type`, `category`, `context_required`, `checksum_validated`, `requires_at`, `is_business_identifier`, `aliases`, ... | Same taxonomy via `taxonomy.json`; `SR.RECOGNIZERS` entries include camelCase and snake_case metadata keys and fresh regex clones per access |
 | Browser/global namespace | None; import the package | Importing `js/index.js` also attaches the compatibility namespace to `globalThis.SR`; `js/pii-recognizers.global.js` is the committed classic IIFE build for `<script>`/`require` consumers |
 
 Python exports helpers from submodules (`saferouter_pii.core`,
 `saferouter_pii.global`, `saferouter_pii.regions`, validators in the country
 modules) as well as the top-level API. JavaScript exports named validators,
 normalization helpers, `TAXONOMY`, `IBAN_COUNTRIES`, validators and the `SR`
-default namespace. Consult the module exports or `getRecognizers()` rather than
-assuming legacy `indian_pii` or old `js/indian-pii.js` shapes.
+default namespace. Consult the module exports or `getRecognizers()` rather
+than assuming older shapes.
 
 ### Runtime environment
 
@@ -226,38 +226,22 @@ assuming legacy `indian_pii` or old `js/indian-pii.js` shapes.
 - **No network/runtime dependencies:** Python uses only the standard library;
   JavaScript has no runtime dependencies and the classic bundle contains no
   network calls or dynamic module loading. Both are offline.
-- **Optional Presidio:** Presidio remains an optional Python-only integration
-  in the legacy `indian_pii` package (`indian_pii.presidio`). The new
-  `saferouter_pii` package has no Presidio adapter; installing
-  `saferouter-pii-recognizers[presidio]` alone does not change that.
 
-## Legacy baseline and evaluation
+## Historical evaluation baselines
 
-The pre-refactor Python package `indian_pii/` and classic script
-`js/indian-pii.js` are retained untouched for legacy tests, evaluation,
-benchmark and downstream compatibility. They are not part of the new shared
-contract:
-
-- Legacy preserves its old class IDs (for example `creditcard`) and old
-  APIs (`Identifier`, old JS `SR.detect(text, classes)` semantics, etc.).
-- New India recognizers preserve the legacy rules and tested behavior; the
-  new Python package scanning with `regions=["IN"]` matched the legacy
-  `indian_pii` results over the evaluation/benchmark corpus after the
-  `creditcard` → `credit_card` class-name mapping.
-- `evaluation/` and `bench/` runners still exercise the legacy
-  `indian_pii` / `js/indian-pii.js` baseline so historical pinned reports stay
-  reproducible. Their tests remain in the suite.
-- Presidio tests (`tests/test_presidio*.py`) exercise the legacy optional
-  adapter and are skipped when Presidio is not installed.
-
-Migrate new consumers to `@saferouter/pii-recognizers` /
-`saferouter-pii-recognizers` and explicit filters; see
-[`DOWNSTREAM_INTEGRATION.md`](DOWNSTREAM_INTEGRATION.md).
+The archived Phase 5 report (`evaluation/reports/report.*`) predates the
+legacy-interface cleanup: it was produced by the removed `indian_pii` /
+`js/indian-pii.js` implementations over the corpus as it was labelled then
+(legacy `creditcard` class id). It is kept as immutable reference data and its
+preserved summary is pinned by `evaluation/test_evaluation.py`; it is not
+reproduced by the current runners. The current pinned report
+(`phase-5.1-report.*`) is regenerated from the canonical implementation and
+uses the canonical class ids.
 
 ## Verification
 
 ```bash
-# Python: new API/vector/region tests plus preserved legacy suites
+# Python: API/vector/region/India accuracy tests
 python3 -m unittest discover -s tests -v
 
 # JavaScript: shared vectors, API, region rules, noise hygiene, classic bundle

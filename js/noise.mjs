@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Detector noise report: for each generated corpus, which identifier class
 // matched and how often (weak+strong / strong). Deterministic: the same seed
-// always prints the same table, which is what the comments in
-// indian-pii.js quote.
+// always prints the same table, which is what the measured-rate comments in
+// the recognizer modules quote.
 //
 //   node js/noise.mjs                 # 3,000 samples per corpus
 //   NOISE_SAMPLES=10000 node js/noise.mjs
@@ -22,7 +22,7 @@ for (const [name, gen] of Object.entries(corpora)) {
   for (let i = 0; i < N; i++) {
     const r = SR.countMatches(gen());
     for (const c of Object.keys(r.counts)) any[c] = (any[c] || 0) + 1;
-    for (const c of Object.keys(r.strongCounts)) strong[c] = (strong[c] || 0) + 1;
+    for (const c of Object.keys(r.strong_counts)) strong[c] = (strong[c] || 0) + 1;
   }
   const cells = Object.keys(any)
     .map((c) => `${c} ${((any[c] / N) * 100).toFixed(1)}%/${((strong[c] || 0) / N * 100).toFixed(1)}%`)

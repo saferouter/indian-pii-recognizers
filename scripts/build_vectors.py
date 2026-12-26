@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build shared/vectors.json from the legacy vectors and synthetic cases.
+"""Build shared/vectors.json from the hand-curated corpus and synthetic cases.
 
 Expected values are snapshots from the Python implementation; the JavaScript
 parity suite must produce the same fields.  Synthetic data only.
@@ -229,14 +229,11 @@ def describe(text, options=None):
 
 
 def main():
-    legacy_path = ROOT / "js" / "vectors.json"
     shared_path = ROOT / "shared" / "vectors.json"
     vectors = []
     if shared_path.exists():
         # Rebuilding: keep existing hand-curated vector corpus as base.
         existing = json.loads(shared_path.read_text())
-    elif legacy_path.exists():
-        existing = json.loads(legacy_path.read_text())
     else:
         existing = []
     seen = set()
@@ -248,7 +245,6 @@ def main():
             continue
         seen.add(key)
         vectors.append(describe(text, options))
-    # Legacy entries need the class alias migration from creditcard.
     for text, options in NEW_CASES:
         key = (text, json.dumps(options, sort_keys=True))
         if key in seen:

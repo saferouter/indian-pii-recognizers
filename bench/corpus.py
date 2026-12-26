@@ -230,7 +230,7 @@ DOCS = [
         "name": "pii-card-luhn-valid",
         "category": "pii-prose",
         "text": "The card 4111 1111 1111 1111 on file expires next year.",
-        "expected": [("creditcard", "4111 1111 1111 1111")],
+        "expected": [("credit_card", "4111 1111 1111 1111")],
     },
     {
         "name": "pii-gstin",

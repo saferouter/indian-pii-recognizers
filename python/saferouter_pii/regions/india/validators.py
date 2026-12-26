@@ -268,53 +268,6 @@ def pincode_valid(value):
     return bool(re.fullmatch(r"[1-8][0-9]{5}", strip_whitespace(value)))
 
 
-_MONTHS = {
-    "jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,
-    "jul": 7, "aug": 8, "sep": 9, "oct": 10, "nov": 11, "dec": 12,
-}
-
-
-def dob_valid(value):
-    """True for a syntactically valid, plausible date of birth.
-
-    Numeric dates are interpreted as DD/MM/YYYY (Indian convention) or
-    YYYY-MM-DD (ISO).  Named-month forms like ``15 August 1990`` or
-    ``August 15, 1990`` are also accepted.  The year must be 1900 or later
-    and not in the future.
-    """
-    s = collapse_whitespace(value)
-    if not s:
-        return False
-    day = month = year = None
-    m = re.fullmatch(r"([0-9]{1,2})[/.-]([0-9]{1,2})[/.-]([0-9]{4})", s)
-    if m:
-        day, month, year = int(m.group(1)), int(m.group(2)), int(m.group(3))
-    if m is None:
-        m = re.fullmatch(r"([0-9]{4})[/.-]([0-9]{1,2})[/.-]([0-9]{1,2})", s)
-        if m:
-            year, month, day = int(m.group(1)), int(m.group(2)), int(m.group(3))
-    if m is None:
-        m = re.fullmatch(r"([0-9]{1,2})[ \t]+([A-Za-z]{3,9}),?[ \t]+([0-9]{4})", s)
-        if m:
-            day = int(m.group(1))
-            month = _MONTHS.get(m.group(2).lower()[:3])
-            year = int(m.group(3))
-    if m is None:
-        m = re.fullmatch(r"([A-Za-z]{3,9})[ \t]+([0-9]{1,2}),?[ \t]+([0-9]{4})", s)
-        if m:
-            month = _MONTHS.get(m.group(1).lower()[:3])
-            day = int(m.group(2))
-            year = int(m.group(3))
-    if m is None or month is None or day is None or year is None:
-        return False
-    if not (1900 <= year <= _current_year()):
-        return False
-    try:
-        datetime.date(year, month, day)
-    except ValueError:
-        return False
-    return True
-
 
 def abha_valid(value):
     """ABHA / Health ID number shape.

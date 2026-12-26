@@ -1,10 +1,12 @@
 #!/usr/bin/env node
-// Independent JavaScript evaluation runner for Indian PII Recognizers.
+// Independent JavaScript evaluation runner for the unified recognizers.
 //
 // Reads the hand-labelled corpus in evaluation/corpus.json, evaluates the
-// JavaScript implementation in js/indian-pii.js, and emits the same report
-// schema as evaluation/run.py. Corpus label offsets are Unicode code-point
-// offsets; JS UTF-16 match offsets are converted before scoring.
+// generated classic bundle (js/pii-recognizers.global.js, the browser
+// distribution built from the canonical ESM entry point), and emits the
+// same report schema as evaluation/run.py. Corpus label offsets are
+// Unicode code-point offsets; JS UTF-16 match offsets are converted
+// before scoring.
 //
 // Usage:
 //   node evaluation/run.mjs
@@ -20,7 +22,7 @@ import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-require(path.join(ROOT, 'js', 'indian-pii.js'));
+require(path.join(ROOT, 'js', 'pii-recognizers.global.js'));
 const SR = globalThis.SR;
 
 const CORPUS_PATH = path.join(path.dirname(fileURLToPath(import.meta.url)), 'corpus.json');
@@ -132,8 +134,8 @@ function jsPredictions(text) {
     const start = utf16ToCodePointIndex(text, match.start);
     const end = utf16ToCodePointIndex(text, match.end);
     return {
-      class: match.dataClass,
-      entity_type: match.entityType,
+      class: match.class,
+      entity_type: match.entity_type,
       category: match.category,
       start,
       end,
@@ -141,7 +143,7 @@ function jsPredictions(text) {
       matched_text: match.text,
       strength: match.strength,
       validated: Boolean(match.validated),
-      canonical: SR.canonicalize(match.dataClass, match.text),
+      canonical: SR.canonicalize(match.class, match.text),
     };
   });
   out.sort((a, b) => (
@@ -436,8 +438,20 @@ function buildReport(engine, corpus, docResults, corpusSha256) {
     if (!categories.includes(doc.category)) categories.push(doc.category);
   }
 
+  // The evaluated class universe is derived from the hand-labelled corpus
+  // (plus classes the recognizers actually predicted), exactly like the
+  // Python runner, so both engines report the same rows.
+  const universe = new Set();
+  for (const doc of corpus.documents) {
+    for (const label of doc.labels) universe.add(label.class);
+  }
+  for (const docResult of docResults) {
+    for (const pred of docResult.predictions) universe.add(pred.class);
+    for (const fp of docResult.false_positives) universe.add(fp.class);
+  }
+
   const byClassCounts = {};
-  for (const cls of SR.CLASSES) {
+  for (const cls of universe) {
     byClassCounts[cls] = { expected: 0, predicted: 0, tp: 0, fp: 0, fn: 0, partial_spans: 0 };
   }
   for (const docResult of docResults) {
@@ -450,7 +464,7 @@ function buildReport(engine, corpus, docResults, corpusSha256) {
     }
   }
   const byClass = {};
-  for (const cls of SR.CLASSES) {
+  for (const cls of universe) {
     const counts = byClassCounts[cls];
     counts.tp = counts.expected - counts.fn;
     byClass[cls] = {
@@ -473,7 +487,7 @@ function buildReport(engine, corpus, docResults, corpusSha256) {
   const overall = emptyCounts();
   for (const docResult of docResults) addCounts(overall, docResult);
   const summary = finishCounts(overall);
-  const active = SR.CLASSES
+  const active = [...universe]
     .map((cls) => byClass[cls])
     .filter((entry) => entry.expected || entry.predicted);
   if (active.length) {
@@ -526,7 +540,7 @@ function buildReport(engine, corpus, docResults, corpusSha256) {
       documents: corpus.documents.length,
       labels: totalLabels,
       chars: totalChars,
-      classes: SR.CLASSES.length,
+      classes: universe.size,
       categories,
       sha256: corpusSha256,
     },
@@ -565,7 +579,7 @@ function renderMarkdown(report) {
   const corpus = report.corpus;
   const summary = report.summary;
   lines.push(
-    `# Indian PII Recognizers — independent accuracy evaluation (${report.engine})`,
+    `# SafeRouter PII recognizers — independent accuracy evaluation (${report.engine})`,
     '',
     `Corpus v${corpus.version} · ${corpus.documents} documents · ${corpus.labels} hand-labelled entities · ${corpus.classes} classes · sha256 \`${corpus.sha256}\``,
     '',

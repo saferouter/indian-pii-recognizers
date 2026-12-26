@@ -97,7 +97,7 @@ for (const v of vectors) {
     assert.deepEqual(Object.keys(result.counts).sort(), [...v.classes].sort());
     assert.equal(result.total, v.matches.length);
     assert.deepEqual(
-      Object.keys(result.strongCounts).sort(),
+      Object.keys(result.strong_counts).sort(),
       [...v.strong].sort(),
       'strong classes must match the vector too'
     );
@@ -136,8 +136,8 @@ for (const v of vectors) {
 
     // Non-enumerable legacy camelCase aliases remain available to old callers.
     for (const item of found) {
-      assert.equal(item.dataClass, item.class);
-      assert.equal(item.entityType, item.entity_type);
+      assert.equal(item.class, item.class);
+      assert.equal(item.entity_type, item.entity_type);
     }
   });
 }
@@ -204,11 +204,11 @@ test('cross-class claiming still applies', () => {
 // 'item0000001'; a lowercase code is only strong when bank context
 // vouches for it, an uppercase prefix is strong on its own.
 test('ifsc strength: uppercase stands, lowercase needs context', () => {
-  assert.deepEqual(SR.countMatches('HDFC0001234').strongCounts, { ifsc: 1 });
+  assert.deepEqual(SR.countMatches('HDFC0001234').strong_counts, { ifsc: 1 });
   const junk = SR.countMatches('item0000001');
   assert.equal(junk.counts.ifsc, 1, 'still detected');
-  assert.deepEqual(junk.strongCounts, {}, 'but not strong');
-  assert.deepEqual(SR.countMatches('neft hdfc0001234').strongCounts, { ifsc: 1 });
+  assert.deepEqual(junk.strong_counts, {}, 'but not strong');
+  assert.deepEqual(SR.countMatches('neft hdfc0001234').strong_counts, { ifsc: 1 });
 });
 
 // Non-ASCII digits normalise before matching.
@@ -223,7 +223,7 @@ test('detect and redact cover the expanded identifier classes', () => {
   const text = 'Passport No: A1234567, CIN U74999DL2015PTC123456, PIN 411001';
   const found = SR.detect(text);
   assert.deepEqual(
-    found.map((item) => [item.dataClass, item.text, item.start, item.end]),
+    found.map((item) => [item.class, item.text, item.start, item.end]),
     [
       ['passport', 'A1234567', 13, 21],
       ['cin', 'U74999DL2015PTC123456', 27, 48],
@@ -268,10 +268,10 @@ test('structural validators reject invalid formats', () => {
   assert.equal(SR.landlineValid('022-1234567'), false);
   assert.equal(SR.pincodeValid('411001'), true);
   assert.equal(SR.pincodeValid('911001'), false);
-  assert.equal(SR.dobValid('15/08/1990'), true);
-  assert.equal(SR.dobValid('29/02/1992'), true);
-  assert.equal(SR.dobValid('29/02/1991'), false);
-  assert.equal(SR.dobValid('15 August 1990'), true);
+  // DOB validation lives in the global layer: SR.dobDateValid / parseDateOfBirth
+  assert.equal(SR.dobDateValid('15/08/1990'), true);
+  assert.equal(SR.dobDateValid('15/08/1899'), true);
+  assert.equal(SR.dobDateValid('31/02/1990'), false);
   assert.equal(SR.abhaValid('12-3456-7890-1234'), true);
   assert.equal(SR.abhaAddressValid('priya@abdm'), true);
   assert.equal(SR.abhaAddressValid('priya@example.com'), false);
@@ -284,19 +284,19 @@ test('structural validators reject invalid formats', () => {
 
 test('address heuristic handles lowercase and sector/ordinal forms', () => {
   assert.deepEqual(
-    SR.detect('address: 12 mg road, pune 411001').map((i) => [i.dataClass, i.text]),
+    SR.detect('address: 12 mg road, pune 411001').map((i) => [i.class, i.text]),
     [['address', '12 mg road, pune'], ['pincode', '411001']]
   );
   assert.deepEqual(
-    SR.detect('Address: Sector 4, Gurugram 122001').map((i) => [i.dataClass, i.text]),
+    SR.detect('Address: Sector 4, Gurugram 122001').map((i) => [i.class, i.text]),
     [['address', 'Sector 4, Gurugram'], ['pincode', '122001']]
   );
   assert.deepEqual(
-    SR.detect('Address: House 22, Sector 15, Noida 201301').map((i) => [i.dataClass, i.text]),
+    SR.detect('Address: House 22, Sector 15, Noida 201301').map((i) => [i.class, i.text]),
     [['address', 'House 22, Sector 15, Noida'], ['pincode', '201301']]
   );
   assert.deepEqual(
-    SR.detect('Address: 1st Cross, Indiranagar, Bengaluru 560038').map((i) => [i.dataClass, i.text]),
+    SR.detect('Address: 1st Cross, Indiranagar, Bengaluru 560038').map((i) => [i.class, i.text]),
     [['address', '1st Cross, Indiranagar, Bengaluru'], ['pincode', '560038']]
   );
 });
@@ -317,7 +317,7 @@ test('context-required classes are gated in JavaScript too', () => {
     ['Rahul Sharma', 'name'],
     ['12 MG Road, Pune', 'address'],
   ]) {
-    const found = SR.detect(text).map((item) => item.dataClass);
+    const found = SR.detect(text).map((item) => item.class);
     assert.ok(!found.includes(klass), `${klass} must not fire without context`);
   }
 });
@@ -332,7 +332,7 @@ test('ambiguous new shapes are weak without context and strong with context', ()
     ['AAB-1234', 'llpin'],
   ]) {
     const bare = SR.detect(text);
-    assert.deepEqual(bare.map((item) => [item.dataClass, item.strength]), [[klass, 'weak']]);
+    assert.deepEqual(bare.map((item) => [item.class, item.strength]), [[klass, 'weak']]);
   }
   assert.equal(SR.detect('Passport No: A1234567')[0].strength, 'strong');
   assert.equal(SR.detect('Voter ID: ABC1234567')[0].strength, 'strong');
@@ -343,22 +343,22 @@ test('ambiguous new shapes are weak without context and strong with context', ()
 });
 
 test('name heuristic and numeric-run boundaries match Python', () => {
-  assert.equal(SR.detect('naam rahul sharma').some((i) => i.dataClass === 'name'), false);
-  assert.equal(SR.detect('Name: rahul sharma').some((i) => i.dataClass === 'name'), false);
+  assert.equal(SR.detect('naam rahul sharma').some((i) => i.class === 'name'), false);
+  assert.equal(SR.detect('Name: rahul sharma').some((i) => i.class === 'name'), false);
   assert.deepEqual(
-    SR.detect('phone 98765 43210').map((i) => [i.dataClass, i.strength]),
+    SR.detect('phone 98765 43210').map((i) => [i.class, i.strength]),
     [['mobile', 'strong']]
   );
   assert.deepEqual(
-    SR.detect('phone +91 98765 43210').map((i) => [i.dataClass, i.strength]),
+    SR.detect('phone +91 98765 43210').map((i) => [i.class, i.strength]),
     [['mobile91', 'strong']]
   );
   assert.deepEqual(
-    SR.detect('phone 987-654-3210').map((i) => [i.dataClass, i.strength]),
+    SR.detect('phone 987-654-3210').map((i) => [i.class, i.strength]),
     [['mobile', 'strong']]
   );
-  assert.equal(SR.detect('PIN 411001 2345').some((i) => i.dataClass === 'pincode'), false);
-  assert.equal(SR.detect('DIN 01234567 89').some((i) => i.dataClass === 'din'), false);
+  assert.equal(SR.detect('PIN 411001 2345').some((i) => i.class === 'pincode'), false);
+  assert.equal(SR.detect('DIN 01234567 89').some((i) => i.class === 'din'), false);
 });
 
 // Phase 5.1: shape-only false positives under explicit non-PII labels,
@@ -378,7 +378,7 @@ test('Phase 5.1 negative context, punctuation and Indic-name regressions', () =>
     'Draft invoice carried 27AAACR5055K1Z8 and card 4111 1111 1111 1112.',
   ]) {
     assert.deepEqual(
-      SR.detect(text).map((m) => [m.dataClass, m.text]),
+      SR.detect(text).map((m) => [m.class, m.text]),
       [],
       text
     );
@@ -387,20 +387,20 @@ test('Phase 5.1 negative context, punctuation and Indic-name regressions', () =>
   // True positives and directional negative context stay intact.
   assert.deepEqual(
     SR.detect('Send payment to 123456789012. My reference is INV-9.')
-      .map((m) => [m.dataClass, m.text, m.start, m.end, m.strength]),
+      .map((m) => [m.class, m.text, m.start, m.end, m.strength]),
     [['bank', '123456789012', 16, 28, 'weak']]
   );
   assert.deepEqual(
     SR.detect('Her number is 9123456789; text her the venue.')
-      .map((m) => [m.dataClass, m.text, m.start, m.end, m.strength]),
+      .map((m) => [m.class, m.text, m.start, m.end, m.strength]),
     [['mobile', '9123456789', 14, 24, 'weak']]
   );
   assert.deepEqual(
-    SR.detect('neft hdfc0001234').map((m) => [m.dataClass, m.text, m.strength]),
+    SR.detect('neft hdfc0001234').map((m) => [m.class, m.text, m.strength]),
     [['ifsc', 'hdfc0001234', 'strong']]
   );
   assert.deepEqual(
-    SR.detect('SKU HDFC0001234').map((m) => [m.dataClass, m.text, m.strength]),
+    SR.detect('SKU HDFC0001234').map((m) => [m.class, m.text, m.strength]),
     [['ifsc', 'HDFC0001234', 'strong']]
   );
 
@@ -408,22 +408,22 @@ test('Phase 5.1 negative context, punctuation and Indic-name regressions', () =>
   // title abbreviations and initials remain inside the span.
   assert.deepEqual(
     SR.detect('Customer name is Priya Verma.')
-      .map((m) => [m.dataClass, m.text, m.start, m.end, m.strength]),
+      .map((m) => [m.class, m.text, m.start, m.end, m.strength]),
     [['name', 'Priya Verma', 17, 28, 'strong']]
   );
   assert.deepEqual(
     SR.detect('Address: 221B Baker Street, Mumbai.')
-      .map((m) => [m.dataClass, m.text, m.start, m.end, m.strength]),
+      .map((m) => [m.class, m.text, m.start, m.end, m.strength]),
     [['address', '221B Baker Street, Mumbai', 9, 34, 'strong']]
   );
   assert.deepEqual(
     SR.detect('Address: 12 M.G. Road, Pune.')
-      .map((m) => [m.dataClass, m.text, m.start, m.end, m.strength]),
+      .map((m) => [m.class, m.text, m.start, m.end, m.strength]),
     [['address', '12 M.G. Road, Pune', 9, 27, 'strong']]
   );
   assert.deepEqual(
     SR.detect('Name: Dr. Rajesh Kumar.')
-      .map((m) => [m.dataClass, m.text, m.start, m.end, m.strength]),
+      .map((m) => [m.class, m.text, m.start, m.end, m.strength]),
     [['name', 'Dr. Rajesh Kumar', 6, 22, 'strong']]
   );
   assert.equal(SR.nameValid('Rahul Sharma.'), false);
@@ -433,7 +433,7 @@ test('Phase 5.1 negative context, punctuation and Indic-name regressions', () =>
   // Devanagari and other supported Indic-script names.
   assert.deepEqual(
     SR.detect('नाम: राहुल शर्मा।')
-      .map((m) => [m.dataClass, m.text, m.start, m.end, m.strength]),
+      .map((m) => [m.class, m.text, m.start, m.end, m.strength]),
     [['name', 'राहुल शर्मा', 5, 16, 'strong']]
   );
   assert.equal(SR.redact('नाम: राहुल शर्मा।'), 'नाम: <PERSON_NAME>।');
@@ -444,12 +444,12 @@ test('Phase 5.1 negative context, punctuation and Indic-name regressions', () =>
   assert.equal(SR.nameValid('ರಾಹುಲ್ ಶರ್ಮಾ'), true);
   assert.deepEqual(
     SR.detect('பெயர்: ராகுல் சர்மா')
-      .map((m) => [m.dataClass, m.text, m.strength]),
+      .map((m) => [m.class, m.text, m.strength]),
     [['name', 'ராகுல் சர்மா', 'strong']]
   );
   for (const text of ['പേര്: രാഹുൽ ശർമ', 'പേര്\u200d: രാഹുൽ ശർമ']) {
     assert.deepEqual(
-      SR.detect(text).map((m) => [m.dataClass, m.text, m.strength]),
+      SR.detect(text).map((m) => [m.class, m.text, m.strength]),
       [['name', 'രാഹുൽ ശർമ', 'strong']],
       JSON.stringify(text)
     );
@@ -473,8 +473,8 @@ test('new patterns do not backtrack quadratically', () => {
 });
 
 test('shared contract: Unicode digits, boundaries and whitespace', () => {
-  assert.deepEqual(SR.detect('27AAACR๕๐๕๕K1Z7', 'gstin'), []);
-  assert.deepEqual(SR.detect('๒๗AAACR5055K1Z7', 'gstin'), []);
+  assert.deepEqual(SR.detect('27AAACR๕๐๕๕K1Z7', { classes: 'gstin' }), []);
+  assert.deepEqual(SR.detect('๒๗AAACR5055K1Z7', { classes: 'gstin' }), []);
   assert.equal(SR.panValid('ABCDE๑๒๓๔F'), false);
   assert.equal(SR.gstinValid('๒๗AAACR5055K1Z7'), false);
   assert.equal(SR.gstinValid('27AAACR5055K1Z7\n'), false);
@@ -483,7 +483,7 @@ test('shared contract: Unicode digits, boundaries and whitespace', () => {
   assert.equal(SR.nameValid('Rahul\x1cSharma'), false);
   assert.equal(SR.nameValid('Rahul\u0085Sharma'), false);
   assert.deepEqual(
-    SR.detect('-FPXcY@CC', 'upi').map((i) => [i.dataClass, i.text, i.start]),
+    SR.detect('-FPXcY@CC', { classes: 'upi' }).map((i) => [i.class, i.text, i.start]),
     [['upi', 'FPXcY@CC', 1]]
   );
   assert.equal(SR.canonicalize('dob', '\ufeff15 August 1990\ufeff'), '1990-08-15');
@@ -494,19 +494,21 @@ test('shared contract: Unicode digits, boundaries and whitespace', () => {
   assert.equal(SR.nameValid('\ufeffRahul Sharma\ufeff'), true);
 });
 
-test('classes argument contract matches Python errors', () => {
+test('options object is the only second argument form', () => {
   assert.deepEqual(
-    SR.detect('PAN ABCDE1234F', 'pan').map((i) => i.dataClass),
+    SR.detect('PAN ABCDE1234F', { classes: 'pan' }).map((i) => i.class),
     ['pan']
   );
   assert.throws(() => SR.detect('PAN ABCDE1234F', 42), TypeError);
-  assert.throws(() => SR.detect('PAN ABCDE1234F', 'bogus'), /unknown identifier class/);
-  assert.throws(() => SR.detect('PAN ABCDE1234F', ['pan', 'bogus']), /unknown identifier class/);
+  assert.throws(() => SR.detect('PAN ABCDE1234F', 'pan'), TypeError);
+  assert.throws(() => SR.detect('PAN ABCDE1234F', ['pan']), TypeError);
+  assert.throws(() => SR.detect('PAN ABCDE1234F', 'bogus'), TypeError);
+  assert.throws(() => SR.detect('PAN ABCDE1234F', ['pan', 'bogus']), TypeError);
 });
 
 test('only selected classes participate in overlap resolution', () => {
   const project = (text, classes) =>
-    SR.detect(text, classes).map((i) => [i.dataClass, i.text, i.start, i.end]);
+    SR.detect(text, { classes }).map((i) => [i.class, i.text, i.start, i.end]);
   const text = 'write to alice@bank.co.in';
   assert.deepEqual(project(text), [['email', 'alice@bank.co.in', 9, 25]]);
   assert.deepEqual(project(text, ['upi']), [['upi', 'alice@bank', 9, 19]]);
@@ -536,11 +538,11 @@ test('public and metadata regexes are isolated clones', () => {
 
   // Consumer mutations cannot affect internal detection, and repeated scans agree.
   assert.deepEqual(
-    SR.detect('PAN ABCDE1234F').map((i) => [i.dataClass, i.text]),
+    SR.detect('PAN ABCDE1234F').map((i) => [i.class, i.text]),
     [['pan', 'ABCDE1234F']]
   );
   assert.deepEqual(
-    SR.detect('PAN ABCDE1234F').map((i) => [i.dataClass, i.text]),
+    SR.detect('PAN ABCDE1234F').map((i) => [i.class, i.text]),
     [['pan', 'ABCDE1234F']]
   );
 

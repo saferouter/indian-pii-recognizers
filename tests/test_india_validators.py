@@ -1,7 +1,14 @@
+"""Unit tests for the canonical India validator helpers."""
+
+import pathlib
+import sys
 import unittest
 
-from indian_pii.normalization import normalize_digits
-from indian_pii.validators import (
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "python"))
+
+import saferouter_pii as sp  # noqa: E402
+from saferouter_pii.regions.india.validators import (  # noqa: E402
     gstin_check_char,
     gstin_valid,
     ifsc_valid,
@@ -106,8 +113,8 @@ class DigitPolicyTest(unittest.TestCase):
         deva = real.translate(str.maketrans("0123456789", "०१२३४५६७८९"))
         self.assertFalse(verhoeff_valid(thai), "out-of-range numerals are dropped like the JS strip")
         self.assertFalse(verhoeff_valid(deva), "un-normalized numerals are dropped like the JS strip")
-        self.assertEqual(normalize_digits(deva), real)
-        self.assertTrue(verhoeff_valid(normalize_digits(deva)))
+        self.assertEqual(sp.normalize_digits(deva), real)
+        self.assertTrue(verhoeff_valid(sp.normalize_digits(deva)))
 
 
 if __name__ == "__main__":

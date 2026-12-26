@@ -12,11 +12,11 @@ Reads the labeled corpus in ``corpus.py`` and reports, per category:
   meaningless across categories of different sizes);
 * on the positive docs — recall per class (designed to be 1.0; a miss
   is a detector regression) and precision over the positive docs;
-* a cross-language parity diff: the same corpus through the JS port
-  (``js/indian-pii.js``, via node) must produce the same per-doc aggregate
-  counts, strong counts and full ordered detections — spans, text,
-  strength, validation status, taxonomy, canonical values, placeholders and
-  redacted output.
+* a cross-language parity diff: the same corpus through the classic
+  browser bundle (``js/pii-recognizers.global.js``, via node) must produce
+  the same per-doc aggregate counts, strong counts and full ordered
+  detections — spans, text, strength, validation status, taxonomy,
+  canonical values, placeholders and redacted output.
   Zero diffs is the norm; a non-zero diff means the two implementations
   drifted apart.
 
@@ -36,18 +36,18 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "python"))
 
-from indian_pii import (  # noqa: E402
-    PLACEHOLDERS,
-    canonicalize,
-    count_matches,
-    detect,
-    redact,
-)
+import saferouter_pii as sp  # noqa: E402
 from bench.corpus import CATEGORIES, DOCS  # noqa: E402
 
 BRIDGE = Path(__file__).resolve().parent / "js_bridge.mjs"
+
+PLACEHOLDERS = {
+    item["id"]: item["placeholder"] for item in sp.get_recognizers()
+}
 
 
 def classify(doc):
@@ -59,13 +59,13 @@ def classify(doc):
     positives is reported informationally).
     """
     expected = list(doc["expected"])
-    found = detect(doc["text"])
+    found = sp.detect(doc["text"])
     remaining = expected[:]
     tps, fps = [], []
     for ident in found:
         hit = None
         for exp in remaining:
-            if exp == (ident.data_class, ident.text):
+            if exp == (ident["class"], ident["text"]):
                 hit = exp
                 break
         if hit is not None:
@@ -116,18 +116,18 @@ def python_detections(text):
     """Full ordered Python detection payload for cross-language comparison."""
     return [
         {
-            "class": ident.data_class,
-            "text": ident.text,
-            "start": ident.start,
-            "end": ident.end,
-            "strength": ident.strength,
-            "validated": ident.validated,
-            "entity_type": ident.entity_type,
-            "category": ident.category,
-            "canonical": canonicalize(ident.data_class, ident.text),
-            "placeholder": PLACEHOLDERS[ident.data_class],
+            "class": ident["class"],
+            "text": ident["text"],
+            "start": ident["start"],
+            "end": ident["end"],
+            "strength": ident["strength"],
+            "validated": ident["validated"],
+            "entity_type": ident["entity_type"],
+            "category": ident["category"],
+            "canonical": sp.canonicalize(ident["class"], ident["text"]),
+            "placeholder": PLACEHOLDERS[ident["class"]],
         }
-        for ident in detect(text)
+        for ident in sp.detect(text)
     ]
 
 
@@ -159,8 +159,8 @@ def run():
         per_category[cat] = {
             "docs": len(docs),
             "chars": chars,
-            "fp_strong": sum(1 for i in fps if i.strength == "strong"),
-            "fp_weak": sum(1 for i in fps if i.strength == "weak"),
+            "fp_strong": sum(1 for i in fps if i["strength"] == "strong"),
+            "fp_weak": sum(1 for i in fps if i["strength"] == "weak"),
             "tp": len(tps),
             "fn": len(fns),
             "fp_per_10k": round(len(fps) / chars * 10_000, 2) if chars else 0.0,
@@ -173,8 +173,8 @@ def run():
     for d in pos:
         _, tps, fns = classify(d)
         for i in tps:
-            tp_by_class[i.data_class] += 1
-            tp_strengths[i.data_class][i.strength] += 1
+            tp_by_class[i["class"]] += 1
+            tp_strengths[i["class"]][i["strength"]] += 1
         for cls, _ in fns:
             fn_by_class[cls] += 1
     classes = sorted(set(tp_by_class) | set(fn_by_class))
@@ -203,16 +203,16 @@ def run():
                 "error": f"JS returned {len(js)} results for {len(DOCS)} docs",
             })
         for d, j in zip(DOCS, js) if len(js) == len(DOCS) else []:
-            p = count_matches(d["text"])
+            p = sp.count_matches(d["text"])
             py_matches = python_detections(d["text"])
             matches_compared += len(py_matches)
             pp = {
                 "counts": p["counts"],
-                "strongCounts": p["strong_counts"],
+                "strong_counts": p["strong_counts"],
                 "total": p["total"],
-                "strongTotal": p["strong_total"],
+                "strong_total": p["strong_total"],
                 "matches": py_matches,
-                "redacted": redact(d["text"]),
+                "redacted": sp.redact(d["text"]),
             }
             try:
                 js_matches = _normalise_js_matches(d["text"], j["matches"])
@@ -220,9 +220,9 @@ def run():
                 js_matches = {"error": str(exc), "raw": j.get("matches")}
             pj = {
                 "counts": j["counts"],
-                "strongCounts": j["strongCounts"],
+                "strong_counts": j["strong_counts"],
                 "total": j["total"],
-                "strongTotal": j["strongTotal"],
+                "strong_total": j["strong_total"],
                 "matches": js_matches,
                 "redacted": j.get("redacted"),
             }
@@ -259,7 +259,7 @@ def run():
 
 
 def render_markdown(report):
-    lines = ["# indian-pii-recognizers benchmark", ""]
+    lines = ["# pii-recognizers benchmark", ""]
     s = report["summary"]
     lines += [
         "## Headline",

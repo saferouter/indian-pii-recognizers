@@ -18,32 +18,16 @@ from ..registry.registry import call_hook
 
 
 class Match(dict):
-    """Match result mapping with legacy attribute aliases.
+    """Match result mapping.
 
-    The mapping keys are the documented result contract.  Attribute aliases
-    (``data_class``, ``entity_type`` and the other keys) keep code written
-    against the pre-refactor ``Identifier`` tuple working without changing
-    the dictionary contract.
+    The mapping keys are the documented result contract
+    (``class``, ``entity_type``, ``category``, ``region``, ``countries``,
+    ``start``, ``end``, ``text``, ``strength``, ``validated``, ``canonical``
+    and ``placeholder``). There are no attribute aliases: access the fields
+    as dictionary keys.
     """
 
     __slots__ = ()
-
-    @property
-    def data_class(self):
-        return self["class"]
-
-    @property
-    def entity_type(self):
-        return self["entity_type"]
-
-    @property
-    def type(self):
-        return self["entity_type"]
-
-    def __getattr__(self, name):
-        if name in self:
-            return self[name]
-        raise AttributeError(name)
 
 
 def _overlaps(starts, ends, start, end):
@@ -106,46 +90,40 @@ def _resolve_options(
     include_global,
     recognizer_options,
 ):
-    """Accept both keyword filters and a unified ``options`` mapping.
-
-    The historical positional second argument (a class name or iterable of
-    class names) remains accepted for existing callers.
-    """
+    """Accept both keyword filters and a unified ``options`` mapping."""
     if options is not None:
-        if isinstance(options, dict):
-            unknown = set(options) - _OPTION_KEYS
-            if unknown:
-                raise ValueError(
-                    "unknown option(s): " + ", ".join(sorted(unknown))
-                )
-            if "includeGlobal" in options:
-                if "include_global" in options:
-                    raise TypeError("use include_global, not both includeGlobal and include_global")
-                include_global = options["includeGlobal"]
-            if "regions" in options:
-                if regions is not None:
-                    raise TypeError("regions provided twice")
-                regions = options["regions"]
-            if "countries" in options:
-                if countries is not None:
-                    raise TypeError("countries provided twice")
-                countries = options["countries"]
-            if "classes" in options:
-                if classes is not None:
-                    raise TypeError("classes provided twice")
-                classes = options["classes"]
+        if not isinstance(options, dict):
+            raise TypeError(
+                "options must be a mapping of option names to values, "
+                f"got {type(options).__name__}"
+            )
+        unknown = set(options) - _OPTION_KEYS
+        if unknown:
+            raise ValueError("unknown option(s): " + ", ".join(sorted(unknown)))
+        if "includeGlobal" in options:
             if "include_global" in options:
-                if include_global is not True:
-                    raise TypeError("include_global provided twice")
-                include_global = options["include_global"]
-            if "recognizer_options" in options:
-                if recognizer_options is not None:
-                    raise TypeError("recognizer_options provided twice")
-                recognizer_options = options["recognizer_options"]
-        else:
+                raise TypeError("use include_global, not both includeGlobal and include_global")
+            include_global = options["includeGlobal"]
+        if "regions" in options:
+            if regions is not None:
+                raise TypeError("regions provided twice")
+            regions = options["regions"]
+        if "countries" in options:
+            if countries is not None:
+                raise TypeError("countries provided twice")
+            countries = options["countries"]
+        if "classes" in options:
             if classes is not None:
                 raise TypeError("classes provided twice")
-            classes = options
+            classes = options["classes"]
+        if "include_global" in options:
+            if include_global is not True:
+                raise TypeError("include_global provided twice")
+            include_global = options["include_global"]
+        if "recognizer_options" in options:
+            if recognizer_options is not None:
+                raise TypeError("recognizer_options provided twice")
+            recognizer_options = options["recognizer_options"]
     return regions, countries, classes, include_global, recognizer_options
 
 
@@ -312,10 +290,10 @@ def detect(
 ):
     """Return all accepted identifier matches in ``text``.
 
-    ``options`` may be a mapping ``{"regions": ..., "countries": ...,
+    ``options`` must be a mapping ``{"regions": ..., "countries": ...,
     "classes": ..., "include_global": ..., "recognizer_options": ...}``
-    (matching the JavaScript API) or, for backwards compatibility, a class
-    name / iterable of class names.
+    (matching the JavaScript API). Keyword-only shortcuts
+    (``regions=``, ``countries=``, ``classes=``, ...) are also accepted.
 
     ``recognizer_options`` maps recognizer ids (or aliases) to per-call
     configuration, e.g. ``{"dob": {"day_first": True}}``; it overrides the

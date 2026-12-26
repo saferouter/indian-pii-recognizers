@@ -134,30 +134,6 @@ export const pincodeValid = (v) => /^[1-8][0-9]{5}$/.test(String(v).trim());
 export const abhaValid = (v) => /^(?:[0-9]{2}-[0-9]{4}-[0-9]{4}-[0-9]{4}-[0-9]{2}|[0-9]{2}-[0-9]{4}-[0-9]{4}-[0-9]{4})$/.test(String(v).trim());
 export const abhaAddressValid = (v) => /^[a-z0-9._-]{2,64}@(?:abdm|sbx|ndhm)$/.test(String(v).trim().toLowerCase());
 
-const MONTHS = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
-export const dobValid = (v) => {
-  const s = collapseWhitespace(v);
-  if (!s) return false;
-  let day = null; let month = null; let year = null; let m = null;
-  m = s.match(/^([0-9]{1,2})[/.-]([0-9]{1,2})[/.-]([0-9]{4})$/);
-  if (m) { day = +m[1]; month = +m[2]; year = +m[3]; }
-  if (!m) {
-    m = s.match(/^([0-9]{4})[/.-]([0-9]{1,2})[/.-]([0-9]{1,2})$/);
-    if (m) { year = +m[1]; month = +m[2]; day = +m[3]; }
-  }
-  if (!m) {
-    m = s.match(/^([0-9]{1,2})[ \t]+([A-Za-z]{3,9}),?[ \t]+([0-9]{4})$/);
-    if (m) { day = +m[1]; month = MONTHS[m[2].toLowerCase().slice(0, 3)] || null; year = +m[3]; }
-  }
-  if (!m) {
-    m = s.match(/^([A-Za-z]{3,9})[ \t]+([0-9]{1,2}),?[ \t]+([0-9]{4})$/);
-    if (m) { month = MONTHS[m[1].toLowerCase().slice(0, 3)] || null; day = +m[2]; year = +m[3]; }
-  }
-  if (!m || month === null || day === null || year === null) return false;
-  if (year < 1900 || year > currentYear()) return false;
-  const dt = new Date(Date.UTC(year, month - 1, day));
-  return dt.getUTCFullYear() === year && dt.getUTCMonth() === month - 1 && dt.getUTCDate() === day;
-};
 
 const ADDRESS_CUE = /\b(?:road|rd|street|st|lane|nagar|colony|sector|phase|block|village|tehsil|district|taluk|apartments?|flats?|building|marg|chowk|park|society|layout|extension|cross|residency|heights|enclave|vihar)\b/i;
 const INDIC_WORD_CLASS =

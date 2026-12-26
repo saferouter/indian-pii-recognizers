@@ -58,7 +58,6 @@ import {
   pincodeValid,
   abhaValid,
   abhaAddressValid,
-  dobValid,
   nameValid,
   addressValid,
   VALIDATORS,
@@ -115,7 +114,6 @@ export {
   pincodeValid,
   abhaValid,
   abhaAddressValid,
-  dobValid,
   nameValid,
   addressValid,
   nricValid,
@@ -229,7 +227,6 @@ const PUBLIC = {
   pincodeValid,
   abhaValid,
   abhaAddressValid,
-  dobValid,
   nameValid,
   addressValid,
   validMatch(className, raw) {

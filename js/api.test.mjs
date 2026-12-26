@@ -120,7 +120,7 @@ test('empty selections select nothing from their dimension', () => {
   assert.deepEqual(detect('mail a@example.com', { regions: [], includeGlobal: false }), []);
 });
 
-test('string filters, camelCase option and legacy second argument', () => {
+test('string filters and camelCase option', () => {
   assert.equal(getRecognizers({ regions: 'IN' }).length, 28);
   assert.equal(getRecognizers({ countries: 'DE' }).length, 6);
   assert.deepEqual(ids(getRecognizers({ classes: 'pan' })), ['pan']);
@@ -131,9 +131,12 @@ test('string filters, camelCase option and legacy second argument', () => {
     classes(detect('mail a@example.com', { regions: 'IN', includeGlobal: false })),
     []
   );
-  assert.deepEqual(classes(detect('PAN ABCDE1234F', 'pan')), ['pan']);
-  assert.deepEqual(classes(detect('PAN ABCDE1234F', ['pan'])), ['pan']);
-  assert.deepEqual(classes(detect('PAN ABCDE1234F', new Set(['pan']))), ['pan']);
+  // The legacy positional class filter was removed: only the options
+  // object is accepted as the second argument.
+  assert.deepEqual(classes(detect('PAN ABCDE1234F', { classes: 'pan' })), ['pan']);
+  assert.deepEqual(classes(detect('PAN ABCDE1234F', { classes: new Set(['pan']) })), ['pan']);
+  assert.throws(() => detect('PAN ABCDE1234F', 'pan'), TypeError);
+  assert.throws(() => detect('PAN ABCDE1234F', ['pan']), TypeError);
 });
 
 test('invalid filters and options fail loudly', () => {
@@ -156,7 +159,7 @@ test('invalid filters and options fail loudly', () => {
   assert.equal(getRecognizers().length, 53);
 });
 
-test('legacy aliases, canonicalisation and result contract', () => {
+test('result contract has no legacy attribute aliases', () => {
   const found = detect('PAN ABCDE1234F', { regions: ['IN'] });
   assert.equal(found.length, 1);
   const match = found[0];
@@ -176,8 +179,6 @@ test('legacy aliases, canonicalisation and result contract', () => {
   assert.equal(match.validated, false);
   assert.equal(match.canonical, 'ABCDE1234F');
   assert.equal(match.placeholder, '<PAN>');
-  assert.equal(match.dataClass, 'pan');
-  assert.equal(match.entityType, 'IN_PAN');
 
   assert.deepEqual(classes(detect('card 4111 1111 1111 1111', { classes: ['creditcard'] })), ['credit_card']);
   assert.deepEqual(
@@ -213,17 +214,18 @@ test('validation, strength and canonicalisation stay distinct', () => {
   assert.equal(canonicalize('national_register_number', ' 85073003328 '), '85073003328');
 });
 
-test('counts have legacy camelCase and shared snake_case keys', () => {
+test('counts use the shared snake_case contract', () => {
   const result = countMatches('Mail a@example.com, PAN ABCDE1234F, SSN 123-45-6789', { regions: ['IN'] });
   assert.deepEqual(result.counts, { email: 1, pan: 1, bank: 1 });
-  assert.deepEqual(result.strongCounts, { email: 1, pan: 1 });
-  assert.deepEqual(result.strong_counts, result.strongCounts);
+  assert.deepEqual(result.strong_counts, { email: 1, pan: 1 });
   assert.equal(result.total, 3);
-  assert.equal(result.strongTotal, 2);
   assert.equal(result.strong_total, 2);
+  assert.deepEqual(
+    Object.keys(result).sort(),
+    ['counts', 'strong_counts', 'strong_total', 'total']
+  );
   assert.deepEqual(countMatches('', { classes: [] }), {
-    counts: {}, total: 0, strongCounts: {}, strongTotal: 0,
-    strong_counts: {}, strong_total: 0,
+    counts: {}, total: 0, strong_counts: {}, strong_total: 0,
   });
 });
 

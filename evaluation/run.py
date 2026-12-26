@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Independent accuracy evaluation for the Indian PII recognizers.
+"""Independent accuracy evaluation for the unified recognizer package.
 
 The corpus in ``evaluation/corpus.json`` is hand-labelled with exact
 Unicode code-point spans.  Labels are authored from the synthetic document
@@ -32,20 +32,36 @@ from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+for _path in (str(ROOT), str(ROOT / "python")):
+    if _path not in sys.path:
+        sys.path.insert(0, _path)
 
-from indian_pii import (  # noqa: E402
-    CLASSES,
-    PLACEHOLDERS,
-    canonicalize,
-    detect,
-    redact,
-)
+import saferouter_pii as sp  # noqa: E402
 
 CORPUS_PATH = Path(__file__).resolve().with_name("corpus.json")
 JS_RUNNER = Path(__file__).resolve().with_name("run.mjs")
 SCHEMA_VERSION = 1
+
+# Every registered recognizer class; used to validate hand-written labels.
+CLASSES = sorted(item["id"] for item in sp.get_recognizers())
+# Per-class placeholders, shared with the JavaScript globalThis.SR surface.
+PLACEHOLDERS = {item["id"]: item["placeholder"] for item in sp.get_recognizers()}
+
+
+def corpus_classes(corpus):
+    """Classes evaluated for this corpus: hand-labelled + predicted ones.
+
+    The universe is derived from the hand-labelled data (plus whatever the
+    recognizers actually predicted), so reports stay focused on the classes
+    the corpus exercises and both engines compute it identically.
+    """
+    classes = set()
+    for doc in corpus["documents"]:
+        for label in doc["labels"]:
+            classes.add(label["class"])
+        for prediction in doc.get("predictions", ()):
+            classes.add(prediction["class"])
+    return sorted(classes)
 
 
 # --- Corpus loading and validation ---------------------------------------
@@ -354,19 +370,19 @@ def reconstruct_redaction(text, predictions, placeholders=None):
 def python_predictions(text):
     """Detector output in the report schema, using original-text offsets."""
     out = []
-    for ident in detect(text):
+    for match in sp.detect(text):
         out.append(
             {
-                "class": ident.data_class,
-                "entity_type": ident.entity_type,
-                "category": ident.category,
-                "start": ident.start,
-                "end": ident.end,
-                "source_text": text[ident.start : ident.end],
-                "matched_text": ident.text,
-                "strength": ident.strength,
-                "validated": bool(ident.validated),
-                "canonical": canonicalize(ident.data_class, ident.text),
+                "class": match["class"],
+                "entity_type": match["entity_type"],
+                "category": match["category"],
+                "start": match["start"],
+                "end": match["end"],
+                "source_text": text[match["start"] : match["end"]],
+                "matched_text": match["text"],
+                "strength": match["strength"],
+                "validated": bool(match["validated"]),
+                "canonical": sp.canonicalize(match["class"], match["text"]),
             }
         )
     return out
@@ -468,8 +484,22 @@ def build_report(engine, corpus, doc_results, corpus_sha256):
             "fn": 0,
             "partial_spans": 0,
         }
-        for cls in CLASSES
+        for cls in corpus_classes(corpus)
     }
+    # Predictions may name classes the labels never do (false positives);
+    # those rows are kept so the report accounts for every prediction.
+    for doc_result in doc_results:
+        for prediction in doc_result["predictions"]:
+            by_class_counts.setdefault(
+                prediction["class"],
+                {"expected": 0, "predicted": 0, "tp": 0, "fp": 0, "fn": 0, "partial_spans": 0},
+            )
+        for false_positive in doc_result["false_positives"]:
+            by_class_counts.setdefault(
+                false_positive["class"],
+                {"expected": 0, "predicted": 0, "tp": 0, "fp": 0, "fn": 0, "partial_spans": 0},
+            )
+    universe = sorted(by_class_counts)
     for doc_result in doc_results:
         for label in doc_result["labels"]:
             by_class_counts[label["class"]]["expected"] += 1
@@ -482,7 +512,7 @@ def build_report(engine, corpus, doc_results, corpus_sha256):
         for partial in doc_result["partial_matches"]:
             by_class_counts[partial["class"]]["partial_spans"] += 1
     by_class = {}
-    for cls in CLASSES:
+    for cls in universe:
         counts = by_class_counts[cls]
         counts["tp"] = counts["expected"] - counts["fn"]
         entry = dict(counts)
@@ -502,7 +532,7 @@ def build_report(engine, corpus, doc_results, corpus_sha256):
     summary = _finish_counts(overall)
     class_metrics = [
         by_class[cls]
-        for cls in CLASSES
+        for cls in universe
         if by_class[cls]["expected"] or by_class[cls]["predicted"]
     ]
     if class_metrics:
@@ -563,7 +593,7 @@ def build_report(engine, corpus, doc_results, corpus_sha256):
             "documents": len(corpus["documents"]),
             "labels": total_labels,
             "chars": total_chars,
-            "classes": len(CLASSES),
+            "classes": len(universe),
             "categories": categories,
             "sha256": corpus_sha256,
         },
@@ -581,7 +611,7 @@ def evaluate_python(corpus, corpus_sha256):
     doc_results = []
     for doc in corpus["documents"]:
         predictions = python_predictions(doc["text"])
-        actual_redacted = redact(doc["text"])
+        actual_redacted = sp.redact(doc["text"])
         doc_results.append(score_document(doc, predictions, actual_redacted))
     return build_report("python", corpus, doc_results, corpus_sha256)
 
@@ -862,7 +892,7 @@ def render_combined_markdown(report):
     """Human-readable Markdown for a combined Python + JavaScript report."""
     corpus = report["engines"]["python"]["corpus"]
     lines = [
-        "# Indian PII Recognizers — independent accuracy evaluation",
+        "# SafeRouter PII recognizers — independent accuracy evaluation",
         "",
         f"Corpus v{corpus['version']} · {corpus['documents']} documents · "
         f"{corpus['labels']} hand-labelled entities · {corpus['classes']} classes · "

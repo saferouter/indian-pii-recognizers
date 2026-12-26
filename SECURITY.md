@@ -12,4 +12,3 @@ within 30 days for confirmed issues.
 
 - Detection is local and stateless: no match, text or derived value is stored.
 - Shape-only classes have no check digit; over-matching is deliberate.
-- The Presidio integration is optional and runs in your own environment.

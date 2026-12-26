@@ -13,15 +13,11 @@ or Node.js. The Python package mirrors the same rules and observable result
 contract and is checked against the JavaScript implementation with shared
 vectors and a shared taxonomy.
 
-> **Status:** this refactor introduces new package names, a new import layout
-> and canonical class IDs (for example `credit_card` instead of `creditcard`).
-> The old `indian_pii/` Python package and `js/indian-pii.js` classic bundle are
-> still present in this repository for legacy tests, evaluation, benchmarks
-> and downstream compatibility, but are deprecated and are not part of the new
-> shared contract. The repository is now
-> [`saferouter/pii-recognizers`](https://github.com/saferouter/pii-recognizers)
-> (old URLs redirect). Publication of the new package names remains a
-> maintainer task (see [Publication](#publication)).
+This repository hosts a single, canonical recognizer API. The pre-refactor
+`indian_pii/` Python package and `js/indian-pii.js` bundle have been removed;
+the unified API described here is the only supported interface. The generated
+classic bundle `js/pii-recognizers.global.js` (which exposes the same API as
+`globalThis.SR`) is a supported distribution format, not a legacy artifact.
 
 ## Why this project exists
 
@@ -85,12 +81,9 @@ shared/
 scripts/
   build_taxonomy.py         regenerates shared/taxonomy.json + js/core/taxonomy-data.js
   build_vectors.py          regenerates shared/vectors.json
-tests/                      Python tests (new API plus legacy regression suites)
+tests/                      Python tests for the canonical API
 docs/                       parity, limitations/gaps, contribution and downstream integration
 ```
-
-The pre-refactor modules (`indian_pii/`, `js/indian-pii.js`, `js/vectors.json`)
-are retained only as legacy compatibility artifacts.
 
 ## Installation
 
@@ -110,8 +103,7 @@ node --input-type=module -e "import('./js/index.js').then(m => console.log(m.det
 PYTHONPATH=python python3 -c 'import saferouter_pii as sp; print(sp.detect("PAN ABCDE1234F"))'
 
 # Or install the Python package from the checkout
-python3 -m pip install .            # installs saferouter_pii (legacy indian_pii stays source-only)
-python3 -m pip install ".[presidio]" # optional legacy Presidio extra
+python3 -m pip install .            # installs saferouter_pii
 ```
 
 For a project-local JavaScript dependency, point npm at the checkout or copy
@@ -234,12 +226,10 @@ print(sp.canonicalize("iban", "de89 3704 0044 0532 0130 00"))
 ```
 
 `detect` accepts either keyword filters (`regions=`, `countries=`, `classes=`,
-`include_global=`) or a single mapping `{"regions": ..., "countries": ...,
-"classes": ..., "include_global": ..., "includeGlobal": ...}`. The positional
-second argument also accepts a legacy class name or iterable of class names.
-`Match` is a `dict` subclass with attribute aliases (`item.data_class`,
-`item.entity_type`, `item.start`, etc.) for code written against the old
-`Identifier` object.
+`include_global=`, `recognizer_options=`) or a single mapping
+`{"regions": ..., "countries": ..., "classes": ..., "include_global": ...,
+"recognizer_options": ...}`. Results are plain dictionaries (JavaScript:
+plain objects) — access the documented fields as keys/properties.
 
 ## Filtering semantics
 
@@ -263,7 +253,7 @@ errors rather than being ignored. Non-iterable filter values raise `TypeError`.
 Generators and other single-pass iterables are accepted.
 
 Because no filter enables every region, use an explicit filter (for example
-`{regions: ['IN']}`) when you need legacy India-only behaviour. With every
+`{regions: ['IN']}`) when you need India-only behaviour. With every
 region enabled, higher-priority recognizers win shared shapes: for example a
 hyphenated 9-digit SSN is claimed by US `ssn` (priority 330) rather than by
 India `bank` (priority 900); with an India-only filter it is a weak `bank`
@@ -288,10 +278,9 @@ names; Python uses the same dictionary keys):
 | `canonical` | Comparable normalized value (digits only, uppercase, separators removed, whitespace-collapsed, etc. as appropriate). |
 | `placeholder` | Default redaction label, e.g. `<PAN>`, `<US_SSN>`, `<IBAN>`. |
 
-Legacy aliases: Python `Match` exposes `data_class`, `entity_type`, `type` and
-mapping keys as attributes. JavaScript adds non-enumerable `dataClass` and
-`entityType` getters so `Object.keys` and JSON still show only the contract
-fields.
+Results are the full contract in both languages: `Object.keys` (JavaScript)
+and `dict` keys (Python) show exactly these fields — there are no hidden
+compatibility aliases.
 
 ### Validation, strength and confidence
 
@@ -418,9 +407,9 @@ same offsets as its ASCII form.
 `upi`, `landline` (context), `mobile91`, `mobile`, `abha`, `ifsc`, `passport`,
 `voter_id`, `driving_licence`, `cin`, `llpin`, `tan`, `din` (context),
 `address` (context, heuristic), `pincode` (context), `name` (context,
-heuristic), `utr` (context), `bank`. Priorities are preserved from the legacy
-implementation; `bank` is the lowest Indian layer so narrower accepted shapes
-win overlap claiming. Dates of birth moved to the global layer (`dob`
+heuristic), `utr` (context), `bank`. Priorities follow the documented layering;
+`bank` is the lowest Indian layer so narrower accepted shapes
+win overlap claiming. Dates of birth live in the global layer (`dob`
 above), which also covers Hindi labels.
 
 ### United States (8)
@@ -502,10 +491,6 @@ no single country-agnostic EU identifier recognizer.
   returned; matches never overlap.
 - **IBAN** recognizes listed ISO 13616 country lengths and mod-97; invalid or
   unlisted countries are rejected.
-- **Legacy artifacts are not automatically migrated.** `indian_pii/` and
-  `js/indian-pii.js` retain old class IDs (`creditcard`) and old APIs. The
-  Presidio adapter remains in the legacy package; a native adapter for
-  `saferouter_pii` is not part of this refactor.
 
 See [`docs/GAP_ANALYSIS.md`](docs/GAP_ANALYSIS.md) for the full coverage and
 gap analysis and [`docs/PARITY.md`](docs/PARITY.md) for the language contract.
@@ -513,7 +498,7 @@ gap analysis and [`docs/PARITY.md`](docs/PARITY.md) for the language contract.
 ## Testing and development
 
 ```bash
-# Python: new API tests, shared vectors, and legacy regression suites
+# Python: API contract, India/EU/US/SG rules, shared vectors and accuracy
 python3 -m unittest discover -s tests -v
 PYTHONPATH=python python3 -m unittest tests.test_api tests.test_shared_vectors -v
 
@@ -521,16 +506,21 @@ PYTHONPATH=python python3 -m unittest tests.test_api tests.test_shared_vectors -
 node --test js/test.mjs js/noise.test.mjs js/api.test.mjs js/regions.test.mjs js/global-bundle.test.mjs
 npm test
 
+# Independent accuracy evaluation (Python + JavaScript, hand-labelled corpus)
+python3 evaluation/run.py --json
+python3 -m unittest evaluation.test_evaluation -v
+
+# Benchmark (deterministic synthetic corpus, Python/JS parity diff)
+python3 bench/run.py
+
 # Regenerate generated taxonomy/vectors/bundle after changing registry metadata/rules
 npm run build
 # (individually: npm run build:taxonomy, npm run build:vectors, npm run build:bundle)
 ```
 
-The legacy evaluation and benchmark runners (`evaluation/`, `bench/`) still
-exercise the preserved `indian_pii`/`js/indian-pii.js` baseline so the pinned
-historical reports remain reproducible. The new package is verified against
-the same India corpus behavior with explicit `regions: ['IN']` in
-`shared/vectors.json` and the API tests. See [`docs/PARITY.md`](docs/PARITY.md)
+`evaluation/` scores both engines against the hand-labelled corpus; its
+pinned Phase 5 baseline report is kept as archived reference data (see
+`evaluation/reports/`). See [`docs/PARITY.md`](docs/PARITY.md)
 for the contract and intentional differences, and
 [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) for adding a country recognizer.
 
@@ -546,8 +536,7 @@ Remaining publication tasks (require package registry access/actions):
 1. Claim/publish the npm package `@saferouter/pii-recognizers` (the scope is
    owned by the maintainer; the name is not currently published).
 2. Register/publish `saferouter-pii-recognizers` on PyPI (name not currently
-   published). Ensure the legacy `indian_pii` compatibility strategy and
-   deprecation policy are agreed before removing old files.
+   published).
 3. Update downstream repos that reference the old repository name/path (for
    example Shadow AI Monitor's sync workflow).
 

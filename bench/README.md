@@ -65,8 +65,9 @@ the low-false-positive option.
 - Not a real-world labeled corpus. The text is synthetic by
   construction; the numbers are honest about *this* corpus and no
   further. Do not quote them as product accuracy claims.
-- Not a benchmark of the extension's vendored copy — that one is
-  covered by the vendor-diff CI check against `js/indian-pii.js`.
+- Not a benchmark of the extension's vendored copy — the extension
+  vendors the generated classic bundle from this package, which is
+  byte-identical to the ESM entry point it is built from.
 
 ## Using it for design changes
 

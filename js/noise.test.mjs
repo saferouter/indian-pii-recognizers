@@ -1,6 +1,6 @@
 /*
- * Detector hygiene: the measured false-positive rates documented next to the
- * regexes in indian-pii.js.
+ * Detector hygiene: the measured false-positive rates documented next to
+ * the recognizer regexes.
  *
  * The corpus is deterministic (a seeded PRNG, noise-corpus.mjs), so these are
  * stable numbers, not flaky statistical bounds. Re-measure with
@@ -21,7 +21,7 @@ function measure(gen) {
   for (let i = 0; i < N; i++) {
     const r = SR.countMatches(gen(), { regions: ['IN'] });
     for (const c of Object.keys(r.counts)) any[c] = (any[c] || 0) + 1;
-    for (const c of Object.keys(r.strongCounts)) strong[c] = (strong[c] || 0) + 1;
+    for (const c of Object.keys(r.strong_counts)) strong[c] = (strong[c] || 0) + 1;
   }
   for (const c of Object.keys(any)) any[c] /= N;
   for (const c of Object.keys(strong)) strong[c] /= N;
@@ -100,5 +100,5 @@ test('the noise corpora do not hide real identifiers', () => {
   for (const c of ['pan', 'aadhaar', 'credit_card', 'gstin', 'ifsc', 'email', 'upi', 'mobile91']) {
     assert.ok(r.counts[c] >= 1, `${c} is still detected`);
   }
-  assert.ok(r.strongCounts.pan >= 1, 'a holder-type PAN is strong');
+  assert.ok(r.strong_counts.pan >= 1, 'a holder-type PAN is strong');
 });

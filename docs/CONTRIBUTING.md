@@ -32,10 +32,10 @@ shared/
 scripts/
   build_taxonomy.py        regenerates taxonomy.json + js/core/taxonomy-data.js
   build_vectors.py         snapshots Python behavior into shared/vectors.json
-tests/                     Python unit tests (new API + legacy suites)
+tests/                     Python unit tests (canonical API)
 docs/                      parity, gap analysis, contribution, downstream
-evaluation/, bench/        preserved legacy baseline runners
-indian_pii/, js/indian-pii.js  legacy compatibility artifacts (do not modify for new work)
+evaluation/                independent accuracy evaluation (Python + JS)
+bench/                     deterministic synthetic benchmark with parity diff
 ```
 
 ## Design rules
@@ -50,8 +50,9 @@ indian_pii/, js/indian-pii.js  legacy compatibility artifacts (do not modify for
   taxonomy.
 - **One canonical class ID.** New IDs are lower snake_case (`us_routing_number`,
   `steuer_id`). Aliases are accepted on input/filter/canonicalize/lookup but
-  results and count keys always use the canonical ID. Keep legacy aliases only
-  where needed (for example `creditcard` → `credit_card`).
+  results and count keys always use the canonical ID. Keep aliases only where
+  they are part of the documented recognizer contract (for example
+  `creditcard` → `credit_card`).
 - **Metadata is part of the API.** Every recognizer declares a unique `id`, an
   `entity_type` (for example `US_SSN`), one of the valid categories
   (`identity`, `financial`, `tax_business`, `contact`, `healthcare`,
@@ -185,14 +186,10 @@ metadata/taxonomy for new metadata rather than ad-hoc result fields. Do not
 use a language-specific regex or whitespace behavior without adding shared
 contract tests. Do not add runtime dependencies or network calls.
 
-## Legacy artifacts and releases
+## Releases
 
-- `indian_pii/`, `js/indian-pii.js`, `js/vectors.json`, `evaluation/`,
-  `bench/`, and the Presidio adapter are preserved baseline compatibility
-  code. New work belongs in the new package; do not edit legacy files unless
-  fixing a legacy-only test/build issue.
 - The GitHub repository is now `saferouter/pii-recognizers` (old URLs
-  redirect). Publication of the new package names remains a maintainer
+  redirect). Publication of the package names remains a maintainer
   action; see README's Publication section. Do not publish from this
   repository without approval.
 - When changing downstream-facing behavior (class IDs, result keys, default

@@ -161,7 +161,7 @@
           "recall": 1,
           "tp": 1
         },
-        "creditcard": {
+        "credit_card": {
           "expected": 2,
           "f1": 1,
           "fn": 0,
@@ -398,7 +398,7 @@
         "documents": 87,
         "labels": 78,
         "offset_unit": "unicode-code-points",
-        "sha256": "73f1993d13cbd3d9b45eb43d816352f730d10c43dde687aaff711fc8044bc408",
+        "sha256": "80a7eda75c6921bab342ea09473837130abb8684efe983b9b19790b0361c8006",
         "version": "1.0"
       },
       "documents": [
@@ -432,7 +432,7 @@
               "category": "contact",
               "class": "email",
               "end": 26,
-              "entity_type": "IN_EMAIL",
+              "entity_type": "EMAIL_ADDRESS",
               "matched_text": "asha.rao@example.com",
               "source_text": "asha.rao@example.com",
               "start": 6,
@@ -518,7 +518,7 @@
           "id": "clear-creditcard",
           "labels": [
             {
-              "class": "creditcard",
+              "class": "credit_card",
               "end": 39,
               "start": 20,
               "surface": "4111 1111 1111 1111"
@@ -530,9 +530,9 @@
             {
               "canonical": "4111111111111111",
               "category": "financial",
-              "class": "creditcard",
+              "class": "credit_card",
               "end": 39,
-              "entity_type": "IN_CREDITCARD",
+              "entity_type": "CREDIT_CARD",
               "matched_text": "4111 1111 1111 1111",
               "source_text": "4111 1111 1111 1111",
               "start": 20,
@@ -1259,16 +1259,16 @@
           "partial_matches": [],
           "predictions": [
             {
-              "canonical": "15/08/1990",
+              "canonical": "1990-08-15",
               "category": "personal",
               "class": "dob",
               "end": 25,
-              "entity_type": "IN_DOB",
+              "entity_type": "DATE_OF_BIRTH",
               "matched_text": "15/08/1990",
               "source_text": "15/08/1990",
               "start": 15,
               "strength": "strong",
-              "validated": false
+              "validated": true
             }
           ],
           "redaction": {
@@ -1539,7 +1539,7 @@
               "category": "contact",
               "class": "email",
               "end": 45,
-              "entity_type": "IN_EMAIL",
+              "entity_type": "EMAIL_ADDRESS",
               "matched_text": "asha.rao@example.com",
               "source_text": "asha.rao@example.com",
               "start": 25,
@@ -1754,16 +1754,16 @@
           "partial_matches": [],
           "predictions": [
             {
-              "canonical": "15 August 1990",
+              "canonical": "1990-08-15",
               "category": "personal",
               "class": "dob",
               "end": 22,
-              "entity_type": "IN_DOB",
+              "entity_type": "DATE_OF_BIRTH",
               "matched_text": "15 August 1990",
               "source_text": "15 August 1990",
               "start": 8,
-              "strength": "strong",
-              "validated": false
+              "strength": "weak",
+              "validated": true
             }
           ],
           "redaction": {
@@ -2589,16 +2589,16 @@
           "partial_matches": [],
           "predictions": [
             {
-              "canonical": "15/08/1990",
+              "canonical": "1990-08-15",
               "category": "personal",
               "class": "dob",
               "end": 20,
-              "entity_type": "IN_DOB",
+              "entity_type": "DATE_OF_BIRTH",
               "matched_text": "15/08/1990",
               "source_text": "15/08/1990",
               "start": 10,
               "strength": "strong",
-              "validated": false
+              "validated": true
             }
           ],
           "redaction": {
@@ -2826,7 +2826,7 @@
               "category": "contact",
               "class": "email",
               "end": 25,
-              "entity_type": "IN_EMAIL",
+              "entity_type": "EMAIL_ADDRESS",
               "matched_text": "asha.rao@example.com",
               "source_text": "asha.rao@example.com",
               "start": 5,
@@ -3518,7 +3518,7 @@
               "category": "contact",
               "class": "email",
               "end": 25,
-              "entity_type": "IN_EMAIL",
+              "entity_type": "EMAIL_ADDRESS",
               "matched_text": "alice@bank.co.in",
               "source_text": "alice@bank.co.in",
               "start": 9,
@@ -3595,7 +3595,7 @@
           "id": "ov-card-vs-bank",
           "labels": [
             {
-              "class": "creditcard",
+              "class": "credit_card",
               "end": 24,
               "note": "The 16-digit card is also bank-shaped; the card is the entity.",
               "start": 5,
@@ -3608,9 +3608,9 @@
             {
               "canonical": "4111111111111111",
               "category": "financial",
-              "class": "creditcard",
+              "class": "credit_card",
               "end": 24,
-              "entity_type": "IN_CREDITCARD",
+              "entity_type": "CREDIT_CARD",
               "matched_text": "4111 1111 1111 1111",
               "source_text": "4111 1111 1111 1111",
               "start": 5,
@@ -3817,7 +3817,7 @@
               "category": "contact",
               "class": "email",
               "end": 26,
-              "entity_type": "IN_EMAIL",
+              "entity_type": "EMAIL_ADDRESS",
               "matched_text": "asha.rao@example.com",
               "source_text": "asha.rao@example.com",
               "start": 6,
@@ -3881,7 +3881,7 @@
               "category": "contact",
               "class": "email",
               "end": 21,
-              "entity_type": "IN_EMAIL",
+              "entity_type": "EMAIL_ADDRESS",
               "matched_text": "a@example.com",
               "source_text": "a@example.com",
               "start": 8,
@@ -3893,7 +3893,7 @@
               "category": "contact",
               "class": "email",
               "end": 35,
-              "entity_type": "IN_EMAIL",
+              "entity_type": "EMAIL_ADDRESS",
               "matched_text": "b@example.org",
               "source_text": "b@example.org",
               "start": 22,
@@ -4039,7 +4039,7 @@
               "category": "contact",
               "class": "email",
               "end": 66,
-              "entity_type": "IN_EMAIL",
+              "entity_type": "EMAIL_ADDRESS",
               "matched_text": "asha.rao@example.com",
               "source_text": "asha.rao@example.com",
               "start": 46,
@@ -4259,7 +4259,7 @@
           "recall": 1.0,
           "tp": 1
         },
-        "creditcard": {
+        "credit_card": {
           "expected": 2,
           "f1": 1.0,
           "fn": 0,
@@ -4496,7 +4496,7 @@
         "documents": 87,
         "labels": 78,
         "offset_unit": "unicode-code-points",
-        "sha256": "73f1993d13cbd3d9b45eb43d816352f730d10c43dde687aaff711fc8044bc408",
+        "sha256": "80a7eda75c6921bab342ea09473837130abb8684efe983b9b19790b0361c8006",
         "version": "1.0"
       },
       "documents": [
@@ -4530,7 +4530,7 @@
               "category": "contact",
               "class": "email",
               "end": 26,
-              "entity_type": "IN_EMAIL",
+              "entity_type": "EMAIL_ADDRESS",
               "matched_text": "asha.rao@example.com",
               "source_text": "asha.rao@example.com",
               "start": 6,
@@ -4616,7 +4616,7 @@
           "id": "clear-creditcard",
           "labels": [
             {
-              "class": "creditcard",
+              "class": "credit_card",
               "end": 39,
               "start": 20,
               "surface": "4111 1111 1111 1111"
@@ -4628,9 +4628,9 @@
             {
               "canonical": "4111111111111111",
               "category": "financial",
-              "class": "creditcard",
+              "class": "credit_card",
               "end": 39,
-              "entity_type": "IN_CREDITCARD",
+              "entity_type": "CREDIT_CARD",
               "matched_text": "4111 1111 1111 1111",
               "source_text": "4111 1111 1111 1111",
               "start": 20,
@@ -5357,16 +5357,16 @@
           "partial_matches": [],
           "predictions": [
             {
-              "canonical": "15/08/1990",
+              "canonical": "1990-08-15",
               "category": "personal",
               "class": "dob",
               "end": 25,
-              "entity_type": "IN_DOB",
+              "entity_type": "DATE_OF_BIRTH",
               "matched_text": "15/08/1990",
               "source_text": "15/08/1990",
               "start": 15,
               "strength": "strong",
-              "validated": false
+              "validated": true
             }
           ],
           "redaction": {
@@ -5637,7 +5637,7 @@
               "category": "contact",
               "class": "email",
               "end": 45,
-              "entity_type": "IN_EMAIL",
+              "entity_type": "EMAIL_ADDRESS",
               "matched_text": "asha.rao@example.com",
               "source_text": "asha.rao@example.com",
               "start": 25,
@@ -5852,16 +5852,16 @@
           "partial_matches": [],
           "predictions": [
             {
-              "canonical": "15 August 1990",
+              "canonical": "1990-08-15",
               "category": "personal",
               "class": "dob",
               "end": 22,
-              "entity_type": "IN_DOB",
+              "entity_type": "DATE_OF_BIRTH",
               "matched_text": "15 August 1990",
               "source_text": "15 August 1990",
               "start": 8,
-              "strength": "strong",
-              "validated": false
+              "strength": "weak",
+              "validated": true
             }
           ],
           "redaction": {
@@ -6687,16 +6687,16 @@
           "partial_matches": [],
           "predictions": [
             {
-              "canonical": "15/08/1990",
+              "canonical": "1990-08-15",
               "category": "personal",
               "class": "dob",
               "end": 20,
-              "entity_type": "IN_DOB",
+              "entity_type": "DATE_OF_BIRTH",
               "matched_text": "15/08/1990",
               "source_text": "15/08/1990",
               "start": 10,
               "strength": "strong",
-              "validated": false
+              "validated": true
             }
           ],
           "redaction": {
@@ -6924,7 +6924,7 @@
               "category": "contact",
               "class": "email",
               "end": 25,
-              "entity_type": "IN_EMAIL",
+              "entity_type": "EMAIL_ADDRESS",
               "matched_text": "asha.rao@example.com",
               "source_text": "asha.rao@example.com",
               "start": 5,
@@ -7616,7 +7616,7 @@
               "category": "contact",
               "class": "email",
               "end": 25,
-              "entity_type": "IN_EMAIL",
+              "entity_type": "EMAIL_ADDRESS",
               "matched_text": "alice@bank.co.in",
               "source_text": "alice@bank.co.in",
               "start": 9,
@@ -7693,7 +7693,7 @@
           "id": "ov-card-vs-bank",
           "labels": [
             {
-              "class": "creditcard",
+              "class": "credit_card",
               "end": 24,
               "note": "The 16-digit card is also bank-shaped; the card is the entity.",
               "start": 5,
@@ -7706,9 +7706,9 @@
             {
               "canonical": "4111111111111111",
               "category": "financial",
-              "class": "creditcard",
+              "class": "credit_card",
               "end": 24,
-              "entity_type": "IN_CREDITCARD",
+              "entity_type": "CREDIT_CARD",
               "matched_text": "4111 1111 1111 1111",
               "source_text": "4111 1111 1111 1111",
               "start": 5,
@@ -7915,7 +7915,7 @@
               "category": "contact",
               "class": "email",
               "end": 26,
-              "entity_type": "IN_EMAIL",
+              "entity_type": "EMAIL_ADDRESS",
               "matched_text": "asha.rao@example.com",
               "source_text": "asha.rao@example.com",
               "start": 6,
@@ -7979,7 +7979,7 @@
               "category": "contact",
               "class": "email",
               "end": 21,
-              "entity_type": "IN_EMAIL",
+              "entity_type": "EMAIL_ADDRESS",
               "matched_text": "a@example.com",
               "source_text": "a@example.com",
               "start": 8,
@@ -7991,7 +7991,7 @@
               "category": "contact",
               "class": "email",
               "end": 35,
-              "entity_type": "IN_EMAIL",
+              "entity_type": "EMAIL_ADDRESS",
               "matched_text": "b@example.org",
               "source_text": "b@example.org",
               "start": 22,
@@ -8137,7 +8137,7 @@
               "category": "contact",
               "class": "email",
               "end": 66,
-              "entity_type": "IN_EMAIL",
+              "entity_type": "EMAIL_ADDRESS",
               "matched_text": "asha.rao@example.com",
               "source_text": "asha.rao@example.com",
               "start": 46,

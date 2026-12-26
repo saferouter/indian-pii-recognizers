@@ -226,13 +226,6 @@ export function detect(text, options) {
         placeholder: spec.placeholder,
       };
       if (spec.resultExtras) Object.assign(result, spec.resultExtras(raw, callOptions));
-      // Non-enumerable camelCase aliases for consumers written against the
-      // pre-refactor API (Shadow AI Monitor). Object.keys / JSON show only
-      // the documented contract fields.
-      Object.defineProperties(result, {
-        dataClass: { get() { return this.class; }, enumerable: false },
-        entityType: { get() { return this.entity_type; }, enumerable: false },
-      });
       found.push(result);
     }
     if (pass.starts.length) {
@@ -288,13 +281,14 @@ function resolveRecognizerOptions(options) {
 
 export function normalizeDetectArguments(second) {
   if (second === undefined || second === null) return {};
-  if (isPlainObject(second)) {
-    const unknown = Object.keys(second).filter((key) => !OPTION_KEYS.has(key));
-    if (unknown.length) throw new Error(`unknown option(s): ${unknown.join(', ')}`);
-    return second;
+  if (!isPlainObject(second)) {
+    throw new TypeError(
+      'options must be an object of option names, not a class filter'
+    );
   }
-  // Compatibility: SR.detect(text, 'pan') / SR.detect(text, ['pan'])
-  return { classes: second };
+  const unknown = Object.keys(second).filter((key) => !OPTION_KEYS.has(key));
+  if (unknown.length) throw new Error(`unknown option(s): ${unknown.join(', ')}`);
+  return second;
 }
 
 export function countMatches(text, options = {}) {
@@ -308,12 +302,11 @@ export function countMatches(text, options = {}) {
     }
   }
   const strongTotal = Object.values(strongCounts).reduce((a, b) => a + b, 0);
+  // Shared snake_case contract, identical to the Python implementation.
   return {
     counts,
     total: found.length,
-    strongCounts,
-    strongTotal,
-    strong_counts: { ...strongCounts },
+    strong_counts: strongCounts,
     strong_total: strongTotal,
   };
 }

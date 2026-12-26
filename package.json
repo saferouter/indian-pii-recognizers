@@ -1,6 +1,6 @@
 {
   "name": "@saferouter/pii-recognizers",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Browser-native, dependency-free PII detection, validation and redaction for global, Indian, US, Singapore and European (per-country) identifiers.",
   "license": "Apache-2.0",
   "type": "module",

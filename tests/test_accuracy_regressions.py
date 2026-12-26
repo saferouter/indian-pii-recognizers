@@ -1,20 +1,29 @@
-"""Phase 5.1 accuracy regressions.
+"""Accuracy regressions for the canonical recognizers.
 
-Each case corresponds to a failure measured in the preserved Phase 5
-evaluation report (``evaluation/reports/report.json``), or guards the true
-positives that the false-positive and punctuation fixes must not weaken.
+Each case corresponds to a failure measured in the preserved historical
+Phase 5 evaluation report (``evaluation/reports/report.json``), or guards
+the true positives that the false-positive and punctuation fixes must not
+weaken.  Cases run against the unified recognizer API.
 """
 
+import pathlib
+import sys
 import unittest
 
-from indian_pii import detect, redact
-from indian_pii.validators import address_valid, name_valid
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "python"))
+
+import saferouter_pii as sp  # noqa: E402
+from saferouter_pii.regions.india.validators import (  # noqa: E402
+    address_valid,
+    name_valid,
+)
 
 
 def matches(text):
     return [
-        (item.data_class, item.text, item.start, item.end, item.strength)
-        for item in detect(text)
+        (item["class"], item["text"], item["start"], item["end"], item["strength"])
+        for item in sp.detect(text)
     ]
 
 
@@ -37,7 +46,10 @@ class BankFalsePositiveTest(unittest.TestCase):
         ]
         for text in cases:
             with self.subTest(text=text):
-                self.assertEqual(detect(text), [])
+                # India-bank false-positive regression: scoped to the India
+                # region (the legacy implementation had no other regions; in
+                # the full scope a 9-digit cell is a valid Portuguese NIF).
+                self.assertEqual(sp.detect(text, regions=["IN"]), [])
 
     def test_invalid_checksum_shapes_under_their_own_labels_are_not_bank(self):
         cases = [
@@ -46,7 +58,7 @@ class BankFalsePositiveTest(unittest.TestCase):
         ]
         for text in cases:
             with self.subTest(text=text):
-                self.assertEqual(detect(text), [])
+                self.assertEqual(sp.detect(text), [])
 
     def test_valid_bank_accounts_and_positive_context_still_win(self):
         self.assertEqual(
@@ -81,7 +93,7 @@ class MobileFalsePositiveTest(unittest.TestCase):
             "tracking 8642751309 shows the parcel in transit since Monday.",
         ]:
             with self.subTest(text=text):
-                self.assertEqual(detect(text), [])
+                self.assertEqual(sp.detect(text), [])
 
     def test_valid_bare_and_contextual_mobiles_are_preserved(self):
         self.assertEqual(
@@ -102,7 +114,7 @@ class MobileFalsePositiveTest(unittest.TestCase):
 class IfscFalsePositiveTest(unittest.TestCase):
     def test_lowercase_sku_is_disqualified_but_real_ifsc_forms_survive(self):
         self.assertEqual(
-            detect("The SKU item0000001 shipped from the warehouse yesterday."),
+            sp.detect("The SKU item0000001 shipped from the warehouse yesterday."),
             [],
         )
         # Bare lowercase shape is still a weak candidate; bank context makes
@@ -121,7 +133,7 @@ class IfscFalsePositiveTest(unittest.TestCase):
 class AbhaAndPanFalsePositiveTest(unittest.TestCase):
     def test_batch_identifier_is_not_an_abha_number(self):
         self.assertEqual(
-            detect("Batch identifier 12-3456-7890-1234-56 appears on the label."),
+            sp.detect("Batch identifier 12-3456-7890-1234-56 appears on the label."),
             [],
         )
         self.assertEqual(
@@ -139,7 +151,7 @@ class AbhaAndPanFalsePositiveTest(unittest.TestCase):
             "quoting ABCDE1234F as the format example in the training deck.",
         ]:
             with self.subTest(text=text):
-                self.assertEqual(detect(text), [])
+                self.assertEqual(sp.detect(text), [])
 
         # A valid holder type is still detected: documentation wording must
         # not become a blanket suppression of real PANs.
@@ -226,8 +238,8 @@ class IndicNameTest(unittest.TestCase):
                 self.assertTrue(name_valid(expected))
 
     def test_lowercase_hinglish_limit_remains_explicit(self):
-        self.assertEqual(detect("naam rahul sharma"), [])
-        self.assertEqual(detect("Name: rahul sharma"), [])
+        self.assertEqual(sp.detect("naam rahul sharma"), [])
+        self.assertEqual(sp.detect("Name: rahul sharma"), [])
         # The shape validator accepts Latin case, matching the JS helper; the
         # detector's name pattern still requires capitalisation.
         self.assertTrue(name_valid("rahul sharma"))
@@ -235,15 +247,15 @@ class IndicNameTest(unittest.TestCase):
 
     def test_name_and_address_redaction_preserve_punctuation(self):
         self.assertEqual(
-            redact("Customer name is Priya Verma."),
+            sp.redact("Customer name is Priya Verma."),
             "Customer name is <PERSON_NAME>.",
         )
         self.assertEqual(
-            redact("Address: 221B Baker Street, Mumbai."),
+            sp.redact("Address: 221B Baker Street, Mumbai."),
             "Address: <ADDRESS>.",
         )
         self.assertEqual(
-            redact("नाम: राहुल शर्मा।"),
+            sp.redact("नाम: राहुल शर्मा।"),
             "नाम: <PERSON_NAME>।",
         )
 

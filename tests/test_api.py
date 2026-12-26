@@ -143,7 +143,7 @@ class RegistryAndFiltersTest(unittest.TestCase):
         with self.assertRaises(TypeError):
             sp.detect("PAN ABCDE1234F", {"regions": ["IN"]}, regions=["US"])
 
-    def test_legacy_class_aliases_and_canonicalize(self):
+    def test_registry_aliases_and_canonicalize(self):
         found = sp.detect("card 4111 1111 1111 1111", classes=["creditcard"])
         self.assertEqual(len(found), 1)
         self.assertEqual(found[0]["class"], "credit_card")
@@ -164,7 +164,7 @@ class RegistryAndFiltersTest(unittest.TestCase):
         with self.assertRaises(KeyError):
             sp.get_recognizer("not_a_class")
 
-    def test_result_contract_and_legacy_attribute_aliases(self):
+    def test_result_contract(self):
         found = sp.detect("PAN ABCDE1234F", regions=["IN"])
         self.assertEqual(len(found), 1)
         match = found[0]
@@ -185,11 +185,13 @@ class RegistryAndFiltersTest(unittest.TestCase):
         self.assertFalse(match["validated"])
         self.assertEqual(match["canonical"], "ABCDE1234F")
         self.assertEqual(match["placeholder"], "<PAN>")
-        self.assertEqual(match.data_class, "pan")
-        self.assertEqual(match.entity_type, "IN_PAN")
-        self.assertEqual(match.start, 4)
-        self.assertEqual(match.end, 14)
-        self.assertEqual(match.text, "ABCDE1234F")
+        self.assertEqual(match["start"], 4)
+        self.assertEqual(match["end"], 14)
+        # There are no legacy attribute aliases: results are dictionaries.
+        self.assertFalse(hasattr(match, "data_class"))
+        self.assertFalse(hasattr(match, "entity_type"))
+        with self.assertRaises(AttributeError):
+            match.data_class
 
     def test_validation_strength_and_canonicalisation_are_distinct(self):
         valid_checksum = sp.detect("aadhaar 2345 6789 0124", countries=["IN"])[0]
@@ -254,8 +256,8 @@ class RegistryAndFiltersTest(unittest.TestCase):
         text = "Mail a@example.com, PAN ABCDE1234F, SSN 123-45-6789"
         result = sp.count_matches(text, regions=["IN"])
         # The 9-digit hyphenated SSN shape is still a weak Indian bank
-        # candidate under an India-only filter (legacy-preserved behaviour);
-        # with every region enabled the higher-priority US SSN claims it.
+        # candidate under an India-only filter; with every region enabled
+        # the higher-priority US SSN claims it.
         self.assertEqual(result["counts"], {"email": 1, "pan": 1, "bank": 1})
         self.assertEqual(result["strong_counts"], {"email": 1, "pan": 1})
         self.assertEqual(result["total"], 3)
