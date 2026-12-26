@@ -20,6 +20,7 @@ _dob = _importlib.import_module("saferouter_pii.global.dob")
 configure_dob = _dob.configure_dob
 dob_config = _dob.dob_config
 dob_date_valid = _dob.dob_date_valid
+dob_disqualified = _dob.dob_disqualified
 parse_date_of_birth = _dob.parse_date_of_birth
 reset_dob_config = _dob.reset_dob_config
 
@@ -226,6 +227,145 @@ class DobTest(unittest.TestCase):
         self.assertEqual([item["text"] for item in found], ["25/12/1990"])
         found = sp.detect("Invoice date: 01/01/1990. DOB: 25/12/1990")
         self.assertEqual([item["text"] for item in found], ["25/12/1990"])
+
+    # --- repeated identical dates ------------------------------------------
+
+    def test_repeated_identical_dates_are_associated_with_their_own_label(self):
+        # A window.indexOf-based association used to attribute the wrong
+        # occurrence, disqualifying the labelled date or keeping the
+        # transactional one.
+        first = "DOB: 01/02/1990; Invoice date: 01/02/1990"
+        found = dob_matches(first)
+        self.assertEqual(len(found), 1, first)
+        self.assertEqual(found[0]["start"], first.index("01/02/1990"))
+        self.assertEqual(found[0]["text"], "01/02/1990")
+        self.assertEqual(found[0]["strength"], "strong")
+        self.assertEqual(found[0]["date_ambiguous"], True)
+        self.assertIsNone(found[0]["canonical"])
+
+        second = "Invoice date: 01/02/1990; DOB: 01/02/1990"
+        found = dob_matches(second)
+        self.assertEqual(len(found), 1, second)
+        self.assertEqual(found[0]["start"], second.rindex("01/02/1990"))
+        self.assertEqual(found[0]["strength"], "strong")
+
+        expiry = "DOB: 01/02/1990; Expiry date: 01/02/1990"
+        found = dob_matches(expiry)
+        self.assertEqual(len(found), 1, expiry)
+        self.assertEqual(found[0]["start"], expiry.index("01/02/1990"))
+        self.assertEqual(
+            sp.redact(expiry), "DOB: <DATE_OF_BIRTH>; Expiry date: 01/02/1990"
+        )
+
+    # --- strength is label-specific ----------------------------------------
+
+    def test_strength_follows_the_label_of_the_specific_date(self):
+        cases = [
+            ("Date of birth: 13/05/1990; born 15/08/1990", ("strong", "weak")),
+            ("Born 13/05/1990; DOB 15/08/1990", ("weak", "strong")),
+            ("DOB: 13/05/1990. Born 15/08/1990", ("strong", "weak")),
+            ("जन्म 13/05/1990; जन्म तिथि 15/08/1990", ("weak", "strong")),
+        ]
+        for text, expected in cases:
+            with self.subTest(text=text):
+                found = dob_matches(text)
+                self.assertEqual(len(found), 2)
+                self.assertEqual(
+                    tuple(item["strength"] for item in found), expected
+                )
+
+    # --- configuration isolation -------------------------------------------
+
+    def test_per_call_recognizer_options_override_module_configuration(self):
+        found = dob_matches(
+            "DOB 04/05/1990",
+            {"recognizer_options": {"dob": {"day_first": True}}},
+        )[0]
+        self.assertEqual(found["canonical"], "1990-05-04")
+        self.assertEqual(found["date_format"], "DD/MM/YYYY")
+        self.assertEqual(found["date_ambiguous"], False)
+
+        found = dob_matches(
+            "DOB 04/05/1990",
+            {"recognizer_options": {"dob": {"day_first": False}}},
+        )[0]
+        self.assertEqual(found["canonical"], "1990-04-05")
+        self.assertEqual(found["date_format"], "MM/DD/YYYY")
+
+        # The alias is accepted as the options key too.
+        found = dob_matches(
+            "DOB 04/05/1990",
+            {"recognizer_options": {"date_of_birth": {"day_first": True}}},
+        )[0]
+        self.assertEqual(found["canonical"], "1990-05-04")
+
+        # The keyword-only form is accepted as well.
+        found = sp.detect(
+            "DOB 04/05/1990", recognizer_options={"dob": {"day_first": True}}
+        )
+        self.assertEqual(found[0]["canonical"], "1990-05-04")
+
+        # Without per-call options the ambiguous default is untouched.
+        found = dob_matches("DOB 04/05/1990")[0]
+        self.assertIsNone(found["canonical"])
+        self.assertEqual(found["date_ambiguous"], True)
+        self.assertIsNone(dob_config()["day_first"])
+
+    def test_per_call_options_take_precedence_and_do_not_leak(self):
+        configure_dob({"day_first": True})
+        self.assertEqual(dob_matches("DOB 04/05/1990")[0]["canonical"], "1990-05-04")
+        self.assertEqual(
+            dob_matches(
+                "DOB 04/05/1990",
+                {"recognizer_options": {"dob": {"day_first": False}}},
+            )[0]["canonical"],
+            "1990-04-05",
+        )
+        # The module-wide configuration is unchanged by the per-call override.
+        self.assertEqual(dob_config()["day_first"], True)
+        self.assertEqual(dob_matches("DOB 04/05/1990")[0]["canonical"], "1990-05-04")
+
+    def test_age_bound_configuration_is_isolated_per_call(self):
+        import datetime
+
+        now = datetime.date(2026, 12, 26)
+        configure_dob({"now": now, "min_age": 18, "max_age": 100})
+        self.assertEqual(len(dob_matches("DOB 15/08/2010")), 0)
+        self.assertEqual(
+            len(dob_matches(
+                "DOB 15/08/2010",
+                {"recognizer_options": {"dob": {"min_age": None, "max_age": None}}},
+            )),
+            1,
+        )
+        self.assertEqual(len(dob_matches("DOB 15/08/2010")), 0)
+
+        # Two calls with different per-call bounds never influence each other.
+        restricted = lambda: dob_matches(
+            "DOB 15/08/2010",
+            {"recognizer_options": {"dob": {"min_age": 18, "max_age": 100}}},
+        )
+        unrestricted = lambda: dob_matches(
+            "DOB 15/08/2010",
+            {"recognizer_options": {"dob": {"min_age": None, "max_age": None}}},
+        )
+        for round_ in range(2):
+            self.assertEqual(len(restricted()), 0, round_)
+            self.assertEqual(len(unrestricted()), 1, round_)
+
+    def test_recognizer_options_are_validated(self):
+        with self.assertRaises(TypeError):
+            sp.detect("DOB 25/12/1990", {"recognizer_options": {"dob": {"nope": 1}}})
+        with self.assertRaises(ValueError):
+            sp.detect("DOB 25/12/1990", {"recognizer_options": {"not_a_recognizer": {}}})
+        with self.assertRaises(TypeError):
+            sp.detect("DOB 25/12/1990", {"recognizer_options": {"dob": "nope"}})
+
+    def test_disqualification_needs_the_engine_match_context(self):
+        # Legacy/direct calls without position information cannot attribute
+        # the date to a label and stay fail-open (the engine always supplies
+        # context).
+        self.assertFalse(dob_disqualified("25/12/1990", "Invoice date: 25/12/1990"))
 
     # --- unicode digits and offsets ----------------------------------------
 

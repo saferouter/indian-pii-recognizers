@@ -14,6 +14,7 @@ from .context import (
     has_keyword_match,
 )
 from .normalization import normalize_digits
+from ..registry.registry import call_hook
 
 
 class Match(dict):
@@ -92,11 +93,19 @@ def known_countries(recognizers=None):
 
 
 _OPTION_KEYS = frozenset(
-    ("regions", "countries", "classes", "include_global", "includeGlobal")
+    ("regions", "countries", "classes", "include_global", "includeGlobal",
+     "recognizer_options")
 )
 
 
-def _resolve_options(options, regions, countries, classes, include_global):
+def _resolve_options(
+    options,
+    regions,
+    countries,
+    classes,
+    include_global,
+    recognizer_options,
+):
     """Accept both keyword filters and a unified ``options`` mapping.
 
     The historical positional second argument (a class name or iterable of
@@ -129,11 +138,47 @@ def _resolve_options(options, regions, countries, classes, include_global):
                 if include_global is not True:
                     raise TypeError("include_global provided twice")
                 include_global = options["include_global"]
+            if "recognizer_options" in options:
+                if recognizer_options is not None:
+                    raise TypeError("recognizer_options provided twice")
+                recognizer_options = options["recognizer_options"]
         else:
             if classes is not None:
                 raise TypeError("classes provided twice")
             classes = options
-    return regions, countries, classes, include_global
+    return regions, countries, classes, include_global, recognizer_options
+
+
+def _resolve_recognizer_options(mapping):
+    """Validate per-call recognizer options and normalise keys to ids.
+
+    Keys may be recognizer ids or aliases (e.g. ``"date_of_birth"``); values
+    must be plain option mappings that the recognizer's hooks merge over their
+    module-wide configuration for the duration of the call.
+    """
+    if mapping is None:
+        return None
+    if not isinstance(mapping, dict):
+        raise TypeError(
+            "recognizer_options: must be a mapping of recognizer id to options"
+        )
+    from ..registry.registry import all_recognizers
+
+    recognizers = all_recognizers()
+    known_ids = {spec.id for spec in recognizers}
+    aliases = {}
+    for spec in recognizers:
+        for alias in getattr(spec, "aliases", ()):
+            aliases[alias] = spec.id
+    resolved = {}
+    for key, value in mapping.items():
+        if not isinstance(value, dict):
+            raise TypeError(f"recognizer_options[{key}]: must be a mapping")
+        recognizer_id = aliases.get(key, key)
+        if recognizer_id not in known_ids:
+            raise ValueError(f"unknown recognizer for recognizer_options: {key}")
+        resolved[recognizer_id] = value
+    return resolved
 
 
 def select_recognizers(
@@ -234,9 +279,11 @@ def _default_strength(spec, raw, window):
     return "strong"
 
 
-def _is_disqualified(spec, raw, window, preceding):
+def _is_disqualified(spec, raw, window, preceding, match, options):
     if spec.disqualified_if is not None:
-        if spec.disqualified_if(raw, window, preceding, spec.id):
+        if call_hook(
+            spec.disqualified_if, raw, window, preceding, spec.id, match, options
+        ):
             return True
     if spec.negative_context:
         if has_keyword_match(spec.context_keywords, window):
@@ -261,16 +308,24 @@ def detect(
     countries=None,
     classes=None,
     include_global=True,
+    recognizer_options=None,
 ):
     """Return all accepted identifier matches in ``text``.
 
     ``options`` may be a mapping ``{"regions": ..., "countries": ...,
-    "classes": ..., "include_global": ...}`` (matching the JavaScript API)
-    or, for backwards compatibility, a class name / iterable of class names.
+    "classes": ..., "include_global": ..., "recognizer_options": ...}``
+    (matching the JavaScript API) or, for backwards compatibility, a class
+    name / iterable of class names.
+
+    ``recognizer_options`` maps recognizer ids (or aliases) to per-call
+    configuration, e.g. ``{"dob": {"day_first": True}}``; it overrides the
+    recognizer's module-wide configuration for this call only and never
+    mutates it.
     """
-    regions, countries, classes, include_global = _resolve_options(
-        options, regions, countries, classes, include_global
+    regions, countries, classes, include_global, recognizer_options = _resolve_options(
+        options, regions, countries, classes, include_global, recognizer_options
     )
+    recognizer_options = _resolve_recognizer_options(recognizer_options)
     if not isinstance(text, str) or not text:
         return []
     selected = select_recognizers(
@@ -301,25 +356,37 @@ def detect(
             ):
                 continue
             raw = match.group()
-            if not spec.validate(raw):
+            call_options = (
+                recognizer_options.get(spec.id) if recognizer_options else None
+            )
+            if not spec.validate(raw, call_options):
                 continue
-            window = text[
-                max(0, start - CONTEXT_WINDOW) : min(len(text), end + CONTEXT_WINDOW)
-            ]
+            window_start = max(0, start - CONTEXT_WINDOW)
+            window_end = min(len(text), end + CONTEXT_WINDOW)
+            window = text[window_start:window_end]
+            match_context = {
+                "start": start,
+                "end": end,
+                "window_start": window_start,
+                "window_end": window_end,
+                "text": raw,
+            }
             if spec.context_required and not has_keyword_match(
                 spec.context_keywords, window
             ):
                 continue
             preceding = text[max(0, start - NEGATIVE_CONTEXT_LOOKBEHIND) : start]
-            if _is_disqualified(spec, raw, window, preceding):
+            if _is_disqualified(spec, raw, window, preceding, match_context, call_options):
                 continue
             pass_starts.append(start)
             pass_ends.append(end)
             if spec.strength_fn is not None:
-                strength = spec.strength_fn(raw, window)
+                strength = call_hook(
+                    spec.strength_fn, raw, window, match_context, call_options
+                )
             else:
                 strength = _default_strength(spec, raw, window)
-            canonical = spec.canonical(raw)
+            canonical = spec.canonical(raw, call_options)
             item = {
                 "class": spec.id,
                 "entity_type": spec.entity_type,
@@ -335,7 +402,7 @@ def detect(
                 "placeholder": spec.placeholder,
             }
             if spec.result_extras is not None:
-                item.update(spec.result_extras(raw))
+                item.update(call_hook(spec.result_extras, raw, call_options))
             found.append(item)
         if pass_starts:
             merged_starts, merged_ends = _merge_spans(
@@ -354,6 +421,7 @@ def redact(
     countries=None,
     classes=None,
     include_global=True,
+    recognizer_options=None,
 ):
     """Replace accepted identifiers with placeholders.
 
@@ -375,6 +443,7 @@ def redact(
         countries=countries,
         classes=classes,
         include_global=include_global,
+        recognizer_options=recognizer_options,
     )
     out = []
     last = 0
@@ -399,6 +468,7 @@ def count_matches(
     countries=None,
     classes=None,
     include_global=True,
+    recognizer_options=None,
 ):
     """Per-class counts and totals for the selected recognizers."""
     found = detect(
@@ -408,6 +478,7 @@ def count_matches(
         countries=countries,
         classes=classes,
         include_global=include_global,
+        recognizer_options=recognizer_options,
     )
     counts = {}
     strong_counts = {}
@@ -431,10 +502,11 @@ def get_recognizers(
     countries=None,
     classes=None,
     include_global=True,
+    recognizer_options=None,
 ):
     """Metadata for every enabled recognizer under the given filters."""
-    regions, countries, classes, include_global = _resolve_options(
-        options, regions, countries, classes, include_global
+    regions, countries, classes, include_global, _ = _resolve_options(
+        options, regions, countries, classes, include_global, recognizer_options
     )
     result = []
     for spec in select_recognizers(

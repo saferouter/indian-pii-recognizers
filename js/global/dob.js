@@ -10,8 +10,9 @@
 //   original text is preserved and `date_ambiguous` is reported instead of
 //   inventing a canonical value;
 // - lets callers pin a day-first/month-first reading and add documented age
-//   plausibility bounds through configureDob() instead of silently imposing
-//   one global convention.
+//   plausibility bounds through configureDob() (module-wide defaults) or
+//   per call via `detect(text, { recognizerOptions: { dob: {...} } })`
+//   instead of silently imposing one global convention.
 //
 // Date-specific result metadata (added by the engine via `resultExtras`):
 //   original        the matched (digit-normalised) source text
@@ -20,7 +21,7 @@
 //   date_ambiguous  true when day/month ordering cannot be resolved
 
 import { collapseWhitespace } from '../core/normalization.js';
-import { CONTEXT_WINDOW, hasKeywordMatch } from '../core/context.js';
+import { hasKeywordMatch } from '../core/context.js';
 import { registerRecognizer } from '../registry/registry.js';
 
 // Shared whitespace class (mirrors core/normalization.js / PARITY.md).
@@ -161,6 +162,12 @@ export function resetDobConfig() {
   return config;
 }
 
+/**
+ * Module-wide DOB configuration. This is only the shared default: any
+ * `detect()` call can override it for itself via
+ * `detect(text, { recognizerOptions: { dob: { ... } } })`, which never
+ * mutates this state.
+ */
 export function dobConfig() {
   return config;
 }
@@ -169,6 +176,13 @@ function resolveConfig(options) {
   if (options === undefined || options === null) return config;
   return { ...config, ...sanitizeConfig(options) };
 }
+
+// Configuration precedence for every DOB hook: per-call options (passed by the
+// engine from `detect(text, { recognizerOptions: { dob: {...} } })`) override
+// the module-wide configuration set through configureDob(), which overrides
+// DEFAULT_CONFIG. Module state is therefore only a shared default; separate
+// detect() calls can use different date-order and plausibility rules without
+// affecting one another.
 
 // --- calendar helpers ------------------------------------------------------
 
@@ -348,10 +362,10 @@ function monthDayNameFormat(lowerRaw, token) {
  * are accepted when at least one reading is plausible; they still carry no
  * canonical value.
  */
-export function dobDateValid(raw) {
-  const interp = parseDateOfBirth(raw);
+export function dobDateValid(raw, options) {
+  const interp = parseDateOfBirth(raw, options);
   if (!interp) return false;
-  const cfg = config;
+  const cfg = resolveConfig(options);
   const now = resolveNow(cfg);
   const candidates = interp.ambiguous
     ? [[interp.first, interp.second], [interp.second, interp.first]]
@@ -374,16 +388,16 @@ export function dobDateValid(raw) {
  * Canonical ISO-8601 form, or null for ambiguous dates: ambiguity is reported
  * explicitly instead of manufacturing a canonical date.
  */
-export function canonicalDateOfBirth(raw) {
-  const interp = parseDateOfBirth(raw);
+export function canonicalDateOfBirth(raw, options) {
+  const interp = parseDateOfBirth(raw, options);
   if (!interp || interp.ambiguous || interp.day === null || interp.month === null) {
     return null;
   }
   return `${String(interp.year).padStart(4, '0')}-${String(interp.month).padStart(2, '0')}-${String(interp.day).padStart(2, '0')}`;
 }
 
-export function dobExtras(raw) {
-  const interp = parseDateOfBirth(raw);
+export function dobExtras(raw, options) {
+  const interp = parseDateOfBirth(raw, options);
   return {
     original: String(raw),
     date_format: interp ? interp.format : null,
@@ -423,9 +437,18 @@ const NEGATIVE_LABELS = [
 
 // Context keywords are matched with the shared boundary rules; the proximity
 // check below needs positions, so the label patterns are compiled locally.
+// Each label carries its classification: strong/explicit, weak/generic, or
+// negative (transactional). Positive labels are scanned before negative ones
+// so exact-gap ties keep the positive reading (previous behaviour).
 const LABEL_BOUNDARY = 'A-Za-z0-9_\\u0900-\\u0D7F';
-const CONTEXT_RES = CONTEXT_KEYWORDS.map(compileLabel);
-const NEGATIVE_RES = NEGATIVE_LABELS.map(compileLabel);
+const CONTEXT_ENTRIES = [
+  ...STRONG_LABELS.map((keyword) => ({ keyword, pattern: compileLabel(keyword), strong: true })),
+  ...GENERIC_LABELS.map((keyword) => ({ keyword, pattern: compileLabel(keyword), strong: false })),
+];
+const NEGATIVE_ENTRIES = NEGATIVE_LABELS.map(
+  (keyword) => ({ keyword, pattern: compileLabel(keyword), negative: true }),
+);
+const ALL_ENTRIES = [...CONTEXT_ENTRIES, ...NEGATIVE_ENTRIES];
 
 function compileLabel(word) {
   const body = word.split(' ').map(escapeRe).join(WS + '+');
@@ -435,36 +458,41 @@ function compileLabel(word) {
   );
 }
 
-function nearestLabel(window, matchStart, matchEnd, preceding) {
+/**
+ * Nearest label to a candidate span inside `window`, or null. `preceding`
+ * selects labels that end before the span (gap = span start - label end);
+ * otherwise labels that start after it (gap = label start - span end).
+ * Labels overlapping the span are ignored. Exact ties keep the earlier entry
+ * (strong before generic before negative).
+ */
+function nearestLabel(window, matchStart, matchEnd, preceding, entries = ALL_ENTRIES) {
   let best = null;
-  const scan = (patterns, negative) => {
-    for (const pattern of patterns) {
-      pattern.lastIndex = 0;
-      let match;
-      while ((match = pattern.exec(window)) !== null) {
-        const keywordStart = match.index;
-        const keywordEnd = keywordStart + match[0].length;
-        let gap;
-        if (preceding) {
-          if (keywordEnd > matchStart) {
-            if (match[0].length === 0) break;
-            continue;
-          }
-          gap = matchStart - keywordEnd;
-        } else {
-          if (keywordStart < matchEnd) {
-            if (match[0].length === 0) break;
-            continue;
-          }
-          gap = keywordStart - matchEnd;
+  for (const entry of entries) {
+    entry.pattern.lastIndex = 0;
+    let match;
+    while ((match = entry.pattern.exec(window)) !== null) {
+      const keywordStart = match.index;
+      const keywordEnd = keywordStart + match[0].length;
+      let gap;
+      if (preceding) {
+        if (keywordEnd > matchStart) {
+          if (match[0].length === 0) break;
+          continue;
         }
-        if (best === null || gap < best.gap) best = { gap, negative };
-        if (match[0].length === 0) break;
+        gap = matchStart - keywordEnd;
+      } else {
+        if (keywordStart < matchEnd) {
+          if (match[0].length === 0) break;
+          continue;
+        }
+        gap = keywordStart - matchEnd;
       }
+      if (best === null || gap < best.gap) {
+        best = { gap, keyword: entry.keyword, strong: entry.strong, negative: entry.negative };
+      }
+      if (match[0].length === 0) break;
     }
-  };
-  scan(CONTEXT_RES, false);
-  scan(NEGATIVE_RES, true);
+  }
   return best;
 }
 
@@ -474,26 +502,46 @@ function nearestLabel(window, matchStart, matchEnd, preceding) {
  * (invoice, expiry, issue date, ...). When no label precedes the date, the
  * nearest following label decides instead. The engine's context-required gate
  * has already confirmed a DOB label exists in the window.
+ *
+ * The candidate position comes from the engine-supplied match context
+ * (`start`/`end` in the normalised text, `windowStart` the window slice
+ * origin); it is never reconstructed by searching for the matched text, so
+ * repeated identical dates inside one window are each associated with their
+ * own label.
  */
-export function dobDisqualified(raw, window) {
+export function dobDisqualified(raw, window, preceding, recognizerId, match, options) {
   if (!window) return false;
   if (!hasKeywordMatch(CONTEXT_KEYWORDS, window)) return false;
-  const target = String(raw);
-  let pos = -1;
-  let index = window.indexOf(target);
-  while (index !== -1) {
-    if (index <= CONTEXT_WINDOW) pos = index;
-    index = window.indexOf(target, index + 1);
-  }
-  if (pos === -1) return false;
-  const preceding = nearestLabel(window, pos, pos + target.length, true);
-  if (preceding) return preceding.negative;
-  const following = nearestLabel(window, pos, pos + target.length, false);
-  return following ? following.negative : false;
+  if (!match) return false;
+  const start = match.start - match.windowStart;
+  const end = start + (match.end - match.start);
+  if (start < 0 || end > window.length) return false;
+  const label = nearestLabel(window, start, end, true);
+  if (label) return Boolean(label.negative);
+  const following = nearestLabel(window, start, end, false);
+  return following ? Boolean(following.negative) : false;
 }
 
-function dobStrength(raw, window) {
-  return hasKeywordMatch(STRONG_LABELS, window) ? 'strong' : 'weak';
+/**
+ * Strength follows the label associated with *this* date candidate — the
+ * nearest preceding label, or the nearest following one — not the strongest
+ * label that happens to share the context window. Explicit labels (DOB,
+ * D.O.B., Date of birth, Geburtsdatum, जन्म तिथि, ...) yield "strong";
+ * generic ones (Born, जन्म, ...) yield "weak". Without match context (direct
+ * legacy calls) the classification falls back to any strong label in the
+ * window, matching the pre-position-aware behaviour.
+ */
+function dobStrength(raw, window, match) {
+  const fallback = hasKeywordMatch(STRONG_LABELS, window) ? 'strong' : 'weak';
+  if (!window) return 'weak';
+  if (!match) return fallback;
+  const start = match.start - match.windowStart;
+  const end = start + (match.end - match.start);
+  if (start < 0 || end > window.length) return fallback;
+  let label = nearestLabel(window, start, end, true, CONTEXT_ENTRIES);
+  if (!label) label = nearestLabel(window, start, end, false, CONTEXT_ENTRIES);
+  if (!label) return fallback;
+  return label.strong ? 'strong' : 'weak';
 }
 
 registerRecognizer({

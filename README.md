@@ -360,7 +360,15 @@ Detection rules:
   the date, so dates after `Invoice date`, `Transaction date`, `Booking`,
   `Expiry`, `Valid until`, `Issued on`, `Appointment`, `Employment`, ...
   are never classified as DOB even when a DOB label appears elsewhere in the
-  window.
+  window. Each date candidate is associated with its own label using its
+  actual position, so repeated identical dates in one window (`DOB:
+  01/02/1990; Invoice date: 01/02/1990`) are classified independently: the
+  DOB-labelled date is kept, the transactional one suppressed.
+- **Strength is label-specific.** The `strong`/`weak` classification follows
+  the label of the specific date candidate (its nearest preceding label, or
+  the nearest following one), not the strongest label elsewhere in the
+  window: `born 25/12/1990; DOB 15/08/1990` reports the first date as weak
+  and the second as strong.
 - **Calendar validation.** Month lengths and leap years are checked
   (`29/02/1992` passes, `29/02/1991` and `31/04/1990` do not); matches are
   reported with `validated: true`.
@@ -380,6 +388,19 @@ Detection rules:
   `resetDobConfig()`/`reset_dob_config()` restores defaults, and
   `parseDateOfBirth`/`parse_date_of_birth` exposes the structured
   interpretation.
+
+  **Configuration precedence:** per-call options override the module-wide
+  configuration, which overrides the defaults. Per-call configuration is
+  passed through the detection options —
+  `detect(text, { recognizerOptions: { dob: { dayFirst: true } } })` (JS) or
+  `detect(text, {"recognizer_options": {"dob": {"day_first": True}}})`
+  (Python; a `recognizer_options=` keyword is also accepted, and
+  `date_of_birth` works as the key) — so concurrent callers can use different
+  date-order preferences and age bounds without affecting one another, and
+  the configuration functions remain for callers who want to set shared
+  defaults. Only the `dob` (or `date_of_birth`) key is consumed; keys must
+  name a registered recognizer and values must be objects with the same keys
+  as `configureDob`.
 
 DOB matches additionally carry `original` (the digit-normalised source
 text), `date_format` and `date_ambiguous`. Unicode decimal digits are

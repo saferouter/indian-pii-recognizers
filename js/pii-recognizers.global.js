@@ -591,10 +591,10 @@
     if (/[0-9]{1,2}\s*,/.test(lowerRaw)) return abbrev ? "MMM DD, YYYY" : "Month DD, YYYY";
     return abbrev ? "MMM DD YYYY" : "Month DD YYYY";
   }
-  function dobDateValid(raw) {
-    const interp = parseDateOfBirth(raw);
+  function dobDateValid(raw, options) {
+    const interp = parseDateOfBirth(raw, options);
     if (!interp) return false;
-    const cfg = config;
+    const cfg = resolveConfig(options);
     const now = resolveNow(cfg);
     const candidates = interp.ambiguous ? [[interp.first, interp.second], [interp.second, interp.first]] : [[interp.day, interp.month]];
     for (const [day, month] of candidates) {
@@ -610,15 +610,15 @@
     }
     return false;
   }
-  function canonicalDateOfBirth(raw) {
-    const interp = parseDateOfBirth(raw);
+  function canonicalDateOfBirth(raw, options) {
+    const interp = parseDateOfBirth(raw, options);
     if (!interp || interp.ambiguous || interp.day === null || interp.month === null) {
       return null;
     }
     return `${String(interp.year).padStart(4, "0")}-${String(interp.month).padStart(2, "0")}-${String(interp.day).padStart(2, "0")}`;
   }
-  function dobExtras(raw) {
-    const interp = parseDateOfBirth(raw);
+  function dobExtras(raw, options) {
+    const interp = parseDateOfBirth(raw, options);
     return {
       original: String(raw),
       date_format: interp ? interp.format : null,
@@ -706,8 +706,14 @@
     "payment due"
   ];
   var LABEL_BOUNDARY = "A-Za-z0-9_\\u0900-\\u0D7F";
-  var CONTEXT_RES = CONTEXT_KEYWORDS.map(compileLabel);
-  var NEGATIVE_RES = NEGATIVE_LABELS.map(compileLabel);
+  var CONTEXT_ENTRIES = [
+    ...STRONG_LABELS.map((keyword) => ({ keyword, pattern: compileLabel(keyword), strong: true })),
+    ...GENERIC_LABELS.map((keyword) => ({ keyword, pattern: compileLabel(keyword), strong: false }))
+  ];
+  var NEGATIVE_ENTRIES = NEGATIVE_LABELS.map(
+    (keyword) => ({ keyword, pattern: compileLabel(keyword), negative: true })
+  );
+  var ALL_ENTRIES = [...CONTEXT_ENTRIES, ...NEGATIVE_ENTRIES];
   function compileLabel(word) {
     const body = word.split(" ").map(escapeRe).join(WS + "+");
     return new RegExp(
@@ -715,56 +721,59 @@
       "gi"
     );
   }
-  function nearestLabel(window, matchStart, matchEnd, preceding) {
+  function nearestLabel(window, matchStart, matchEnd, preceding, entries = ALL_ENTRIES) {
     let best = null;
-    const scan = (patterns, negative) => {
-      for (const pattern of patterns) {
-        pattern.lastIndex = 0;
-        let match;
-        while ((match = pattern.exec(window)) !== null) {
-          const keywordStart = match.index;
-          const keywordEnd = keywordStart + match[0].length;
-          let gap;
-          if (preceding) {
-            if (keywordEnd > matchStart) {
-              if (match[0].length === 0) break;
-              continue;
-            }
-            gap = matchStart - keywordEnd;
-          } else {
-            if (keywordStart < matchEnd) {
-              if (match[0].length === 0) break;
-              continue;
-            }
-            gap = keywordStart - matchEnd;
+    for (const entry of entries) {
+      entry.pattern.lastIndex = 0;
+      let match;
+      while ((match = entry.pattern.exec(window)) !== null) {
+        const keywordStart = match.index;
+        const keywordEnd = keywordStart + match[0].length;
+        let gap;
+        if (preceding) {
+          if (keywordEnd > matchStart) {
+            if (match[0].length === 0) break;
+            continue;
           }
-          if (best === null || gap < best.gap) best = { gap, negative };
-          if (match[0].length === 0) break;
+          gap = matchStart - keywordEnd;
+        } else {
+          if (keywordStart < matchEnd) {
+            if (match[0].length === 0) break;
+            continue;
+          }
+          gap = keywordStart - matchEnd;
         }
+        if (best === null || gap < best.gap) {
+          best = { gap, keyword: entry.keyword, strong: entry.strong, negative: entry.negative };
+        }
+        if (match[0].length === 0) break;
       }
-    };
-    scan(CONTEXT_RES, false);
-    scan(NEGATIVE_RES, true);
+    }
     return best;
   }
-  function dobDisqualified(raw, window) {
+  function dobDisqualified(raw, window, preceding, recognizerId, match, options) {
     if (!window) return false;
     if (!hasKeywordMatch(CONTEXT_KEYWORDS, window)) return false;
-    const target = String(raw);
-    let pos = -1;
-    let index = window.indexOf(target);
-    while (index !== -1) {
-      if (index <= CONTEXT_WINDOW) pos = index;
-      index = window.indexOf(target, index + 1);
-    }
-    if (pos === -1) return false;
-    const preceding = nearestLabel(window, pos, pos + target.length, true);
-    if (preceding) return preceding.negative;
-    const following = nearestLabel(window, pos, pos + target.length, false);
-    return following ? following.negative : false;
+    if (!match) return false;
+    const start = match.start - match.windowStart;
+    const end = start + (match.end - match.start);
+    if (start < 0 || end > window.length) return false;
+    const label = nearestLabel(window, start, end, true);
+    if (label) return Boolean(label.negative);
+    const following = nearestLabel(window, start, end, false);
+    return following ? Boolean(following.negative) : false;
   }
-  function dobStrength(raw, window) {
-    return hasKeywordMatch(STRONG_LABELS, window) ? "strong" : "weak";
+  function dobStrength(raw, window, match) {
+    const fallback = hasKeywordMatch(STRONG_LABELS, window) ? "strong" : "weak";
+    if (!window) return "weak";
+    if (!match) return fallback;
+    const start = match.start - match.windowStart;
+    const end = start + (match.end - match.start);
+    if (start < 0 || end > window.length) return fallback;
+    let label = nearestLabel(window, start, end, true, CONTEXT_ENTRIES);
+    if (!label) label = nearestLabel(window, start, end, false, CONTEXT_ENTRIES);
+    if (!label) return fallback;
+    return label.strong ? "strong" : "weak";
   }
   registerRecognizer({
     id: "dob",
@@ -2432,8 +2441,8 @@
     }
     return "strong";
   }
-  function isDisqualified(spec, raw, window, preceding) {
-    if (spec.disqualifiedIf && spec.disqualifiedIf(raw, window, preceding, spec.id)) {
+  function isDisqualified(spec, raw, window, preceding, match, options) {
+    if (spec.disqualifiedIf && spec.disqualifiedIf(raw, window, preceding, spec.id, match, options)) {
       return true;
     }
     if (spec.negativeContext.length > 0) {
@@ -2450,6 +2459,7 @@
   }
   function detect(text, options) {
     const effectiveOptions = normalizeDetectArguments(options);
+    const recognizerOptions = resolveRecognizerOptions(effectiveOptions);
     if (typeof text !== "string" || text.length === 0) return [];
     const selected = selectRecognizers(effectiveOptions);
     if (selected.length === 0) return [];
@@ -2474,18 +2484,19 @@
         }
         const end = start + raw.length;
         if (overlaps(merged.starts, merged.ends, start, end) || overlaps(pass.starts, pass.ends, start, end)) continue;
-        if (spec.validator && !spec.validator(raw)) continue;
-        const window = normalizedText.slice(
-          Math.max(0, start - CONTEXT_WINDOW),
-          Math.min(normalizedText.length, end + CONTEXT_WINDOW)
-        );
+        const callOptions = recognizerOptions ? recognizerOptions[spec.id] : void 0;
+        if (spec.validator && !spec.validator(raw, callOptions)) continue;
+        const windowStart = Math.max(0, start - CONTEXT_WINDOW);
+        const windowEnd = Math.min(normalizedText.length, end + CONTEXT_WINDOW);
+        const window = normalizedText.slice(windowStart, windowEnd);
+        const matchContext = { start, end, windowStart, windowEnd, text: raw };
         if (spec.contextRequired && !hasKeywordMatch(spec.contextKeywords, window)) continue;
         const preceding = normalizedText.slice(Math.max(0, start - NEGATIVE_CONTEXT_LOOKBEHIND), start);
-        if (isDisqualified(spec, raw, window, preceding)) continue;
+        if (isDisqualified(spec, raw, window, preceding, matchContext, callOptions)) continue;
         pass.starts.push(start);
         pass.ends.push(end);
-        const strength = spec.strengthFn ? spec.strengthFn(raw, window) : defaultStrength(spec, window);
-        const canonicalValue = spec.canonicalizer ? spec.canonicalizer(raw) : raw;
+        const strength = spec.strengthFn ? spec.strengthFn(raw, window, matchContext, callOptions) : defaultStrength(spec, window);
+        const canonicalValue = spec.canonicalizer ? spec.canonicalizer(raw, callOptions) : raw;
         const result = {
           class: spec.id,
           entity_type: spec.entityType,
@@ -2500,7 +2511,7 @@
           canonical: canonicalValue === null || canonicalValue === void 0 ? null : String(canonicalValue),
           placeholder: spec.placeholder
         };
-        if (spec.resultExtras) Object.assign(result, spec.resultExtras(raw));
+        if (spec.resultExtras) Object.assign(result, spec.resultExtras(raw, callOptions));
         Object.defineProperties(result, {
           dataClass: { get() {
             return this.class;
@@ -2523,13 +2534,39 @@
     "countries",
     "classes",
     "includeGlobal",
-    "include_global"
+    "include_global",
+    "recognizerOptions"
   ]);
   function isPlainObject(value) {
     return value !== null && typeof value === "object" && !Array.isArray(value) && !(value instanceof RegExp);
   }
   function looksLikeOptions(value) {
     return isPlainObject(value) && Object.keys(value).some((key) => OPTION_KEYS.has(key));
+  }
+  function resolveRecognizerOptions(options) {
+    const mapping = options.recognizerOptions;
+    if (mapping === void 0 || mapping === null) return null;
+    if (typeof mapping !== "object" || Array.isArray(mapping)) {
+      throw new TypeError("recognizerOptions: must be an object of recognizer options");
+    }
+    const all = allRecognizers();
+    const aliases = /* @__PURE__ */ new Map();
+    for (const spec of all) {
+      for (const alias of spec.aliases) aliases.set(alias, spec.id);
+    }
+    const resolved = {};
+    for (const key of Object.keys(mapping)) {
+      const value = mapping[key];
+      if (value === null || typeof value !== "object" || Array.isArray(value)) {
+        throw new TypeError(`recognizerOptions.${key}: must be an object`);
+      }
+      const id = aliases.get(key) || key;
+      if (!all.some((spec) => spec.id === id)) {
+        throw new Error(`unknown recognizer for recognizerOptions: ${key}`);
+      }
+      resolved[id] = value;
+    }
+    return resolved;
   }
   function normalizeDetectArguments(second) {
     if (second === void 0 || second === null) return {};

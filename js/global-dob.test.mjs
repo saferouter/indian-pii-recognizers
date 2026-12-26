@@ -12,6 +12,7 @@ import SR, {
   redact,
   resetDobConfig,
 } from './index.js';
+import { dobDisqualified } from './global/dob.js';
 
 test.afterEach(() => resetDobConfig());
 
@@ -215,6 +216,125 @@ test('a negative label closer than the DOB label suppresses the date', () => {
   const found = detect('DOB: 25/12/1990. Expiry date: 04/05/1990');
   assert.deepEqual(found.map((item) => item.text), ['25/12/1990']);
   assert.deepEqual(detect('Invoice date: 01/01/1990. DOB: 25/12/1990').map((item) => item.text), ['25/12/1990']);
+});
+
+// --- repeated identical dates ----------------------------------------------
+
+test('repeated identical dates are associated with their own label', () => {
+  // window.indexOf-based association used to attribute the wrong occurrence,
+  // disqualifying the labelled date or keeping the transactional one.
+  const first = 'DOB: 01/02/1990; Invoice date: 01/02/1990';
+  const firstFound = dobMatches(first);
+  assert.equal(firstFound.length, 1, first);
+  assert.equal(firstFound[0].start, first.indexOf('01/02/1990'));
+  assert.equal(firstFound[0].text, '01/02/1990');
+  assert.equal(firstFound[0].strength, 'strong');
+  assert.equal(firstFound[0].date_ambiguous, true);
+  assert.equal(firstFound[0].canonical, null);
+
+  const second = 'Invoice date: 01/02/1990; DOB: 01/02/1990';
+  const secondFound = dobMatches(second);
+  assert.equal(secondFound.length, 1, second);
+  assert.equal(secondFound[0].start, second.lastIndexOf('01/02/1990'));
+  assert.equal(secondFound[0].strength, 'strong');
+
+  const expiry = 'DOB: 01/02/1990; Expiry date: 01/02/1990';
+  const expiryFound = dobMatches(expiry);
+  assert.equal(expiryFound.length, 1, expiry);
+  assert.equal(expiryFound[0].start, expiry.indexOf('01/02/1990'));
+  assert.equal(redact(expiry), 'DOB: <DATE_OF_BIRTH>; Expiry date: 01/02/1990');
+});
+
+// --- strength is label-specific ---------------------------------------------
+
+test('strength follows the label of the specific date, not the window', () => {
+  const cases = [
+    // [text, expected strengths]
+    ['Date of birth: 13/05/1990; born 15/08/1990', ['strong', 'weak']],
+    ['Born 13/05/1990; DOB 15/08/1990', ['weak', 'strong']],
+    ['DOB: 13/05/1990. Born 15/08/1990', ['strong', 'weak']],
+    ['जन्म 13/05/1990; जन्म तिथि 15/08/1990', ['weak', 'strong']],
+  ];
+  for (const [text, expected] of cases) {
+    const found = dobMatches(text);
+    assert.equal(found.length, 2, text);
+    assert.deepEqual(found.map((item) => item.strength), expected, text);
+  }
+});
+
+// --- configuration isolation -------------------------------------------------
+
+test('per-call recognizer options override the module configuration only for that call', () => {
+  const dayFirst = dobMatches('DOB 04/05/1990', {
+    recognizerOptions: { dob: { dayFirst: true } },
+  })[0];
+  assert.equal(dayFirst.canonical, '1990-05-04');
+  assert.equal(dayFirst.date_format, 'DD/MM/YYYY');
+  assert.equal(dayFirst.date_ambiguous, false);
+
+  const monthFirst = dobMatches('DOB 04/05/1990', {
+    recognizerOptions: { dob: { dayFirst: false } },
+  })[0];
+  assert.equal(monthFirst.canonical, '1990-04-05');
+  assert.equal(monthFirst.date_format, 'MM/DD/YYYY');
+
+  // The alias is accepted as the options key too.
+  assert.equal(
+    dobMatches('DOB 04/05/1990', {
+      recognizerOptions: { date_of_birth: { dayFirst: true } },
+    })[0].canonical,
+    '1990-05-04',
+  );
+
+  // Without per-call options the ambiguous default is untouched.
+  const untouched = dobMatches('DOB 04/05/1990')[0];
+  assert.equal(untouched.canonical, null);
+  assert.equal(untouched.date_ambiguous, true);
+  assert.equal(dobConfig().dayFirst, null);
+});
+
+test('per-call options take precedence over configureDob and do not leak', () => {
+  configureDob({ dayFirst: true });
+  assert.equal(dobMatches('DOB 04/05/1990')[0].canonical, '1990-05-04');
+  assert.equal(
+    dobMatches('DOB 04/05/1990', { recognizerOptions: { dob: { dayFirst: false } } })[0].canonical,
+    '1990-04-05',
+  );
+  // The module-wide configuration is unchanged by the per-call override.
+  assert.equal(dobConfig().dayFirst, true);
+  assert.equal(dobMatches('DOB 04/05/1990')[0].canonical, '1990-05-04');
+});
+
+test('age-bound configuration is isolated per call', () => {
+  const now = { year: 2026, month: 12, day: 26 };
+  configureDob({ now, minAge: 18, maxAge: 100 });
+  assert.equal(dobMatches('DOB 15/08/2010').length, 0, 'age 16 rejected by module config');
+  assert.equal(
+    dobMatches('DOB 15/08/2010', { recognizerOptions: { dob: { minAge: null, maxAge: null } } }).length,
+    1,
+    'per-call bounds lifted',
+  );
+  assert.equal(dobMatches('DOB 15/08/2010').length, 0, 'module config untouched');
+
+  // Two calls with different per-call bounds never influence each other.
+  const restricted = () => dobMatches('DOB 15/08/2010', { recognizerOptions: { dob: { minAge: 18, maxAge: 100 } } });
+  const unrestricted = () => dobMatches('DOB 15/08/2010', { recognizerOptions: { dob: { minAge: null, maxAge: null } } });
+  for (let round = 0; round < 2; round += 1) {
+    assert.equal(restricted().length, 0, `round ${round}`);
+    assert.equal(unrestricted().length, 1, `round ${round}`);
+  }
+});
+
+test('recognizer options are validated', () => {
+  assert.throws(() => detect('DOB 25/12/1990', { recognizerOptions: { dob: { nope: 1 } } }), TypeError);
+  assert.throws(() => detect('DOB 25/12/1990', { recognizerOptions: { notARecognizer: {} } }), /unknown recognizer/);
+  assert.throws(() => detect('DOB 25/12/1990', { recognizerOptions: { dob: 'nope' } }), TypeError);
+});
+
+test('disqualification needs the engine match context', () => {
+  // Legacy/direct calls without position information cannot attribute the
+  // date to a label and stay fail-open (the engine always supplies context).
+  assert.equal(dobDisqualified('25/12/1990', 'Invoice date: 25/12/1990'), false);
 });
 
 // --- unicode digits and offsets -------------------------------------------

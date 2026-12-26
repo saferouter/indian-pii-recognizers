@@ -11,8 +11,9 @@ This recognizer therefore:
   the original text is preserved and ``date_ambiguous`` is reported instead
   of inventing a canonical value;
 - lets callers pin a day-first/month-first reading and add documented age
-  plausibility bounds through :func:`configure_dob` instead of silently
-  imposing one global convention.
+  plausibility bounds through :func:`configure_dob` (module-wide defaults) or
+  per call via ``detect(text, {"recognizer_options": {"dob": {...}}})``
+  instead of silently imposing one global convention.
 
 Date-specific result metadata (added by the engine via ``result_extras``):
 
@@ -28,7 +29,7 @@ Date-specific result metadata (added by the engine via ``result_extras``):
 import datetime as _datetime
 import re
 
-from ..core.context import CONTEXT_WINDOW, has_keyword_match
+from ..core.context import has_keyword_match
 from ..core.normalization import collapse_whitespace
 from ..registry import RecognizerSpec, register_recognizer
 
@@ -172,7 +173,12 @@ def _sanitize_config(options):
 
 
 def configure_dob(options=None):
-    """Update the module-wide DOB configuration (see ``DEFAULT_CONFIG``)."""
+    """Update the module-wide DOB configuration (see ``DEFAULT_CONFIG``).
+
+    This only sets the shared default: any ``detect()`` call can override it
+    for itself via ``{"recognizer_options": {"dob": {...}}}``, which never
+    mutates this state.
+    """
     clean = _sanitize_config(options)
     _CONFIG.clear()
     _CONFIG.update(DEFAULT_CONFIG)
@@ -188,7 +194,7 @@ def reset_dob_config():
 
 
 def dob_config():
-    """Return a copy of the current DOB configuration."""
+    """Return a copy of the current (module-wide default) DOB configuration."""
     return dict(_CONFIG)
 
 
@@ -198,6 +204,14 @@ def _resolve_config(options):
     merged = dict(_CONFIG)
     merged.update(_sanitize_config(options))
     return merged
+
+
+# Configuration precedence for every DOB hook: per-call options (passed by the
+# engine from ``detect(text, {"recognizer_options": {"dob": {...}}})``)
+# override the module-wide configuration set through :func:`configure_dob`,
+# which overrides :data:`DEFAULT_CONFIG`. Module state is therefore only a
+# shared default; separate ``detect()`` calls can use different date-order and
+# plausibility rules without affecting one another.
 
 
 # --- calendar helpers -------------------------------------------------------
@@ -379,16 +393,17 @@ def _month_day_name_format(lower_raw, token):
 
 # --- validation and canonicalisation ----------------------------------------
 
-def dob_date_valid(raw):
+def dob_date_valid(raw, options=None):
     """Calendar validity plus the configured plausibility rules.
 
     Ambiguous dates are accepted when at least one reading is plausible; they
     still carry no canonical value.
     """
-    interp = parse_date_of_birth(raw)
+    config = _resolve_config(options)
+    interp = parse_date_of_birth(raw, options)
     if interp is None:
         return False
-    now = _resolve_now(_CONFIG)
+    now = _resolve_now(config)
     if interp["ambiguous"]:
         candidates = (
             (interp["first"], interp["second"]),
@@ -400,25 +415,25 @@ def dob_date_valid(raw):
         if not _calendar_valid(interp["year"], month, day):
             continue
         date = {"year": interp["year"], "month": month, "day": day}
-        if not _CONFIG["allow_future"] and _is_future(date, now):
+        if not config["allow_future"] and _is_future(date, now):
             continue
-        if _CONFIG["min_age"] is not None or _CONFIG["max_age"] is not None:
+        if config["min_age"] is not None or config["max_age"] is not None:
             age = _full_years_at(date, now)
-            if _CONFIG["min_age"] is not None and age < _CONFIG["min_age"]:
+            if config["min_age"] is not None and age < config["min_age"]:
                 continue
-            if _CONFIG["max_age"] is not None and age > _CONFIG["max_age"]:
+            if config["max_age"] is not None and age > config["max_age"]:
                 continue
         return True
     return False
 
 
-def canonical_date_of_birth(raw):
+def canonical_date_of_birth(raw, options=None):
     """Canonical ISO-8601 form, or ``None`` for ambiguous dates.
 
     Ambiguity is reported explicitly (``date_ambiguous``) instead of
     manufacturing a canonical date.
     """
-    interp = parse_date_of_birth(raw)
+    interp = parse_date_of_birth(raw, options)
     if (
         interp is None
         or interp["ambiguous"]
@@ -431,9 +446,9 @@ def canonical_date_of_birth(raw):
     )
 
 
-def dob_extras(raw):
+def dob_extras(raw, options=None):
     """Date-specific metadata merged into every DOB match."""
-    interp = parse_date_of_birth(raw)
+    interp = parse_date_of_birth(raw, options)
     return {
         "original": str(raw),
         "date_format": interp["format"] if interp else None,
@@ -473,6 +488,9 @@ _NEGATIVE_LABELS = (
 
 # Context keywords are matched with the shared boundary rules; the proximity
 # check below needs positions, so the label patterns are compiled locally.
+# Each label carries its classification: strong/explicit, weak/generic, or
+# negative (transactional). Positive labels are scanned before negative ones
+# so exact-gap ties keep the positive reading (previous behaviour).
 _LABEL_BOUNDARY = "A-Za-z0-9_\u0900-\u0D7F"
 
 
@@ -484,41 +502,56 @@ def _label_pattern(word):
     )
 
 
-_CONTEXT_RES = tuple(re.compile(_label_pattern(word), re.IGNORECASE) for word in _CONTEXT_KEYWORDS)
-_NEGATIVE_RES = tuple(re.compile(_label_pattern(word), re.IGNORECASE) for word in _NEGATIVE_LABELS)
+def _label_entry(word, strong=False, negative=False):
+    return {
+        "keyword": word,
+        "pattern": re.compile(_label_pattern(word), re.IGNORECASE),
+        "strong": strong,
+        "negative": negative,
+    }
 
 
-def _nearest_label(window, match_start, match_end, preceding):
+_CONTEXT_ENTRIES = tuple(
+    [_label_entry(word, strong=True) for word in _STRONG_LABELS]
+    + [_label_entry(word) for word in _GENERIC_LABELS]
+)
+_NEGATIVE_ENTRIES = tuple(
+    _label_entry(word, negative=True) for word in _NEGATIVE_LABELS
+)
+_ALL_ENTRIES = _CONTEXT_ENTRIES + _NEGATIVE_ENTRIES
+
+
+def _nearest_label(window, match_start, match_end, preceding, entries=_ALL_ENTRIES):
+    """Nearest label to a candidate span inside ``window``, or ``None``.
+
+    ``preceding`` selects labels that end before the span (gap = span start -
+    label end); otherwise labels that start after it (gap = label start - span
+    end). Labels overlapping the span are ignored. Exact ties keep the earlier
+    entry (strong before generic before negative).
+    """
     best = None
-    scans = ((_CONTEXT_RES, False), (_NEGATIVE_RES, True))
-    for patterns, negative in scans:
-        for pattern in patterns:
-            for match in pattern.finditer(window):
-                keyword_start, keyword_end = match.span()
-                if preceding:
-                    if keyword_end > match_start:
-                        continue
-                    gap = match_start - keyword_end
-                else:
-                    if keyword_start < match_end:
-                        continue
-                    gap = keyword_start - match_end
-                if best is None or gap < best[0]:
-                    best = (gap, negative)
+    for entry in entries:
+        for match in entry["pattern"].finditer(window):
+            keyword_start, keyword_end = match.span()
+            if preceding:
+                if keyword_end > match_start:
+                    continue
+                gap = match_start - keyword_end
+            else:
+                if keyword_start < match_end:
+                    continue
+                gap = keyword_start - match_end
+            if best is None or gap < best["gap"]:
+                best = {
+                    "gap": gap,
+                    "keyword": entry["keyword"],
+                    "strong": entry["strong"],
+                    "negative": entry["negative"],
+                }
     return best
 
 
-def _find_raw_offset(window, target):
-    pos = -1
-    index = window.find(target)
-    while index != -1:
-        if index <= CONTEXT_WINDOW:
-            pos = index
-        index = window.find(target, index + 1)
-    return pos
-
-
-def dob_disqualified(raw, window, preceding=None, recognizer_id=None):
+def dob_disqualified(raw, window, preceding=None, recognizer_id=None, match=None, options=None):
     """Disqualify dates whose naming label is transactional.
 
     The label that immediately precedes a date is the one that names it, so
@@ -527,23 +560,55 @@ def dob_disqualified(raw, window, preceding=None, recognizer_id=None):
     the date, the nearest following label decides instead. The engine's
     context-required gate has already confirmed a DOB label exists in the
     window (e.g. ``DOB: 25/12/1990. Expiry date: 04/05/1990``).
+
+    The candidate position comes from the engine-supplied match context
+    (``start``/``end`` in the normalised text, ``window_start`` the origin of
+    the window slice); it is never reconstructed by searching for the matched
+    text, so repeated identical dates inside one window are each associated
+    with their own label.
     """
     if not window:
         return False
     if not has_keyword_match(_CONTEXT_KEYWORDS, window):
         return False
-    pos = _find_raw_offset(window, str(raw))
-    if pos == -1:
+    if not match:
         return False
-    nearest = _nearest_label(window, pos, pos + len(str(raw)), True)
+    start = match["start"] - match["window_start"]
+    end = start + (match["end"] - match["start"])
+    if start < 0 or end > len(window):
+        return False
+    nearest = _nearest_label(window, start, end, True)
     if nearest is not None:
-        return nearest[1]
-    nearest = _nearest_label(window, pos, pos + len(str(raw)), False)
-    return nearest[1] if nearest is not None else False
+        return bool(nearest["negative"])
+    nearest = _nearest_label(window, start, end, False)
+    return bool(nearest["negative"]) if nearest is not None else False
 
 
-def _dob_strength(raw, window):
-    return "strong" if has_keyword_match(_STRONG_LABELS, window) else "weak"
+def _dob_strength(raw, window, match=None, options=None):
+    """Strength follows the label associated with *this* date candidate.
+
+    The nearest preceding label — or, failing that, the nearest following one
+    — decides: explicit labels (``DOB``, ``D.O.B.``, ``Date of birth``,
+    ``Geburtsdatum``, ``जन्म तिथि``, ...) yield ``"strong"``; generic ones
+    (``Born``, ``जन्म``, ...) yield ``"weak"``. Without match context (direct
+    legacy calls) the classification falls back to any strong label in the
+    window, matching the pre-position-aware behaviour.
+    """
+    fallback = "strong" if has_keyword_match(_STRONG_LABELS, window) else "weak"
+    if not window:
+        return "weak"
+    if not match:
+        return fallback
+    start = match["start"] - match["window_start"]
+    end = start + (match["end"] - match["start"])
+    if start < 0 or end > len(window):
+        return fallback
+    label = _nearest_label(window, start, end, True, entries=_CONTEXT_ENTRIES)
+    if label is None:
+        label = _nearest_label(window, start, end, False, entries=_CONTEXT_ENTRIES)
+    if label is None:
+        return fallback
+    return "strong" if label["strong"] else "weak"
 
 
 register_recognizer(

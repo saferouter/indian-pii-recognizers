@@ -133,8 +133,14 @@ function defaultStrength(spec, window) {
   return 'strong';
 }
 
-function isDisqualified(spec, raw, window, preceding) {
-  if (spec.disqualifiedIf && spec.disqualifiedIf(raw, window, preceding, spec.id)) {
+// A recognizer hook that needs to know where its candidate lives receives a
+// match context instead of re-searching for the matched text: `start`/`end`
+// are the absolute span in the normalised text, `windowStart`/`windowEnd` the
+// bounds of the context window slice, and `text` the matched (digit-normalised)
+// source text. Per-call recognizer options (see resolveRecognizerOptions) are
+// passed to every hook as a trailing argument.
+function isDisqualified(spec, raw, window, preceding, match, options) {
+  if (spec.disqualifiedIf && spec.disqualifiedIf(raw, window, preceding, spec.id, match, options)) {
     return true;
   }
   if (spec.negativeContext.length > 0) {
@@ -157,6 +163,7 @@ function isDisqualified(spec, raw, window, preceding) {
 
 export function detect(text, options) {
   const effectiveOptions = normalizeDetectArguments(options);
+  const recognizerOptions = resolveRecognizerOptions(effectiveOptions);
   if (typeof text !== 'string' || text.length === 0) return [];
   const selected = selectRecognizers(effectiveOptions);
   if (selected.length === 0) return [];
@@ -181,18 +188,21 @@ export function detect(text, options) {
       const end = start + raw.length;
       if (overlaps(merged.starts, merged.ends, start, end) ||
           overlaps(pass.starts, pass.ends, start, end)) continue;
-      if (spec.validator && !spec.validator(raw)) continue;
-      const window = normalizedText.slice(
-        Math.max(0, start - CONTEXT_WINDOW),
-        Math.min(normalizedText.length, end + CONTEXT_WINDOW),
-      );
+      const callOptions = recognizerOptions ? recognizerOptions[spec.id] : undefined;
+      if (spec.validator && !spec.validator(raw, callOptions)) continue;
+      const windowStart = Math.max(0, start - CONTEXT_WINDOW);
+      const windowEnd = Math.min(normalizedText.length, end + CONTEXT_WINDOW);
+      const window = normalizedText.slice(windowStart, windowEnd);
+      const matchContext = { start, end, windowStart, windowEnd, text: raw };
       if (spec.contextRequired && !hasKeywordMatch(spec.contextKeywords, window)) continue;
       const preceding = normalizedText.slice(Math.max(0, start - NEGATIVE_CONTEXT_LOOKBEHIND), start);
-      if (isDisqualified(spec, raw, window, preceding)) continue;
+      if (isDisqualified(spec, raw, window, preceding, matchContext, callOptions)) continue;
       pass.starts.push(start);
       pass.ends.push(end);
-      const strength = spec.strengthFn ? spec.strengthFn(raw, window) : defaultStrength(spec, window);
-      const canonicalValue = spec.canonicalizer ? spec.canonicalizer(raw) : raw;
+      const strength = spec.strengthFn
+        ? spec.strengthFn(raw, window, matchContext, callOptions)
+        : defaultStrength(spec, window);
+      const canonicalValue = spec.canonicalizer ? spec.canonicalizer(raw, callOptions) : raw;
       const result = {
         class: spec.id,
         entity_type: spec.entityType,
@@ -209,7 +219,7 @@ export function detect(text, options) {
           : String(canonicalValue),
         placeholder: spec.placeholder,
       };
-      if (spec.resultExtras) Object.assign(result, spec.resultExtras(raw));
+      if (spec.resultExtras) Object.assign(result, spec.resultExtras(raw, callOptions));
       // Non-enumerable camelCase aliases for consumers written against the
       // pre-refactor API (Shadow AI Monitor). Object.keys / JSON show only
       // the documented contract fields.
@@ -229,6 +239,7 @@ export function detect(text, options) {
 
 const OPTION_KEYS = new Set([
   'regions', 'countries', 'classes', 'includeGlobal', 'include_global',
+  'recognizerOptions',
 ]);
 
 function isPlainObject(value) {
@@ -237,6 +248,36 @@ function isPlainObject(value) {
 
 function looksLikeOptions(value) {
   return isPlainObject(value) && Object.keys(value).some((key) => OPTION_KEYS.has(key));
+}
+
+// Per-call recognizer configuration: `{ recognizerOptions: { dob: {...} } }`
+// lets one detect() call configure a single recognizer without touching the
+// module-wide configuration other callers see. Recognizer ids and aliases are
+// both accepted as keys; values must be plain option objects.
+function resolveRecognizerOptions(options) {
+  const mapping = options.recognizerOptions;
+  if (mapping === undefined || mapping === null) return null;
+  if (typeof mapping !== 'object' || Array.isArray(mapping)) {
+    throw new TypeError('recognizerOptions: must be an object of recognizer options');
+  }
+  const all = allRecognizers();
+  const aliases = new Map();
+  for (const spec of all) {
+    for (const alias of spec.aliases) aliases.set(alias, spec.id);
+  }
+  const resolved = {};
+  for (const key of Object.keys(mapping)) {
+    const value = mapping[key];
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+      throw new TypeError(`recognizerOptions.${key}: must be an object`);
+    }
+    const id = aliases.get(key) || key;
+    if (!all.some((spec) => spec.id === id)) {
+      throw new Error(`unknown recognizer for recognizerOptions: ${key}`);
+    }
+    resolved[id] = value;
+  }
+  return resolved;
 }
 
 export function normalizeDetectArguments(second) {

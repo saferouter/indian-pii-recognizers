@@ -7,6 +7,44 @@ registering more recognizers, never changing the core engine.
 
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, Optional, Tuple
+import inspect
+
+
+def _max_positional(fn):
+    """Number of positional parameters a hook accepts, or None if unbounded."""
+    try:
+        parameters = list(inspect.signature(fn).parameters.values())
+    except (TypeError, ValueError):  # pragma: no cover - defensive
+        return None
+    for parameter in parameters:
+        if parameter.kind in (
+            inspect.Parameter.VAR_POSITIONAL,
+            inspect.Parameter.VAR_KEYWORD,
+        ):
+            return None
+    return sum(
+        1
+        for parameter in parameters
+        if parameter.kind
+        in (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_OR_KEYWORD)
+    )
+
+
+def call_hook(fn, *args):
+    """Call a recognizer hook with the leading arguments it accepts.
+
+    Recognizer hooks are versioned by arity: hooks written against the
+    original contract declare fewer positional parameters and receive only
+    the leading ones, while hooks that consume the extended contract (the
+    engine-supplied match context and/or per-call recognizer options) declare
+    additional trailing parameters. The engine therefore always passes the
+    full argument list and this adapter trims it per hook, so adding engine
+    capabilities never breaks existing recognizer declarations.
+    """
+    limit = _max_positional(fn)
+    if limit is None or limit >= len(args):
+        return fn(*args)
+    return fn(*args[:limit])
 
 
 @dataclass(frozen=True)
@@ -30,29 +68,29 @@ class RecognizerSpec:
     negative_exempt: Optional[Callable[[str], bool]] = None
     documentation_context: Tuple[str, ...] = ()
     documentation_predicate: Optional[Callable[[str], bool]] = None
-    disqualified_if: Optional[Callable[[str, str, str, str], bool]] = None
-    validator: Optional[Callable[[str], bool]] = None
-    canonicalizer: Optional[Callable[[str], str]] = None
-    strength_fn: Optional[Callable[[str, str], str]] = None
+    disqualified_if: Optional[Callable[..., bool]] = None
+    validator: Optional[Callable[..., bool]] = None
+    canonicalizer: Optional[Callable[..., str]] = None
+    strength_fn: Optional[Callable[..., str]] = None
     requires_at: bool = False
     is_business_identifier: bool = False
     aliases: Tuple[str, ...] = ()
     # Optional hook returning extra date-specific (or similar) metadata for
     # each match; merged into the result contract by the engine.
-    result_extras: Optional[Callable[[str], Dict[str, Any]]] = None
+    result_extras: Optional[Callable[..., Dict[str, Any]]] = None
     # Non-checksum validators may still vouch for the match (e.g. calendar
     # validation for dates); such classes report validated=True.
     reports_validated: bool = False
 
-    def validate(self, raw):
+    def validate(self, raw, options=None):
         if self.validator is None:
             return True
-        return bool(self.validator(raw))
+        return bool(call_hook(self.validator, raw, options))
 
-    def canonical(self, raw):
+    def canonical(self, raw, options=None):
         if self.canonicalizer is None:
             return str(raw)
-        value = self.canonicalizer(raw)
+        value = call_hook(self.canonicalizer, raw, options)
         return None if value is None else str(value)
 
     def metadata(self):

@@ -194,13 +194,13 @@ These are interface/runtime differences, not detection-rule differences.
 | Area | Python (`saferouter_pii`) | JavaScript (`@saferouter/pii-recognizers`) |
 | --- | --- | --- |
 | Import | `import saferouter_pii as sp` | `import SR, { detect, redact, ... } from '@saferouter/pii-recognizers'` |
-| Detection | `detect(text, options=None, *, regions=None, countries=None, classes=None, include_global=True)` | `detect(text, options)` where the second argument may be an options object or a legacy class/classes value |
+| Detection | `detect(text, options=None, *, regions=None, countries=None, classes=None, include_global=True, recognizer_options=None)` | `detect(text, options)` where the second argument may be an options object or a legacy class/classes value |
 | Positional second argument | Mapping of options or legacy class name/iterable | Options object or legacy class name/iterable |
 | Counts call | `count_matches(...)` | `countMatches(...)` |
 | Redaction | `redact(text, placeholder=None, *, options=None, regions=None, ...)` | `redact(text, placeholder, options)` with options-aware second argument |
 | Result object | `Match(dict)` with mapping keys and attribute aliases (`data_class`, `entity_type`, `type`, and any key through `__getattr__`) | Plain mutable object with contract fields plus non-enumerable `dataClass`/`entityType` getters |
 | Counts object | snake_case keys only (`counts`, `total`, `strong_counts`, `strong_total`) | camelCase keys plus snake_case count aliases |
-| DOB configuration | `configure_dob`, `dob_config`, `reset_dob_config`, `parse_date_of_birth`, `dob_date_valid` | `configureDob`, `dobConfig`, `resetDobConfig`, `parseDateOfBirth`, `dobDateValid` (named exports and on `SR`) |
+| DOB configuration | `configure_dob`, `dob_config`, `reset_dob_config`, `parse_date_of_birth`, `dob_date_valid`, per-call `recognizer_options` (`{"dob": {...}}`) | `configureDob`, `dobConfig`, `resetDobConfig`, `parseDateOfBirth`, `dobDateValid`, per-call `recognizerOptions` (`{ dob: {...} }`) (named exports and on `SR`) |
 | Registry metadata | `get_recognizers()` returns list of metadata dicts; `get_recognizer(id)` returns one dict or raises `KeyError`; `RecognizerSpec` dataclasses are exposed in `saferouter_pii.registry` | `getRecognizers()`/`getRecognizer(id)` return metadata objects (throw `Error`); `RECOGNIZERS`, `recognizerById`, `registerRecognizer` are exported |
 | Metadata aliases | `id`, `entity_type`, `category`, `context_required`, `checksum_validated`, `requires_at`, `is_business_identifier`, `aliases`, ... | Same taxonomy via `taxonomy.json`; legacy `SR.RECOGNIZERS` entries include camelCase and snake_case aliases and fresh regex clones per access |
 | Browser/global namespace | None; import the package | Importing `js/index.js` also attaches the compatibility namespace to `globalThis.SR`; `js/pii-recognizers.global.js` is the committed classic IIFE build for `<script>`/`require` consumers |

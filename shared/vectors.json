@@ -6424,5 +6424,163 @@
       }
     ],
     "redacted": "janm tithi <DATE_OF_BIRTH>"
+  },
+  {
+    "text": "DOB: 01/02/1990; Invoice date: 01/02/1990",
+    "classes": [
+      "dob"
+    ],
+    "strong": [
+      "dob"
+    ],
+    "matches": [
+      {
+        "class": "dob",
+        "entity_type": "DATE_OF_BIRTH",
+        "category": "personal",
+        "region": "GLOBAL",
+        "countries": [],
+        "start": 5,
+        "end": 15,
+        "text": "01/02/1990",
+        "strength": "strong",
+        "validated": true,
+        "canonical": null,
+        "placeholder": "<DATE_OF_BIRTH>"
+      }
+    ],
+    "redacted": "DOB: <DATE_OF_BIRTH>; Invoice date: 01/02/1990"
+  },
+  {
+    "text": "Invoice date: 01/02/1990; DOB: 01/02/1990",
+    "classes": [
+      "dob"
+    ],
+    "strong": [
+      "dob"
+    ],
+    "matches": [
+      {
+        "class": "dob",
+        "entity_type": "DATE_OF_BIRTH",
+        "category": "personal",
+        "region": "GLOBAL",
+        "countries": [],
+        "start": 31,
+        "end": 41,
+        "text": "01/02/1990",
+        "strength": "strong",
+        "validated": true,
+        "canonical": null,
+        "placeholder": "<DATE_OF_BIRTH>"
+      }
+    ],
+    "redacted": "Invoice date: 01/02/1990; DOB: <DATE_OF_BIRTH>"
+  },
+  {
+    "text": "DOB: 01/02/1990; Expiry date: 01/02/1990",
+    "classes": [
+      "dob"
+    ],
+    "strong": [
+      "dob"
+    ],
+    "matches": [
+      {
+        "class": "dob",
+        "entity_type": "DATE_OF_BIRTH",
+        "category": "personal",
+        "region": "GLOBAL",
+        "countries": [],
+        "start": 5,
+        "end": 15,
+        "text": "01/02/1990",
+        "strength": "strong",
+        "validated": true,
+        "canonical": null,
+        "placeholder": "<DATE_OF_BIRTH>"
+      }
+    ],
+    "redacted": "DOB: <DATE_OF_BIRTH>; Expiry date: 01/02/1990"
+  },
+  {
+    "text": "Date of birth: 13/05/1990; born 15/08/1990",
+    "classes": [
+      "dob"
+    ],
+    "strong": [
+      "dob"
+    ],
+    "matches": [
+      {
+        "class": "dob",
+        "entity_type": "DATE_OF_BIRTH",
+        "category": "personal",
+        "region": "GLOBAL",
+        "countries": [],
+        "start": 15,
+        "end": 25,
+        "text": "13/05/1990",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "1990-05-13",
+        "placeholder": "<DATE_OF_BIRTH>"
+      },
+      {
+        "class": "dob",
+        "entity_type": "DATE_OF_BIRTH",
+        "category": "personal",
+        "region": "GLOBAL",
+        "countries": [],
+        "start": 32,
+        "end": 42,
+        "text": "15/08/1990",
+        "strength": "weak",
+        "validated": true,
+        "canonical": "1990-08-15",
+        "placeholder": "<DATE_OF_BIRTH>"
+      }
+    ],
+    "redacted": "Date of birth: <DATE_OF_BIRTH>; born <DATE_OF_BIRTH>"
+  },
+  {
+    "text": "Born 13/05/1990; DOB 15/08/1990",
+    "classes": [
+      "dob"
+    ],
+    "strong": [
+      "dob"
+    ],
+    "matches": [
+      {
+        "class": "dob",
+        "entity_type": "DATE_OF_BIRTH",
+        "category": "personal",
+        "region": "GLOBAL",
+        "countries": [],
+        "start": 5,
+        "end": 15,
+        "text": "13/05/1990",
+        "strength": "weak",
+        "validated": true,
+        "canonical": "1990-05-13",
+        "placeholder": "<DATE_OF_BIRTH>"
+      },
+      {
+        "class": "dob",
+        "entity_type": "DATE_OF_BIRTH",
+        "category": "personal",
+        "region": "GLOBAL",
+        "countries": [],
+        "start": 21,
+        "end": 31,
+        "text": "15/08/1990",
+        "strength": "strong",
+        "validated": true,
+        "canonical": "1990-08-15",
+        "placeholder": "<DATE_OF_BIRTH>"
+      }
+    ],
+    "redacted": "Born <DATE_OF_BIRTH>; DOB <DATE_OF_BIRTH>"
   }
 ]
