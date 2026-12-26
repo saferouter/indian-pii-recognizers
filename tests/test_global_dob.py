@@ -362,6 +362,19 @@ class DobTest(unittest.TestCase):
         with self.assertRaises(TypeError):
             sp.detect("DOB 25/12/1990", {"recognizer_options": {"dob": "nope"}})
 
+    def test_configuration_is_replaced_atomically(self):
+        # configure_dob binds a freshly constructed mapping instead of
+        # mutating the shared dictionary in place, so references held by
+        # in-flight callers keep their original view.
+        before = dob_config()
+        self.assertIsNone(before["day_first"])
+        configure_dob({"day_first": True})
+        self.assertEqual(before["day_first"], None)
+        self.assertEqual(dob_config()["day_first"], True)
+        reset_dob_config()
+        self.assertEqual(before["day_first"], None)
+        self.assertIsNone(dob_config()["day_first"])
+
     def test_boolean_age_limits_are_rejected(self):
         # Python's bool is an int subclass; reject it explicitly so
         # min_age=True cannot slip through where JavaScript rejects it.

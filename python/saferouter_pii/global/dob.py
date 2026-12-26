@@ -138,6 +138,10 @@ DEFAULT_CONFIG = {
 }
 
 _CONFIG_KEYS = frozenset(DEFAULT_CONFIG)
+# The shared default configuration. It is only ever *replaced* (a freshly
+# constructed mapping bound to the module name), never mutated in place: a
+# detection call that has already resolved its configuration keeps a stable
+# reference while new calls see the replacement.
 _CONFIG = dict(DEFAULT_CONFIG)
 
 
@@ -187,18 +191,22 @@ def configure_dob(options=None):
     ``detect()`` call starts from; a call can override it for itself via
     ``{"recognizer_options": {"dob": {...}}}``, which never mutates this
     state.
+
+    The configuration is replaced atomically: a freshly constructed mapping
+    is bound to the module name instead of mutating the previous one in
+    place, so detection calls that already hold a reference (or a resolved
+    snapshot) keep a consistent view while new calls see the replacement.
     """
+    global _CONFIG
     clean = _sanitize_config(options)
-    _CONFIG.clear()
-    _CONFIG.update(DEFAULT_CONFIG)
-    _CONFIG.update(clean)
+    _CONFIG = {**DEFAULT_CONFIG, **clean}
     return dict(_CONFIG)
 
 
 def reset_dob_config():
-    """Restore the default DOB configuration."""
-    _CONFIG.clear()
-    _CONFIG.update(DEFAULT_CONFIG)
+    """Restore the default DOB configuration (atomic replacement)."""
+    global _CONFIG
+    _CONFIG = dict(DEFAULT_CONFIG)
     return dict(_CONFIG)
 
 

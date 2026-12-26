@@ -331,6 +331,21 @@ test('recognizer options are validated', () => {
   assert.throws(() => detect('DOB 25/12/1990', { recognizerOptions: { dob: 'nope' } }), TypeError);
 });
 
+test('the module configuration is replaced atomically', () => {
+  // configureDob binds a freshly constructed frozen mapping instead of
+  // mutating the shared configuration in place, so references held by
+  // in-flight callers keep their original view.
+  const before = dobConfig();
+  assert.equal(before.dayFirst, null);
+  configureDob({ dayFirst: true });
+  assert.equal(before.dayFirst, null);
+  assert.equal(dobConfig().dayFirst, true);
+  assert.notEqual(dobConfig(), before);
+  resetDobConfig();
+  assert.equal(before.dayFirst, null);
+  assert.equal(dobConfig().dayFirst, null);
+});
+
 test('boolean age bounds are rejected', () => {
   for (const key of ['minAge', 'maxAge']) {
     for (const value of [true, false]) {
