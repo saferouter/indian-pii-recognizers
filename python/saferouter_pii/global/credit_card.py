@@ -5,16 +5,19 @@ from ..core.normalization import ascii_digits
 from ..registry import RecognizerSpec, register_recognizer
 
 # The regex consumes the whole digit run (13+ digits, separators allowed
-# between digits, run-maximal) instead of stopping before a following
-# number: ``4111 1111 1111 1111 12/27`` used to either absorb the expiry
-# into an 18-digit match (Luhn fails) or miss the card outright. The
-# ``narrow_fn`` hook re-finds the card inside the run: the shortest
-# card-length prefix that ends at a group boundary and passes Luhn wins.
+# between digits, run-maximal, no upper length limit — the single greedy
+# repetition scans linearly, like the bank pattern) instead of stopping
+# before a following number: ``4111 1111 1111 1111 12/27`` used to either
+# absorb the expiry into an 18-digit match (Luhn fails) or miss the card
+# outright, and a finite bound would re-hide the card whenever a longer
+# digit sequence follows. The ``narrow_fn`` hook re-finds the card inside
+# the run: the shortest card-length prefix that ends at a group boundary
+# and passes Luhn wins.
 _CARD_MIN_DIGITS = 13
 _CARD_MAX_DIGITS = 19
 
 _CREDIT_CARD = re.compile(
-    r"(?<![A-Za-z0-9])(?<![0-9][ -])[0-9](?:[ -]?[0-9]){12,31}"
+    r"(?<![A-Za-z0-9])(?<![0-9][ -])[0-9](?:[ -]?[0-9]){12,}"
     r"(?![ -]?[0-9])(?![A-Za-z0-9])"
 )
 

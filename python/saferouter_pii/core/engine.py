@@ -257,6 +257,37 @@ def _default_strength(spec, raw, window):
     return "strong"
 
 
+def _narrowed_span(narrowed, match_start, match_end, recognizer_id):
+    """Validate the span returned by a recognizer's ``narrow_fn`` hook.
+
+    The offsets must be integers describing a non-empty span contained
+    within the regex match it refines, so a future recognizer hook cannot
+    accidentally claim or redact unrelated text.
+    """
+    if not isinstance(narrowed, dict) or "start" not in narrowed or "end" not in narrowed:
+        raise TypeError(
+            f"recognizer {recognizer_id}: narrow_fn must return "
+            '{"start": int, "end": int}'
+        )
+    start = narrowed["start"]
+    end = narrowed["end"]
+    if (
+        not isinstance(start, int)
+        or isinstance(start, bool)
+        or not isinstance(end, int)
+        or isinstance(end, bool)
+        or start < match_start
+        or end > match_end
+        or start >= end
+    ):
+        raise TypeError(
+            f"recognizer {recognizer_id}: narrow_fn returned invalid offsets "
+            f"({start!r}, {end!r}); expected integers within the matched "
+            f"span [{match_start}, {match_end})"
+        )
+    return start, end
+
+
 def _is_disqualified(spec, raw, window, preceding, match, options):
     if spec.disqualified_if is not None:
         if call_hook(
@@ -350,8 +381,7 @@ def detect(
                 )
                 if not narrowed:
                     continue
-                start = narrowed["start"]
-                end = narrowed["end"]
+                start, end = _narrowed_span(narrowed, start, end, spec.id)
                 raw = text[start:end]
             if _overlaps(merged_starts, merged_ends, start, end) or _overlaps(
                 pass_starts, pass_ends, start, end

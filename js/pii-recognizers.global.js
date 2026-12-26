@@ -239,7 +239,7 @@
     countries: [],
     sensitivity: "high",
     description: "Payment card number (Luhn checked)",
-    regex: /(?<![A-Za-z0-9])(?<![0-9][ -])[0-9](?:[ -]?[0-9]){12,31}(?![ -]?[0-9])(?![A-Za-z0-9])/g,
+    regex: /(?<![A-Za-z0-9])(?<![0-9][ -])[0-9](?:[ -]?[0-9]){12,}(?![ -]?[0-9])(?![A-Za-z0-9])/g,
     placeholder: "<CREDIT_CARD>",
     priority: 20,
     checksumValidated: true,
@@ -2502,6 +2502,16 @@
     }
     return "strong";
   }
+  function validatedNarrowedSpan(narrowed, matchStart, matchEnd, recognizerId) {
+    const start = narrowed.start;
+    const end = narrowed.end;
+    if (!Number.isInteger(start) || !Number.isInteger(end) || start < matchStart || end > matchEnd || start >= end) {
+      throw new TypeError(
+        `recognizer ${recognizerId}: narrow() returned invalid offsets (${start}, ${end}); expected integers within the matched span [${matchStart}, ${matchEnd})`
+      );
+    }
+    return [start, end];
+  }
   function isDisqualified(spec, raw, window, preceding, match, options) {
     if (spec.disqualifiedIf && spec.disqualifiedIf(raw, window, preceding, spec.id, match, options)) {
       return true;
@@ -2552,8 +2562,7 @@
             callOptions
           );
           if (!narrowed) continue;
-          start = narrowed.start;
-          end = narrowed.end;
+          [start, end] = validatedNarrowedSpan(narrowed, start, end, spec.id);
           raw = normalizedText.slice(start, end);
         }
         if (overlaps(merged.starts, merged.ends, start, end) || overlaps(pass.starts, pass.ends, start, end)) continue;

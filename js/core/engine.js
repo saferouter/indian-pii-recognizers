@@ -139,6 +139,29 @@ function defaultStrength(spec, window) {
 // bounds of the context window slice, and `text` the matched (digit-normalised)
 // source text. Per-call recognizer options (see resolveRecognizerOptions) are
 // passed to every hook as a trailing argument.
+// A recognizer `narrow` hook must return a span contained within the regex
+// match it refines: integer offsets, a non-empty span, and no text outside
+// the original match. This keeps a future recognizer hook from accidentally
+// claiming or redacting unrelated text.
+function validatedNarrowedSpan(narrowed, matchStart, matchEnd, recognizerId) {
+  const start = narrowed.start;
+  const end = narrowed.end;
+  if (
+    !Number.isInteger(start)
+    || !Number.isInteger(end)
+    || start < matchStart
+    || end > matchEnd
+    || start >= end
+  ) {
+    throw new TypeError(
+      `recognizer ${recognizerId}: narrow() returned invalid offsets ` +
+      `(${start}, ${end}); expected integers within the matched span ` +
+      `[${matchStart}, ${matchEnd})`
+    );
+  }
+  return [start, end];
+}
+
 function isDisqualified(spec, raw, window, preceding, match, options) {
   if (spec.disqualifiedIf && spec.disqualifiedIf(raw, window, preceding, spec.id, match, options)) {
     return true;
@@ -203,8 +226,7 @@ export function detect(text, options) {
           callOptions,
         );
         if (!narrowed) continue;
-        start = narrowed.start;
-        end = narrowed.end;
+        [start, end] = validatedNarrowedSpan(narrowed, start, end, spec.id);
         raw = normalizedText.slice(start, end);
       }
       if (overlaps(merged.starts, merged.ends, start, end) ||

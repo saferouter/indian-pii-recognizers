@@ -118,6 +118,83 @@ test('a UPI handle is not reported for the front of an email hostname', () => {
   );
 });
 
+test('a card followed by a long glued digit sequence is still detected', () => {
+  // The run pattern has no upper length limit: a finite bound would
+  // re-hide the card whenever a longer digit sequence follows.
+  for (const tail of [
+    '12345678901234567890',
+    '1234567890123456789012345678901234567890',
+  ]) {
+    const text = `card 4111 1111 1111 1111 ${tail}`;
+    const found = SR.detect(text);
+    assert.equal(found.length, 1, text);
+    assert.equal(found[0].class, 'credit_card');
+    assert.equal(found[0].text, '4111 1111 1111 1111', text);
+    assert.equal(found[0].canonical, '4111111111111111', text);
+    assert.equal(SR.redact(text), `card <CREDIT_CARD> ${tail}`, text);
+  }
+  // Ungrouped card prefix with a long glued run: the separator boundary
+  // after the card disambiguates the split.
+  const ungrouped = SR.detect('card 4111111111111111 12345678901234567890');
+  assert.equal(ungrouped.length, 1);
+  assert.equal(ungrouped[0].class, 'credit_card');
+  assert.equal(ungrouped[0].text, '4111111111111111');
+});
+
+test('narrow() must return offsets inside the matched span', () => {
+  // Registration is file-local: node --test runs this file in its own
+  // process, and the tests here do not pin recognizer counts.
+  // `narrowResult` holds match-relative offsets, a non-object error value,
+  // or null (the rejection path).
+  let narrowResult = null;
+  SR.registerRecognizer({
+    id: 'narrow_test',
+    entityType: 'NARROW_TEST',
+    category: 'personal',
+    region: 'GLOBAL',
+    countries: [],
+    sensitivity: 'low',
+    description: 'narrow contract probe',
+    regex: /NARROWBOOM[0-9]{4}/g,
+    placeholder: '<NARROW_TEST>',
+    priority: 9999,
+    narrow: (raw, match) => {
+      if (narrowResult === null || typeof narrowResult === 'string') return narrowResult;
+      return { start: match.start + narrowResult.start, end: match.start + narrowResult.end };
+    },
+  });
+  try {
+    // Valid narrowing keeps the span inside the match.
+    narrowResult = { start: 0, end: 10 };
+    const ok = SR.detect('x NARROWBOOM1234 y');
+    assert.deepEqual(ok.map((m) => [m.class, m.text]), [['narrow_test', 'NARROWBOOM']]);
+
+    const text = 'x NARROWBOOM1234 y';
+    for (const bad of [
+      { start: 0, end: 999 },
+      { start: -3, end: 10 },
+      { start: 2, end: 2 },
+      { start: '0', end: 10 },
+      'NARROWBOOM1234',
+      null,
+    ]) {
+      narrowResult = bad;
+      if (bad === null) {
+        // A falsy return is the documented rejection path, not an error.
+        assert.deepEqual(SR.detect(text), [], JSON.stringify(bad));
+      } else {
+        assert.throws(
+          () => SR.detect(text),
+          TypeError,
+          JSON.stringify(bad)
+        );
+      }
+    }
+  } finally {
+    narrowResult = null;
+  }
+});
+
 test('the first number of a glued run wins and the rest stays detected', () => {
   // A separator-glued pair of phones: the old guard missed the first one
   // entirely. Both numbers are still detected; the second was and remains

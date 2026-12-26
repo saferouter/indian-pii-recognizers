@@ -113,6 +113,96 @@ class GluedNumberTest(unittest.TestCase):
         # An ABHA address is not reported inside a dotted hostname either.
         self.assertEqual(sp.detect("mail x@abdm.com", classes=["abha_address"]), [])
 
+    def test_card_followed_by_a_long_glued_digit_sequence_is_still_detected(self):
+        # The run pattern has no upper length limit: a finite bound would
+        # re-hide the card whenever a longer digit sequence follows.
+        for tail in (
+            "12345678901234567890",
+            "1234567890123456789012345678901234567890",
+        ):
+            with self.subTest(tail=tail):
+                text = f"card 4111 1111 1111 1111 {tail}"
+                found = sp.detect(text)
+                self.assertEqual(len(found), 1)
+                self.assertEqual(found[0]["class"], "credit_card")
+                self.assertEqual(found[0]["text"], "4111 1111 1111 1111")
+                self.assertEqual(found[0]["canonical"], "4111111111111111")
+                self.assertEqual(sp.redact(text), f"card <CREDIT_CARD> {tail}")
+        # Ungrouped card prefix with a long glued run: the separator
+        # boundary after the card disambiguates the split.
+        ungrouped = sp.detect("card 4111111111111111 12345678901234567890")
+        self.assertEqual(len(ungrouped), 1)
+        self.assertEqual(ungrouped[0]["class"], "credit_card")
+        self.assertEqual(ungrouped[0]["text"], "4111111111111111")
+
+    def test_narrow_fn_must_return_offsets_inside_the_matched_span(self):
+        import re
+
+        from saferouter_pii.registry import RecognizerSpec, register_recognizer
+        from saferouter_pii.registry.registry import (
+            _REGISTRATION_ORDER,
+            _REGISTRY,
+        )
+
+        state = {"narrow": None}
+
+        def narrow(raw, match, options=None):
+            value = state["narrow"]
+            if value is None or isinstance(value, str):
+                return value
+            return {
+                "start": match["start"] + value["start"],
+                "end": match["start"] + value["end"],
+            }
+
+        register_recognizer(
+            RecognizerSpec(
+                id="narrow_test",
+                entity_type="NARROW_TEST",
+                category="personal",
+                region="GLOBAL",
+                countries=(),
+                sensitivity="low",
+                description="narrow contract probe",
+                regex=re.compile(r"NARROWBOOM[0-9]{4}"),
+                placeholder="<NARROW_TEST>",
+                priority=9999,
+                narrow_fn=narrow,
+            )
+        )
+        try:
+            # Valid narrowing keeps the span inside the match.
+            state["narrow"] = {"start": 0, "end": 10}
+            found = sp.detect("x NARROWBOOM1234 y")
+            self.assertEqual(
+                [(m["class"], m["text"]) for m in found],
+                [("narrow_test", "NARROWBOOM")],
+            )
+
+            text = "x NARROWBOOM1234 y"
+            for bad in (
+                {"start": 0, "end": 999},
+                {"start": -3, "end": 10},
+                {"start": 2, "end": 2},
+                {"start": "0", "end": 10},
+                "NARROWBOOM1234",
+                None,
+            ):
+                with self.subTest(bad=bad):
+                    state["narrow"] = bad
+                    if bad is None:
+                        # A falsy return is the documented rejection path,
+                        # not an error.
+                        self.assertEqual(sp.detect(text), [])
+                    else:
+                        with self.assertRaises(TypeError):
+                            sp.detect(text)
+        finally:
+            state["narrow"] = None
+            _REGISTRY.pop("narrow_test", None)
+            if "narrow_test" in _REGISTRATION_ORDER:
+                _REGISTRATION_ORDER.remove("narrow_test")
+
     def test_first_number_of_a_glued_run_wins_and_the_rest_stays_detected(self):
         # A separator-glued pair of phones: the old guard missed the first
         # one entirely. Both numbers are still detected; the second was and
